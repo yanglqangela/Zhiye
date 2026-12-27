@@ -1,7 +1,7 @@
 ﻿const sandbox = location.pathname === "/explore",
   themes = Object.keys(FolioAppearance.choices),
-  names3 = ["记录", "作品", "图谱", "Agent"],
-  pages = ["records", "works", "graph", "agent"];
+  names3 = ["记录", "作品", "图谱", "助手", "自动关联"],
+  pages = ["records", "works", "graph", "agent", "relations"];
 let page = "records",
   graph,
   graphState,
@@ -285,11 +285,11 @@ function draw() {
     '<aside class="rail"><a class="wordmark" href="/"><i></i>织页</a><div>' +
     pages
       .map((v, i) =>
-        btn("nav", icon(i===3?4:i) + names3[i], page === v ? "active" : "", v),
+        btn("nav", icon([0,1,2,4,8][i]) + names3[i], page === v ? "active" : "", v),
       )
       .join("") +
-    '</div><a class="labEntry" href="/relations" target="_blank" rel="noopener">'+icon(8)+'<span>试用自动关联</span></a><div class="foot">' +
-    btn("account", avatar() + "<span>" + h(db.name || "个人中心") + "</span>") +
+    '</div><div class="foot">' +
+    btn("account", avatar() + "<span>" + h(db.name || "个人中心") + "</span>",page==="profile"?"active":"") +
     '</div></aside><section class="desk"><div class="toolbar">' +
     btn("search",icon(6)+'<span>搜索记录、作品和主题</span><kbd>/</kbd>',"globalSearch")+
     "<div>" +(sandbox?'<span class="demoState">只读示例</span><a class="black startWriting" href="/studio#records">开始记录</a>':db.local?btn('bind','设置本机口令','secureLocal'):'')+
@@ -303,6 +303,8 @@ function draw() {
   if (page === "profile") profilePage(target);
   if (page === "graph") mount(target);
   if (page === "agent") agentPage(target);
+  if (page === "relations") mountRelations(target,db.id);
+  root.querySelector(".rail .active")?.setAttribute("aria-current","page");
   if(sandbox)syncPreviewLinks();
   if (dest.startsWith("w") && nodeFor(dest)) openOriginal(dest);
 }
@@ -314,9 +316,8 @@ window.addEventListener("hashchange", () => {
 // Only carry the visual preview into public demo pages.
 function syncPreviewLinks(){
  if(!sandbox||!demoTheme)return;
- const suffix="?theme="+demoTheme;
- for(const a of root.querySelectorAll('a[href^="/relations"],a[href^="/showcase"],a[href="/u/demo"]')){
-  a.href=(a.pathname==="/relations"?"/relations":"/showcase")+suffix;
+ for(const a of root.querySelectorAll('a[href^="/showcase"],a[href="/u/demo"]')){
+  const url=new URL(a.href);url.pathname="/showcase";url.searchParams.set("theme",demoTheme);a.href=url.href;
  }
 }
 function dateLabel(t) {
@@ -405,7 +406,7 @@ function works(el) {
     '<div class="flex"><h1>我的作品</h1>' +
     (sandbox ? "" : btn("new", "＋ 添加作品", "black")) +
     '</div><p class="hint">精选只影响排序。取消精选仍公开，隐藏作品请点「撤下」。</p><div class="subLinks workLinks">'+
-    btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览公开主页 ↗</a>':btn("profile","编辑个人资料")+(db.local?btn("bind","设置登录后开通展厅")+btn("emptyGallery","私览主页"):db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works" target="_blank" rel="noopener">预览公开主页 ↗</a>':btn("emptyGallery","私览主页")))+
+    btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览公开主页 ↗</a>':btn("profile","编辑个人资料")+(db.local?btn("bind","设置登录后开通展厅")+btn("emptyGallery","私览主页"):db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works">预览公开主页</a>':btn("emptyGallery","私览主页")))+
     '<a href="/showcase">浏览展厅 ↗</a></div>' +
     db.works
       .map(
@@ -450,7 +451,7 @@ function profilePage(el) {
   const works=db.works.filter(w=>w.live).sort((a,b)=>+b.featured-+a.featured);
   const publicLabels=visibleFields().filter(k=>db[k]?.length).map(k=>profileFields[k]);
   if(db.publicSites?.length)publicLabels.push(db.publicSites.length+" 条个人链接");
-  const visit=works.length?'<a target="_blank" rel="noopener" href="/u/'+h(db.id)+'?back=profile">预览公开主页 ↗</a>':btn("emptyGallery","私览主页");
+  const visit=sandbox?'<a href="/showcase?back=profile">预览展厅</a>':works.length?'<a href="/u/'+h(db.id)+'?back=profile">预览公开主页</a>':btn("emptyGallery","私览主页");
   const section=(title,description,controls)=>'<div class="centerRow"><div><h3>'+title+'</h3><small>'+description+'</small></div><div class="tools">'+controls+'</div></div>';
   el.innerHTML='<div class="centerHeader"><h1>'+(sandbox?'示例主页':'个人中心')+'</h1>'+
     (sandbox?visit:btn("profile","编辑个人资料","black"))+'</div>'+
@@ -465,8 +466,8 @@ function profilePage(el) {
        section("外观与数据",FolioAppearance.choices[document.documentElement.dataset.theme]+" · 正式记录和问题可备份",btn("themes","切换外观")+'<a href="/materials#backup">备份与恢复 ↗</a>')+
        section("账号",db.local?"仅凭本浏览器 Cookie 访问，请在清除前设置登录。":"登录信息仅在本机使用",db.local?btn("bind","设置本机口令"):btn("logout","退出登录"))+
        '</div>')+
-    (works.length?'<div class="centerWorks"><h2>展出作品</h2>'+
-      works.map(w=>btn("preview",'<span>'+h(w.title)+'</span><small>'+(w.featured?"精选 · ":"")+h(w.category)+' ↗</small>',"centerPiece",w.id)).join("")+'</div>':"");
+    (works.length?'<div class="centerWorks"><h2>展出作品 <small>'+works.length+'</small></h2>'+
+      works.map(w=>btn("preview",(w.cover?'<img loading="lazy" alt="" src="'+img(db,w.cover,true)+'">':'<i>'+icon(1)+'</i>')+'<span>'+h(w.title)+'</span><small>'+(w.featured?"精选 · ":"")+h(w.category)+'</small><b aria-hidden="true">›</b>',"centerPiece",w.id)).join("")+'</div>':"");
 }
 function curate(){
   const live=db.works.filter(w=>w.live);
@@ -866,6 +867,7 @@ async function spaceAction(a, id) {
   if(a.startsWith("brain")){await brainAction(a,id);return true}
   switch (a) {
     case "nav":
+      if(page===id){box.close();break}
       if(!sandbox&&page==="records"&&!await persist("draft"))break;
       route(id);
       break;

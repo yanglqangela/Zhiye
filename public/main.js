@@ -288,7 +288,8 @@ async function visit() {
     "<header>" +
     mark +
     "<nav>" +
-    (home ? '<a href="/explore'+(FolioAppearance.preview?'?theme='+FolioAppearance.preview:'')+'#graph">体验图谱</a>' : (me===id?'<span>访客视角</span><a href="/studio#'+(new URLSearchParams(location.search).get("back")==="works"?"works":"profile")+'">返回创作空间</a>':"")) +
+    (home ? '<a href="/explore'+(FolioAppearance.preview?'?theme='+FolioAppearance.preview:'')+
+      (new URLSearchParams(location.search).get("back")==="profile"?'#profile">返回示例主页</a>':'#graph">体验图谱</a>') : (me===id?'<span>访客视角</span><a href="/studio#'+(new URLSearchParams(location.search).get("back")==="works"?"works":"profile")+'">返回创作空间</a>':"")) +
     btn("directory", "展厅索引") +
     (home?'<a class="black" href="/studio#records">开始记录</a>':me===id?"":'<a href="/">首页 ↗</a>') +
     "</nav></header>" +

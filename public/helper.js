@@ -215,11 +215,7 @@
       return;
     }
     if (privateMode) {
-      window.open(
-        k === "w" ? "/studio?preview#w" + raw : "/notes#" + raw,
-        "_blank",
-        "noopener",
-      );
+      location.assign(k === "w" ? "/studio?preview#w" + raw : "/notes#" + raw);
       return;
     }
     const w = data.works.find((x) => x.id === raw);

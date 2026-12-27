@@ -21,12 +21,12 @@ ManifestDPIAware true
 Var Portable
 !include "${WORK}\size.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
-!define VERSION "0.2.0"
+!define VERSION "0.3.0"
 Name "织页 ${EDITION}"
 OutFile "${WORK}\Zhiye-${FLAVOR}-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Zhiye"
 BrandingText "织页   ZHIYE   /   ${VERSION}"
-VIProductVersion "0.2.0.0"
+VIProductVersion "0.3.0.0"
 VIAddVersionKey "ProductName" "织页"
 VIAddVersionKey "FileDescription" "织页 Windows 安装程序"
 VIAddVersionKey "FileVersion" "${VERSION}"
@@ -37,7 +37,7 @@ VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\app\Zhiye.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "打开织页"
 !define MUI_FINISHPAGE_TITLE "织页已安装"
-!define MUI_FINISHPAGE_TEXT "${WELCOME}$\r$\n$\r$\n关闭浏览器页面后，织页仍会在本机运行。右键任务栏通知区域的织页图标可以退出。"
+!define MUI_FINISHPAGE_TEXT "${WELCOME}$\r$\n$\r$\n从桌面或开始菜单打开织页。关闭主窗口即可退出。"
 !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "准备就绪"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -58,7 +58,7 @@ VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
   ExecWait '"$INSTDIR\app\Zhiye.exe" --stop' $0
   ${If} ${Errors}
   ${OrIf} $0 != 0
-    !insertmacro Fail "请从任务栏退出织页，等待本机写入结束后再重试。"
+    !insertmacro Fail "请保存编辑内容并关闭织页窗口，然后重试。"
   ${EndIf}
   Sleep 450
   stopped:
@@ -105,6 +105,11 @@ Function .onInit
 FunctionEnd
 
 Section "织页"
+  ${If} ${FileExists} "$INSTDIR\data\studio.sqlite"
+  ${AndIfNot} ${FileExists} "$INSTDIR\app\WebView2Loader.dll"
+    MessageBox MB_ICONINFORMATION|MB_OKCANCEL "桌面版与原浏览器分开登录。若你之前仅靠浏览器打开笔记，请先取消升级，在原浏览器中设置本机口令。升级后选择「打开已有空间」即可登录。安装会保留资料库。" /SD IDOK IDOK +2
+    Abort
+  ${EndIf}
   !insertmacro StopInstalled
   SetOutPath "$INSTDIR\app"
   SetOverwrite on
@@ -143,6 +148,12 @@ Section "织页"
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
   ${EndIf}
   DetailPrint "正在核对织页运行环境…"
+  ClearErrors
+  ExecWait '"$INSTDIR\app\Zhiye.exe" --check-runtime' $0
+  ${If} ${Errors}
+  ${OrIf} $0 != 0
+    !insertmacro Fail "未检测到 Microsoft Edge WebView2 运行时，请安装该运行时后再打开织页。"
+  ${EndIf}
   nsExec::ExecToLog /TIMEOUT=60000 '"$INSTDIR\app\runtime\node.exe" native-check.cjs'
   Pop $0
   ${If} $0 != 0

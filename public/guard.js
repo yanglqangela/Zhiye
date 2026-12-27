@@ -17,12 +17,15 @@ const access=(()=>{
       mask.innerHTML='<h2 id="gateTitle">私密空间已锁定</h2><p id="gateMessage"></p>'+
         '<p>未提交的输入仍在本页，请勿刷新。恢复连接后重新验证，或用原账号解锁。本页不会把旧输入写给其他人。</p>'+
         '<button type="button" id="verifyOwner" class="black">重新验证</button>'+
-        '<a href="/studio#records" target="_blank" rel="noopener">另开当前空间 ↗</a>'+
+        '<button type="button" id="openCurrentSpace">切换到当前空间</button>'+
         '<details><summary>登录原账号</summary><form><label>本机登录名<input name="login" autocomplete="username" required></label>'+
         '<label>密码<input type="password" name="password" autocomplete="current-password" required></label>'+
         '<button class="black">验证并继续</button></form></details><p role="alert"></p>';
       mask.oncancel=e=>e.preventDefault();
       mask.querySelector("#verifyOwner").onclick=()=>restore();
+      mask.querySelector("#openCurrentSpace").onclick=()=>{
+        if(confirm("切换空间会丢弃本页尚未保存的输入。确定切换？"))location.replace("/studio?switch#records");
+      };
       mask.querySelector("form").onsubmit=async e=>{
         e.preventDefault();const f=e.target,button=f.querySelector("button");
         if(button.disabled)return;button.disabled=true;

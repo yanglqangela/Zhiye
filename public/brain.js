@@ -94,7 +94,7 @@ function brainSettings(s,editing=false){
  brainOpen("模型与授权",'<p class="brainFlag">'+h(status)+'</p>'+
   '<h3>本机语义关联 · 试用</h3><p>保存后由本地中文语义模型核对本库中的原句。无需密钥，笔记和向量不外发。排除项和私密草稿不参与。可能漏判或误连，请核对两端证据。可随时关闭。</p>'+
   (s.auto?"请先暂停外部自动关联。":btn("brainLocal",s.localAuto?"关闭本机自动关联":"开启本机自动关联","black"))+
-  '　<a href="/relations">试一组文字 ↗</a><hr><h3>'+name+'</h3>'+
+  '　<a href="#relations">试一组文字</a><hr><h3>'+name+'</h3>'+
   (configured?'<small>'+h(dest.url)+'</small><div class="brainRow">'+btn("brainChange","更换服务或模型")+btn("brainForget","撤权并清除密钥")+'</div>':
   '<p>本机写作、检索和图谱无需模型。密钥只在当前服务会话的内存中保留，退出、重启或 12 小时后失效。</p>'+
   '<label>服务商<select id="apiProvider">'+Object.entries(s.providers).map(([v,p])=>'<option value="'+h(v)+'"'+(v===s.provider?' selected':'')+'>'+h(p.name)+'</option>').join("")+'</select></label>'+

@@ -5,8 +5,10 @@
     "node": "24.x"
   },
   "scripts": {
-    "start": "node launcher.cjs open",
-    "stop": "node launcher.cjs stop",
+    "start": "node packaging/windows/desktop.cjs",
+    "stop": "node packaging/windows/desktop.cjs --stop",
+    "desktop:build": "node packaging/windows/desktop.cjs --build",
+    "start:browser": "node launcher.cjs open",
     "test": "node tests/verify.cjs",
     "baseline:restore": "node tests/support/baseline.cjs",
     "audit:recall": "node scripts/audit.cjs"

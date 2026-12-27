@@ -49,3 +49,40 @@ test("验收示例区分重试计划、复测结果和其他事件",async()=>{
   assert.equal((await compare(old,n)).relation,r);
  }
 });
+
+test("同一空间返回关联页保留输入，切换空间或清空后不复用旧证据",async()=>{
+ const source=fs.readFileSync(path.resolve(__dirname,"../public/relations.js"),"utf8");
+ const document={getElementById:()=>null,importNode:()=>makeLab()};
+ function makeLab(){
+  const fields={};
+  const querySelector=key=>fields[key]??={value:"",focus(){},dataset:{}};
+  return {isConnected:true,querySelector,querySelectorAll:()=>Array.from({length:5},()=>({setAttribute(){}}))};
+ }
+ const target={isConnected:true,replaceChildren(node){this.lab=node}};
+ const ctx={document,DOMParser:class{parseFromString(){return {querySelector:()=>({})}}},
+  fetch:async url=>{assert.equal(url,"/relations");return {ok:true,text:async()=>""}},
+  ZhiyeModels:{ensure:async()=>false}};
+ vm.runInNewContext(source+"\nthis.mount=mountRelations",ctx);
+ await ctx.mount(target,"first");
+ const original=target.lab;
+ original.querySelector("#old").value="临时试用文字";
+ original.querySelector("form").oninput();
+ await ctx.mount(target,"first");
+ assert.equal(target.lab.querySelector("#old").value,"临时试用文字");
+ await ctx.mount(target,"second");
+ assert.notEqual(target.lab,original);
+ assert.notEqual(target.lab.querySelector("#old").value,"临时试用文字");
+ assert.equal(target.lab.querySelector("#quotes").hidden,true);
+});
+
+test("站内入口留在主窗口，关联导航经过与记录相同的草稿保护",()=>{
+ const file=name=>fs.readFileSync(path.resolve(__dirname,"..",name),"utf8");
+ const workspace=file("public/space.js");
+ assert.match(workspace,/pages = \[[^\]]*"relations"/);
+ assert.doesNotMatch(workspace,/href="\/(?:relations|u\/)[^>]*target="_blank"/);
+ assert.doesNotMatch(file("public/helper.js"),/window\.open\(/);
+ assert.match(workspace,/case "nav":[^:]+persist\("draft"\)[^:]+route\(id\)/);
+ const host=file("packaging/windows/Zhiye.cs");
+ assert.equal(host.match(/new Window\(/g)?.length,1);
+ assert.match(host,/core\.NewWindowRequested[^]+?e\.Handled=true;[^]+?core\.Navigate\(uri\)/);
+});

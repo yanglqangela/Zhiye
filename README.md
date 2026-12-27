@@ -1,19 +1,20 @@
 # 织页 ZHIYE
 
-## Windows 一键安装
+## Windows 桌面应用（0.3.0）
 
-适用于 Windows 10 / 11 x64。初次体验建议选择轻量版。
+适用于 Windows 10 / 11 x64，需已安装 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。打开即进入「记录」。记录、作品、图谱、助手和自动关联在同一窗口切换。
 
 | 下载 | 初次安装 | 本机自动关联 |
 |---|---|---|
-| [轻量版 · 71 MB（推荐）](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Lite-0.2.0-x64.exe) | 打开记录页，离线写笔记、搜索和看星图 | 你确认后从 GitHub 下载三个模型，共约 215 MB，支持暂停和续传 |
-| [完整离线版 · 249 MB](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Offline-0.2.0-x64.exe) | 打开自动关联试用页 | 自带三个模型，无需联网下载 |
+| [轻量版 · 71 MB（推荐）](https://github.com/yanglqangela/Zhiye/releases/download/v0.3.0/Zhiye-Lite-0.3.0-x64.exe) | 打开记录页，离线写笔记、搜索和看星图 | 你确认后从 GitHub 下载三个模型，共约 215 MB，支持暂停和续传 |
+| [完整离线版 · 249 MB](https://github.com/yanglqangela/Zhiye/releases/download/v0.3.0/Zhiye-Offline-0.3.0-x64.exe) | 打开记录页，离线写笔记、搜索和看星图 | 自带三个模型，无需联网下载 |
 
-两个版本共用资料库，直接覆盖安装即可切换。已校验的模型会保留。下载时只请求模型文件，不上传笔记。模型就绪后两版的推断都在本机进行。[发布说明与 SHA-256](https://github.com/yanglqangela/Zhiye/releases/tag/v0.2.0)
+两个版本共用资料库，直接覆盖安装即可切换。已校验的模型会保留。下载时只请求模型文件，不上传笔记。模型就绪后两版的推断都在本机进行。[发布说明与 SHA-256](https://github.com/yanglqangela/Zhiye/releases/tag/v0.3.0)
 
-双击安装包，完成后打开织页。启动入口在桌面和开始菜单，右键任务栏通知区域的织页图标可退出。两版都自带 Node.js，首次启动无需联网。若 Windows 缺少运行库，安装程序会请求权限安装随附的 Microsoft Visual C++ 运行库。织页安装包未签名，请核对下载来源和校验值。
+双击安装包，完成后打开织页。启动入口在桌面和开始菜单，再次双击会唤回当前窗口，关闭窗口即退出。两版都自带 Node.js，首次启动无需联网。若 Windows 缺少运行库，安装程序会请求权限安装随附的 Microsoft Visual C++ 运行库。织页安装包未签名，请核对下载来源和校验值。
 
-- [安装版试用页](http://127.0.0.1:4494/relations) · [我的记录](http://127.0.0.1:4494/studio#records) · [示例星图](http://127.0.0.1:4494/explore#graph)
+**从浏览器版升级**　如果原空间还没有口令，请先在原浏览器设置本机口令，再退出旧程序。升级后在桌面版点「打开已有空间」登录。若已升级，可保持桌面版开启，用原浏览器进入[原记录页](http://127.0.0.1:4494/studio#records)设置口令。浏览器和桌面应用分开保存登录状态。
+
 - 程序位于 `%LOCALAPPDATA%\Zhiye\app`，笔记在相邻的 `data` 文件夹。升级和卸载保留资料库。与源码版分开存储，首次安装不会导入已有数据。
 - [构建与验收说明](packaging/windows/README.md)
 
@@ -21,7 +22,11 @@
 
 以下 4493 端口的链接供源码版使用。安装版对应端口为 4494。
 
-从项目根目录双击 **启动织页.cmd**。浏览器会打开[自动关联试用页](http://127.0.0.1:4493/relations)。启动窗口请保留，用完双击 **停止织页.cmd**。服务只监听本机。启动脚本会复用已经运行的同目录实例。
+从项目根目录双击 **启动织页.cmd** 或执行 `npm.cmd start`。Windows 桌面窗口直接打开「我的记录」。重复启动会唤回已有窗口，关闭主窗口会退出本次启动的服务。已在运行的独立服务可以继续使用。
+
+首次构建需要联网获取校验过的 WebView2 SDK，运行需要 Windows 自带或单独安装的 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。可将 `.cache\desktop\Zhiye.exe` 创建为桌面快捷方式。需要重建时先关闭窗口，再执行 `npm.cmd run desktop:build`。
+
+桌面窗口和源代码的浏览器模式使用同一个 `data/studio.sqlite`，登录状态和设备凭据各自隔离。若要回到原浏览器空间，请执行 `npm.cmd run start:browser`。不要替换运行中的数据库。
 
 默认主题为「素白」。可在右上角切换到「像素晴野」「落日海岸」或「深空观测」。星图和界面会同步切换，资料库会沿用你之前保存的主题。
 
