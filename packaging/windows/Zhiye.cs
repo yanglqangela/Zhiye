@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("织页")]
 [assembly: AssemblyProduct("织页 ZHIYE")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 
 internal static class Zhiye {
     static readonly string Bin = AppDomain.CurrentDomain.BaseDirectory;
