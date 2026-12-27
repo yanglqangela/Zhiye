@@ -1,0 +1,4 @@
+# Regression snapshots and model manifests verify exact bytes across clones.
+* -text
+*.jpg binary
+*.docx binary

@@ -1,0 +1,192 @@
+{
+  "cases": [
+    {
+      "id": "B01",
+      "expected": [
+        {
+          "target": "A12",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两个记录指向同一故障，仍未解决。"
+    },
+    {
+      "id": "B02",
+      "expected": [],
+      "reason": "不同端的决定可以并存，不能互相覆盖。"
+    },
+    {
+      "id": "B03",
+      "expected": [],
+      "reason": "同技术同项目，业务目的不同。"
+    },
+    {
+      "id": "B04",
+      "expected": [
+        {
+          "target": "A06",
+          "relation": "取代"
+        }
+      ],
+      "reason": "有明确版本、原方案和替换动作。"
+    },
+    {
+      "id": "B05",
+      "expected": [
+        {
+          "target": "A05",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "尚无结果，不能将拟议方案认作解决。"
+    },
+    {
+      "id": "B06",
+      "expected": [
+        {
+          "target": "A16",
+          "relation": "取代"
+        }
+      ],
+      "reason": "快捷键方案变更与功能范围明确。"
+    },
+    {
+      "id": "B07",
+      "expected": [
+        {
+          "target": "A08",
+          "relation": "解决"
+        }
+      ],
+      "reason": "术语不同但同一输出故障有验证。"
+    },
+    {
+      "id": "B08",
+      "expected": [
+        {
+          "target": "A09",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "原计划未实施，不能断言已从 Redis 迁移。"
+    },
+    {
+      "id": "B09",
+      "expected": [
+        {
+          "target": "A01",
+          "relation": "解决"
+        }
+      ],
+      "reason": "项目、订单和异常都一致，复测有结果。"
+    },
+    {
+      "id": "B10",
+      "expected": [],
+      "reason": "项目同名但不同对象。"
+    },
+    {
+      "id": "B11",
+      "expected": [],
+      "reason": "同项目的独立工作。"
+    },
+    {
+      "id": "B12",
+      "expected": [
+        {
+          "target": "A14",
+          "relation": "解决"
+        }
+      ],
+      "reason": "复测直接指向原异常。"
+    },
+    {
+      "id": "B13",
+      "expected": [],
+      "reason": "先后不等于因果，未讨论同一问题或方案。"
+    },
+    {
+      "id": "B14",
+      "expected": [],
+      "reason": "缺少足以认定同一项目的证据。"
+    },
+    {
+      "id": "B15",
+      "expected": [
+        {
+          "target": "A11",
+          "relation": "取代"
+        }
+      ],
+      "reason": "新旧规则的范围和变化明确。"
+    },
+    {
+      "id": "B16",
+      "expected": [
+        {
+          "target": "A02",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一项目同一选型，没有替换或修复。"
+    },
+    {
+      "id": "B17",
+      "expected": [
+        {
+          "target": "A02",
+          "relation": "同一议题"
+        },
+        {
+          "target": "A10",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两端各有一项存储决策，范围独立且都未改用其他方案。"
+    },
+    {
+      "id": "B18",
+      "expected": [],
+      "reason": "这是培训反例，必须按引文外的否定判断。"
+    },
+    {
+      "id": "B19",
+      "expected": [
+        {
+          "target": "A06",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "假设没有成为决定，不能生成取代。"
+    },
+    {
+      "id": "B20",
+      "expected": [
+        {
+          "target": "A01",
+          "relation": "同一议题"
+        },
+        {
+          "target": "A14",
+          "relation": "解决"
+        }
+      ],
+      "reason": "两件事必须分别判断，不能把修复结论套给青禾。"
+    },
+    {
+      "id": "B21",
+      "expected": [],
+      "reason": "另一项目的改动不能覆盖青柠历史，跨项目提及也不等于同一问题。"
+    },
+    {
+      "id": "B22",
+      "expected": [
+        {
+          "target": "A05",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一段中有明确的更正，以更正后的状态为准。"
+    }
+  ]
+}

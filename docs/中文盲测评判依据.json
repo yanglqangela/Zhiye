@@ -1,0 +1,2846 @@
+{
+  "cases": [
+    {
+      "id": "J001",
+      "domain": "出版与写作",
+      "expected": [],
+      "reason": "对象不同。"
+    },
+    {
+      "id": "J002",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H121",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "转述后有反证。"
+    },
+    {
+      "id": "J003",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H035",
+          "relation": "解决"
+        }
+      ],
+      "reason": "目标链接复查。"
+    },
+    {
+      "id": "J004",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H022",
+          "relation": "取代"
+        }
+      ],
+      "reason": "替换出数时间，范围一致。"
+    },
+    {
+      "id": "J005",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H142",
+          "relation": "解决"
+        }
+      ],
+      "reason": "核对结果。"
+    },
+    {
+      "id": "J006",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H131",
+          "relation": "解决"
+        },
+        {
+          "target": "H015",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "显示与结算分别判断。"
+    },
+    {
+      "id": "J007",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H028",
+          "relation": "解决"
+        }
+      ],
+      "reason": "实测遮挡效果。"
+    },
+    {
+      "id": "J008",
+      "domain": "数据与报表",
+      "expected": [],
+      "reason": "非目标对象。"
+    },
+    {
+      "id": "J009",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H127",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "既有规范延续。"
+    },
+    {
+      "id": "J010",
+      "domain": "个人工具与效率",
+      "expected": [],
+      "reason": "实体收纳盒。"
+    },
+    {
+      "id": "J011",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H110",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "排除桌面。"
+    },
+    {
+      "id": "J012",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H019",
+          "relation": "解决"
+        },
+        {
+          "target": "H083",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两项结论。"
+    },
+    {
+      "id": "J013",
+      "domain": "设计系统",
+      "expected": [],
+      "reason": "否定上下文。"
+    },
+    {
+      "id": "J014",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H087",
+          "relation": "解决"
+        }
+      ],
+      "reason": "同一场景与复核。"
+    },
+    {
+      "id": "J015",
+      "domain": "设计系统",
+      "expected": [],
+      "reason": "对象无法辨认。"
+    },
+    {
+      "id": "J016",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H031",
+          "relation": "解决"
+        }
+      ],
+      "reason": "核对恢复。"
+    },
+    {
+      "id": "J017",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H129",
+          "relation": "取代"
+        }
+      ],
+      "reason": "格式已改。"
+    },
+    {
+      "id": "J018",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H078",
+          "relation": "取代"
+        }
+      ],
+      "reason": "默认排序取代。"
+    },
+    {
+      "id": "J019",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H107",
+          "relation": "解决"
+        }
+      ],
+      "reason": "复查输出。"
+    },
+    {
+      "id": "J020",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H156",
+          "relation": "取代"
+        }
+      ],
+      "reason": "现行标识已换。"
+    },
+    {
+      "id": "J021",
+      "domain": "时间与更正",
+      "expected": [],
+      "reason": "实体缺件，不是图中方向或数量字段。"
+    },
+    {
+      "id": "J022",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H086",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "建议未实施。"
+    },
+    {
+      "id": "J023",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H027",
+          "relation": "取代"
+        },
+        {
+          "target": "H132",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "不同内容的状态不同。"
+    },
+    {
+      "id": "J024",
+      "domain": "餐饮与门店",
+      "expected": [],
+      "reason": "词义不同。"
+    },
+    {
+      "id": "J025",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H001",
+          "relation": "解决"
+        }
+      ],
+      "reason": "复查原注。"
+    },
+    {
+      "id": "J026",
+      "domain": "职业成长与项目展示",
+      "expected": [],
+      "reason": "虚构示范。"
+    },
+    {
+      "id": "J027",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H043",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "确认延续。"
+    },
+    {
+      "id": "J028",
+      "domain": "摄影与影像",
+      "expected": [],
+      "reason": "对象是实景，不是边缘故障。"
+    },
+    {
+      "id": "J029",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H081",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "修正原因不等于修复现象。"
+    },
+    {
+      "id": "J030",
+      "domain": "技术支持",
+      "expected": [],
+      "reason": "纯引用。"
+    },
+    {
+      "id": "J031",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H158",
+          "relation": "解决"
+        }
+      ],
+      "reason": "可验证的原场景。"
+    },
+    {
+      "id": "J032",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H084",
+          "relation": "取代"
+        }
+      ],
+      "reason": "原来的实际分支约定被替换。"
+    },
+    {
+      "id": "J033",
+      "domain": "个人工具与效率",
+      "expected": [],
+      "reason": "人名歧义。"
+    },
+    {
+      "id": "J034",
+      "domain": "活动策划",
+      "expected": [],
+      "reason": "角色不同。"
+    },
+    {
+      "id": "J035",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H059",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一目录深度问题。"
+    },
+    {
+      "id": "J036",
+      "domain": "技术支持",
+      "expected": [],
+      "reason": "同名活动。"
+    },
+    {
+      "id": "J037",
+      "domain": "同名与多端",
+      "expected": [],
+      "reason": "明确消歧。"
+    },
+    {
+      "id": "J038",
+      "domain": "活动策划",
+      "expected": [],
+      "reason": "与具体活动分桌无关。"
+    },
+    {
+      "id": "J039",
+      "domain": "时间与更正",
+      "expected": [],
+      "reason": "没有讨论录音或话语归属。"
+    },
+    {
+      "id": "J040",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H127",
+          "relation": "取代"
+        },
+        {
+          "target": "H119",
+          "relation": "解决"
+        }
+      ],
+      "reason": "两项各自验证。"
+    },
+    {
+      "id": "J041",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H092",
+          "relation": "取代"
+        }
+      ],
+      "reason": "筛选依据替换。"
+    },
+    {
+      "id": "J042",
+      "domain": "职业成长与项目展示",
+      "expected": [],
+      "reason": "团队资料与个人联系方式不同。"
+    },
+    {
+      "id": "J043",
+      "domain": "时间与更正",
+      "expected": [],
+      "reason": "不足以确定目标。"
+    },
+    {
+      "id": "J044",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H090",
+          "relation": "取代"
+        }
+      ],
+      "reason": "登记方式改变。"
+    },
+    {
+      "id": "J045",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H054",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "原问题持续。"
+    },
+    {
+      "id": "J046",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H112",
+          "relation": "取代"
+        }
+      ],
+      "reason": "同一入口改键生效。"
+    },
+    {
+      "id": "J047",
+      "domain": "出版与写作",
+      "expected": [],
+      "reason": "提及不等于共同决策。"
+    },
+    {
+      "id": "J048",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H104",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "排除一个原因。"
+    },
+    {
+      "id": "J049",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H080",
+          "relation": "取代"
+        }
+      ],
+      "reason": "正式替换。"
+    },
+    {
+      "id": "J050",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H122",
+          "relation": "取代"
+        }
+      ],
+      "reason": "明确替换生效。"
+    },
+    {
+      "id": "J051",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H012",
+          "relation": "解决"
+        }
+      ],
+      "reason": "核对原错排。"
+    },
+    {
+      "id": "J052",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H034",
+          "relation": "解决"
+        }
+      ],
+      "reason": "核对结果。"
+    },
+    {
+      "id": "J053",
+      "domain": "数据与报表",
+      "expected": [],
+      "reason": "两个用途各自成图。"
+    },
+    {
+      "id": "J054",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H151",
+          "relation": "取代"
+        },
+        {
+          "target": "H158",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "切段改变，识别问题未处理。"
+    },
+    {
+      "id": "J055",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H095",
+          "relation": "同一议题"
+        },
+        {
+          "target": "H061",
+          "relation": "解决"
+        }
+      ],
+      "reason": "结果只适用于后者。"
+    },
+    {
+      "id": "J056",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H083",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "讨论未落地。"
+    },
+    {
+      "id": "J057",
+      "domain": "同名与多端",
+      "expected": [],
+      "reason": "不确定具体应用且问题不同。"
+    },
+    {
+      "id": "J058",
+      "domain": "物流与商品",
+      "expected": [],
+      "reason": "仅教学。"
+    },
+    {
+      "id": "J059",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H074",
+          "relation": "取代"
+        }
+      ],
+      "reason": "原问题格式换版。"
+    },
+    {
+      "id": "J060",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H067",
+          "relation": "解决"
+        }
+      ],
+      "reason": "复测通过。"
+    },
+    {
+      "id": "J061",
+      "domain": "职业成长与项目展示",
+      "expected": [],
+      "reason": "不同主体不同问题。"
+    },
+    {
+      "id": "J062",
+      "domain": "摄影与影像",
+      "expected": [],
+      "reason": "无展览决策。"
+    },
+    {
+      "id": "J063",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H042",
+          "relation": "取代"
+        }
+      ],
+      "reason": "明确实施。"
+    },
+    {
+      "id": "J064",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H045",
+          "relation": "解决"
+        },
+        {
+          "target": "H035",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "已修复与待排查分别处理。"
+    },
+    {
+      "id": "J065",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H058",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "分析中。"
+    },
+    {
+      "id": "J066",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H054",
+          "relation": "解决"
+        },
+        {
+          "target": "H094",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同门店的两项事情。"
+    },
+    {
+      "id": "J067",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H052",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "可疑记录待核。"
+    },
+    {
+      "id": "J068",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H050",
+          "relation": "解决"
+        }
+      ],
+      "reason": "原条件复测。"
+    },
+    {
+      "id": "J069",
+      "domain": "学习与研究记录",
+      "expected": [],
+      "reason": "泛词歧义。"
+    },
+    {
+      "id": "J070",
+      "domain": "职业成长与项目展示",
+      "expected": [],
+      "reason": "不唯一。"
+    },
+    {
+      "id": "J071",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H094",
+          "relation": "取代"
+        }
+      ],
+      "reason": "存在实际生效说明。"
+    },
+    {
+      "id": "J072",
+      "domain": "出版与写作",
+      "expected": [],
+      "reason": "同名而已。"
+    },
+    {
+      "id": "J073",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H095",
+          "relation": "解决"
+        }
+      ],
+      "reason": "目标与对照满足。"
+    },
+    {
+      "id": "J074",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H066",
+          "relation": "解决"
+        }
+      ],
+      "reason": "原错误已复测。"
+    },
+    {
+      "id": "J075",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H117",
+          "relation": "解决"
+        },
+        {
+          "target": "H086",
+          "relation": "取代"
+        }
+      ],
+      "reason": "场景和关系分别核对。"
+    },
+    {
+      "id": "J076",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H120",
+          "relation": "取代"
+        }
+      ],
+      "reason": "已实施。"
+    },
+    {
+      "id": "J077",
+      "domain": "出版与写作",
+      "expected": [],
+      "reason": "没有同一问题信息。"
+    },
+    {
+      "id": "J078",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H004",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "仍在实验。"
+    },
+    {
+      "id": "J079",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H139",
+          "relation": "取代"
+        }
+      ],
+      "reason": "联系方式来源改变。"
+    },
+    {
+      "id": "J080",
+      "domain": "志愿服务",
+      "expected": [],
+      "reason": "排班人选与打印问题不同。"
+    },
+    {
+      "id": "J081",
+      "domain": "研发交付",
+      "expected": [],
+      "reason": "平台和症状均不同。"
+    },
+    {
+      "id": "J082",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H020",
+          "relation": "取代"
+        }
+      ],
+      "reason": "同功能位置替换。"
+    },
+    {
+      "id": "J083",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H131",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "更正指向旧症状。"
+    },
+    {
+      "id": "J084",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H049",
+          "relation": "取代"
+        }
+      ],
+      "reason": "明确渠道变化。"
+    },
+    {
+      "id": "J085",
+      "domain": "学习与语言",
+      "expected": [],
+      "reason": "其他课程。"
+    },
+    {
+      "id": "J086",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H088",
+          "relation": "取代"
+        },
+        {
+          "target": "H016",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两个端分别判定。"
+    },
+    {
+      "id": "J087",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H018",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "未替换。"
+    },
+    {
+      "id": "J088",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H055",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "新策略未上线。"
+    },
+    {
+      "id": "J089",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H149",
+          "relation": "解决"
+        }
+      ],
+      "reason": "非英文路径实测。"
+    },
+    {
+      "id": "J090",
+      "domain": "个人工具与效率",
+      "expected": [],
+      "reason": "同名不同对象。"
+    },
+    {
+      "id": "J091",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H101",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一个规范，没有变更。"
+    },
+    {
+      "id": "J092",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H109",
+          "relation": "取代"
+        }
+      ],
+      "reason": "旧尺寸规范整体被替换。"
+    },
+    {
+      "id": "J093",
+      "domain": "创作与工艺",
+      "expected": [],
+      "reason": "不同内容。"
+    },
+    {
+      "id": "J094",
+      "domain": "研发交付",
+      "expected": [],
+      "reason": "同一个客户端名，工作是官网版式。"
+    },
+    {
+      "id": "J095",
+      "domain": "物流与商品",
+      "expected": [],
+      "reason": "明确异品牌。"
+    },
+    {
+      "id": "J096",
+      "domain": "志愿服务",
+      "expected": [],
+      "reason": "虚构案例。"
+    },
+    {
+      "id": "J097",
+      "domain": "设计系统",
+      "expected": [],
+      "reason": "不涉及快捷键动作。"
+    },
+    {
+      "id": "J098",
+      "domain": "空间与展陈",
+      "expected": [],
+      "reason": "同名异地。"
+    },
+    {
+      "id": "J099",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H061",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "待修。"
+    },
+    {
+      "id": "J100",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H025",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "原规则延续。"
+    },
+    {
+      "id": "J101",
+      "domain": "创作与工艺",
+      "expected": [],
+      "reason": "一般知识。"
+    },
+    {
+      "id": "J102",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H075",
+          "relation": "取代"
+        }
+      ],
+      "reason": "相同场景取代。"
+    },
+    {
+      "id": "J103",
+      "domain": "设计系统",
+      "expected": [],
+      "reason": "自然语言同名。"
+    },
+    {
+      "id": "J104",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H114",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "建议还未采纳。"
+    },
+    {
+      "id": "J105",
+      "domain": "摄影与影像",
+      "expected": [],
+      "reason": "同词不同人和媒介。"
+    },
+    {
+      "id": "J106",
+      "domain": "研发交付",
+      "expected": [],
+      "reason": "教学引用。"
+    },
+    {
+      "id": "J107",
+      "domain": "物流与商品",
+      "expected": [],
+      "reason": "不同产品与问题。"
+    },
+    {
+      "id": "J108",
+      "domain": "学习与研究记录",
+      "expected": [],
+      "reason": "非资料卡工作流。"
+    },
+    {
+      "id": "J109",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H016",
+          "relation": "取代"
+        }
+      ],
+      "reason": "仅桌面。"
+    },
+    {
+      "id": "J110",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H069",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "原验收条件不满足。"
+    },
+    {
+      "id": "J111",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H079",
+          "relation": "取代"
+        }
+      ],
+      "reason": "位置变化已生效。"
+    },
+    {
+      "id": "J112",
+      "domain": "创作与工艺",
+      "expected": [],
+      "reason": "品类不同。"
+    },
+    {
+      "id": "J113",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H130",
+          "relation": "解决"
+        }
+      ],
+      "reason": "最后一次验证为准。"
+    },
+    {
+      "id": "J114",
+      "domain": "创作与工艺",
+      "expected": [],
+      "reason": "对象不明且现象不同。"
+    },
+    {
+      "id": "J115",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H133",
+          "relation": "取代"
+        }
+      ],
+      "reason": "顺序机制生效。"
+    },
+    {
+      "id": "J116",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H055",
+          "relation": "取代"
+        }
+      ],
+      "reason": "新的拣货规则生效。"
+    },
+    {
+      "id": "J117",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H058",
+          "relation": "解决"
+        },
+        {
+          "target": "H038",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两个故障分别核验。"
+    },
+    {
+      "id": "J118",
+      "domain": "学习与语言",
+      "expected": [],
+      "reason": "并非作业页播放。"
+    },
+    {
+      "id": "J119",
+      "domain": "创作与工艺",
+      "expected": [],
+      "reason": "撞词。"
+    },
+    {
+      "id": "J120",
+      "domain": "同名与多端",
+      "expected": [],
+      "reason": "图片名无关。"
+    },
+    {
+      "id": "J121",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H002",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "议程未改变。"
+    },
+    {
+      "id": "J122",
+      "domain": "研发效能",
+      "expected": [],
+      "reason": "绕开旧处理对象。"
+    },
+    {
+      "id": "J123",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H140",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "方案未验证。"
+    },
+    {
+      "id": "J124",
+      "domain": "志愿服务",
+      "expected": [],
+      "reason": "地点相近，服务不同。"
+    },
+    {
+      "id": "J125",
+      "domain": "活动策划",
+      "expected": [],
+      "reason": "地名出现。"
+    },
+    {
+      "id": "J126",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H006",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "待查。"
+    },
+    {
+      "id": "J127",
+      "domain": "集成与客户端",
+      "expected": [],
+      "reason": "同名歧义。"
+    },
+    {
+      "id": "J128",
+      "domain": "志愿服务",
+      "expected": [],
+      "reason": "没有同一对象。"
+    },
+    {
+      "id": "J129",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H065",
+          "relation": "解决"
+        }
+      ],
+      "reason": "核验对应关系。"
+    },
+    {
+      "id": "J130",
+      "domain": "研发交付",
+      "expected": [],
+      "reason": "缺少对象且有相似应用。"
+    },
+    {
+      "id": "J131",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H111",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "故障未修复。"
+    },
+    {
+      "id": "J132",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H118",
+          "relation": "取代"
+        }
+      ],
+      "reason": "重组已完成。"
+    },
+    {
+      "id": "J133",
+      "domain": "创作与工艺",
+      "expected": [],
+      "reason": "非同款物品。"
+    },
+    {
+      "id": "J134",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H160",
+          "relation": "取代"
+        }
+      ],
+      "reason": "个人实际流程变化。"
+    },
+    {
+      "id": "J135",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H077",
+          "relation": "解决"
+        },
+        {
+          "target": "H072",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "一项复测、一项意向。"
+    },
+    {
+      "id": "J136",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H052",
+          "relation": "解决"
+        },
+        {
+          "target": "H074",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两个项目分别判断。"
+    },
+    {
+      "id": "J137",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H157",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一问题尚未修好。"
+    },
+    {
+      "id": "J138",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H121",
+          "relation": "解决"
+        }
+      ],
+      "reason": "操作序列复测。"
+    },
+    {
+      "id": "J139",
+      "domain": "活动策划",
+      "expected": [],
+      "reason": "同一活动，没有特定共同问题。"
+    },
+    {
+      "id": "J140",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H142",
+          "relation": "同一议题"
+        },
+        {
+          "target": "H039",
+          "relation": "解决"
+        }
+      ],
+      "reason": "一项待修一项解决。"
+    },
+    {
+      "id": "J141",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H119",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "计划。"
+    },
+    {
+      "id": "J142",
+      "domain": "物流与商品",
+      "expected": [],
+      "reason": "同编号不同地点且故障不同。"
+    },
+    {
+      "id": "J143",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H045",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一错序补充条件。"
+    },
+    {
+      "id": "J144",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H138",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "方案阶段。"
+    },
+    {
+      "id": "J145",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H140",
+          "relation": "解决"
+        }
+      ],
+      "reason": "实测结果。"
+    },
+    {
+      "id": "J146",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H047",
+          "relation": "解决"
+        }
+      ],
+      "reason": "同控件的可观察复测结果。"
+    },
+    {
+      "id": "J147",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H013",
+          "relation": "取代"
+        }
+      ],
+      "reason": "同一复习任务的替代。"
+    },
+    {
+      "id": "J148",
+      "domain": "数据与报表",
+      "expected": [],
+      "reason": "版式与统计口径不同。"
+    },
+    {
+      "id": "J149",
+      "domain": "集成与客户端",
+      "expected": [],
+      "reason": "主程序展示与插件分区不同。"
+    },
+    {
+      "id": "J150",
+      "domain": "物流与商品",
+      "expected": [],
+      "reason": "礼品实体不同。"
+    },
+    {
+      "id": "J151",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H056",
+          "relation": "取代"
+        }
+      ],
+      "reason": "明确生效。"
+    },
+    {
+      "id": "J152",
+      "domain": "技术支持",
+      "expected": [],
+      "reason": "语音包下载不同于识别。"
+    },
+    {
+      "id": "J153",
+      "domain": "设计系统",
+      "expected": [],
+      "reason": "同名不同主体和单位。"
+    },
+    {
+      "id": "J154",
+      "domain": "设计系统",
+      "expected": [],
+      "reason": "概念不同。"
+    },
+    {
+      "id": "J155",
+      "domain": "餐饮与门店",
+      "expected": [],
+      "reason": "与外卖传单流转不同。"
+    },
+    {
+      "id": "J156",
+      "domain": "餐饮与门店",
+      "expected": [],
+      "reason": "练习假设。"
+    },
+    {
+      "id": "J157",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H010",
+          "relation": "解决"
+        },
+        {
+          "target": "H037",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "听写结果和写作目标各有上下文。"
+    },
+    {
+      "id": "J158",
+      "domain": "研发效能",
+      "expected": [],
+      "reason": "营销语和流水线无关。"
+    },
+    {
+      "id": "J159",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H088",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "安卓导出仍在讨论。"
+    },
+    {
+      "id": "J160",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H001",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "意向。"
+    },
+    {
+      "id": "J161",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H019",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "旧布局问题持续。"
+    },
+    {
+      "id": "J162",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H098",
+          "relation": "解决"
+        }
+      ],
+      "reason": "重做并复测。"
+    },
+    {
+      "id": "J163",
+      "domain": "学习与研究记录",
+      "expected": [],
+      "reason": "音量和编号无关。"
+    },
+    {
+      "id": "J164",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H146",
+          "relation": "解决"
+        }
+      ],
+      "reason": "官网表单，而非笔记内容。"
+    },
+    {
+      "id": "J165",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H148",
+          "relation": "解决"
+        }
+      ],
+      "reason": "明确验证。"
+    },
+    {
+      "id": "J166",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H134",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "尚未生效。"
+    },
+    {
+      "id": "J167",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H005",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "没有结果。"
+    },
+    {
+      "id": "J168",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H135",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "现行方案保留。"
+    },
+    {
+      "id": "J169",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H099",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "提议。"
+    },
+    {
+      "id": "J170",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H048",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "缩小范围，没有解决。"
+    },
+    {
+      "id": "J171",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H033",
+          "relation": "取代"
+        }
+      ],
+      "reason": "入座分配规则已替换。"
+    },
+    {
+      "id": "J172",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H064",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "拟补。"
+    },
+    {
+      "id": "J173",
+      "domain": "学习与研究记录",
+      "expected": [],
+      "reason": "没有涉及既有语料。"
+    },
+    {
+      "id": "J174",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H062",
+          "relation": "解决"
+        }
+      ],
+      "reason": "复算确认纠正。"
+    },
+    {
+      "id": "J175",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H152",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一统筹安排。"
+    },
+    {
+      "id": "J176",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H039",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "反证推测。"
+    },
+    {
+      "id": "J177",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H024",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "仅为提议。"
+    },
+    {
+      "id": "J178",
+      "domain": "集成与客户端",
+      "expected": [],
+      "reason": "不是原可见性问题。"
+    },
+    {
+      "id": "J179",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H023",
+          "relation": "取代"
+        }
+      ],
+      "reason": "替换快捷键。"
+    },
+    {
+      "id": "J180",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H046",
+          "relation": "取代"
+        }
+      ],
+      "reason": "原唯一入口退出。"
+    },
+    {
+      "id": "J181",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H076",
+          "relation": "解决"
+        }
+      ],
+      "reason": "已从目标视角确认。"
+    },
+    {
+      "id": "J182",
+      "domain": "时间与更正",
+      "expected": [],
+      "reason": "只是引用。"
+    },
+    {
+      "id": "J183",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H145",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "备选。"
+    },
+    {
+      "id": "J184",
+      "domain": "职业成长与项目展示",
+      "expected": [],
+      "reason": "同词不够。"
+    },
+    {
+      "id": "J185",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H143",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "保留现状。"
+    },
+    {
+      "id": "J186",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H125",
+          "relation": "解决"
+        }
+      ],
+      "reason": "原错误复测。"
+    },
+    {
+      "id": "J187",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H030",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "规则没有被替换。"
+    },
+    {
+      "id": "J188",
+      "domain": "学习与语言",
+      "expected": [],
+      "reason": "语种与功能都不同。"
+    },
+    {
+      "id": "J189",
+      "domain": "空间与展陈",
+      "expected": [],
+      "reason": "不同站点。"
+    },
+    {
+      "id": "J190",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H105",
+          "relation": "解决"
+        }
+      ],
+      "reason": "数据格式故障复测通过。"
+    },
+    {
+      "id": "J191",
+      "domain": "集成与客户端",
+      "expected": [],
+      "reason": "明确是教学引文。"
+    },
+    {
+      "id": "J192",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H063",
+          "relation": "解决"
+        }
+      ],
+      "reason": "问题场景恢复。"
+    },
+    {
+      "id": "J193",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H032",
+          "relation": "取代"
+        }
+      ],
+      "reason": "同一包装规则被替换。"
+    },
+    {
+      "id": "J194",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H071",
+          "relation": "取代"
+        }
+      ],
+      "reason": "统一替换。"
+    },
+    {
+      "id": "J195",
+      "domain": "研发效能",
+      "expected": [],
+      "reason": "平台及清单类型均不同。"
+    },
+    {
+      "id": "J196",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H130",
+          "relation": "解决"
+        }
+      ],
+      "reason": "时间点一致，复验通过。"
+    },
+    {
+      "id": "J197",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H038",
+          "relation": "解决"
+        }
+      ],
+      "reason": "验证解析正确。"
+    },
+    {
+      "id": "J198",
+      "domain": "物流与商品",
+      "expected": [],
+      "reason": "不讨论切色错图。"
+    },
+    {
+      "id": "J199",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H057",
+          "relation": "解决"
+        }
+      ],
+      "reason": "验明行为已恢复。"
+    },
+    {
+      "id": "J200",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H103",
+          "relation": "取代"
+        }
+      ],
+      "reason": "新规则在用。"
+    },
+    {
+      "id": "J201",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H100",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "提案未生效。"
+    },
+    {
+      "id": "J202",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H153",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "纠正对改变的误报。"
+    },
+    {
+      "id": "J203",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H093",
+          "relation": "取代"
+        },
+        {
+          "target": "H104",
+          "relation": "解决"
+        }
+      ],
+      "reason": "两个对象分别关联。"
+    },
+    {
+      "id": "J204",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H115",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "更正覆盖前句。"
+    },
+    {
+      "id": "J205",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H017",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "初始假设排除。"
+    },
+    {
+      "id": "J206",
+      "domain": "出版与写作",
+      "expected": [],
+      "reason": "作者页排序无关。"
+    },
+    {
+      "id": "J207",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H008",
+          "relation": "解决"
+        }
+      ],
+      "reason": "有结果。"
+    },
+    {
+      "id": "J208",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H051",
+          "relation": "解决"
+        },
+        {
+          "target": "H110",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同名不同业务。"
+    },
+    {
+      "id": "J209",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H150",
+          "relation": "取代"
+        }
+      ],
+      "reason": "入座方式正式替换。"
+    },
+    {
+      "id": "J210",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H029",
+          "relation": "解决"
+        }
+      ],
+      "reason": "方向和型号一致。"
+    },
+    {
+      "id": "J211",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H070",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "尚未改规则。"
+    },
+    {
+      "id": "J212",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H137",
+          "relation": "取代"
+        }
+      ],
+      "reason": "作用域已取代。"
+    },
+    {
+      "id": "J213",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H123",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "取代未成立。"
+    },
+    {
+      "id": "J214",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H115",
+          "relation": "解决"
+        }
+      ],
+      "reason": "流程、平台和复测结果足够锁定旧问题。"
+    },
+    {
+      "id": "J215",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H155",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "未解决。"
+    },
+    {
+      "id": "J216",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H147",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "现有方案保留。"
+    },
+    {
+      "id": "J217",
+      "domain": "职业成长与项目展示",
+      "expected": [
+        {
+          "target": "H116",
+          "relation": "解决"
+        }
+      ],
+      "reason": "原症状已消失。"
+    },
+    {
+      "id": "J218",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H132",
+          "relation": "取代"
+        }
+      ],
+      "reason": "生效排期。"
+    },
+    {
+      "id": "J219",
+      "domain": "摄影与影像",
+      "expected": [],
+      "reason": "实体歧义。"
+    },
+    {
+      "id": "J220",
+      "domain": "职业成长与项目展示",
+      "expected": [],
+      "reason": "非个人页。"
+    },
+    {
+      "id": "J221",
+      "domain": "集成与客户端",
+      "expected": [],
+      "reason": "平台相近，未提导入器行为。"
+    },
+    {
+      "id": "J222",
+      "domain": "同名与多端",
+      "expected": [],
+      "reason": "同页不同议题。"
+    },
+    {
+      "id": "J223",
+      "domain": "时间与更正",
+      "expected": [],
+      "reason": "教学式引用。"
+    },
+    {
+      "id": "J224",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H128",
+          "relation": "解决"
+        }
+      ],
+      "reason": "重测通过。"
+    },
+    {
+      "id": "J225",
+      "domain": "出版与写作",
+      "expected": [],
+      "reason": "渠道不同。"
+    },
+    {
+      "id": "J226",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H073",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "探索中。"
+    },
+    {
+      "id": "J227",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H154",
+          "relation": "解决"
+        },
+        {
+          "target": "H139",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "分别核对两项。"
+    },
+    {
+      "id": "J228",
+      "domain": "空间与展陈",
+      "expected": [],
+      "reason": "不是方向导览。"
+    },
+    {
+      "id": "J229",
+      "domain": "摄影与影像",
+      "expected": [],
+      "reason": "不涉及字幕问题。"
+    },
+    {
+      "id": "J230",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H003",
+          "relation": "解决"
+        }
+      ],
+      "reason": "实测恢复。"
+    },
+    {
+      "id": "J231",
+      "domain": "技术支持",
+      "expected": [],
+      "reason": "表面撞词。"
+    },
+    {
+      "id": "J232",
+      "domain": "学习与研究记录",
+      "expected": [
+        {
+          "target": "H044",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一选项。"
+    },
+    {
+      "id": "J233",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H124",
+          "relation": "解决"
+        }
+      ],
+      "reason": "桌面布局问题复测。"
+    },
+    {
+      "id": "J234",
+      "domain": "学习与语言",
+      "expected": [],
+      "reason": "学习资料不同。"
+    },
+    {
+      "id": "J235",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H021",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "现有选择未换。"
+    },
+    {
+      "id": "J236",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H077",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一角色和表现。"
+    },
+    {
+      "id": "J237",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H014",
+          "relation": "取代"
+        }
+      ],
+      "reason": "文件格式替换。"
+    },
+    {
+      "id": "J238",
+      "domain": "志愿服务",
+      "expected": [],
+      "reason": "并非分组牌。"
+    },
+    {
+      "id": "J239",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H009",
+          "relation": "取代"
+        }
+      ],
+      "reason": "旧记录方式正式退出。"
+    },
+    {
+      "id": "J240",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H017",
+          "relation": "解决"
+        },
+        {
+          "target": "H152",
+          "relation": "取代"
+        }
+      ],
+      "reason": "同一系列两件事。"
+    },
+    {
+      "id": "J241",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H102",
+          "relation": "解决"
+        }
+      ],
+      "reason": "跨路径验证。"
+    },
+    {
+      "id": "J242",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H072",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "规则保留。"
+    },
+    {
+      "id": "J243",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H136",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "原有分流方式的改进。"
+    },
+    {
+      "id": "J244",
+      "domain": "集成与客户端",
+      "expected": [
+        {
+          "target": "H043",
+          "relation": "取代"
+        }
+      ],
+      "reason": "新旧快捷键指向同一用途。"
+    },
+    {
+      "id": "J245",
+      "domain": "空间与展陈",
+      "expected": [],
+      "reason": "无真实对应对象。"
+    },
+    {
+      "id": "J246",
+      "domain": "数据与报表",
+      "expected": [],
+      "reason": "仅被借用来演示。"
+    },
+    {
+      "id": "J247",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H138",
+          "relation": "解决"
+        }
+      ],
+      "reason": "实测能离线出示。"
+    },
+    {
+      "id": "J248",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H005",
+          "relation": "解决"
+        },
+        {
+          "target": "H008",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "纸与网页不能合并为同一件。"
+    },
+    {
+      "id": "J249",
+      "domain": "研发效能",
+      "expected": [
+        {
+          "target": "H011",
+          "relation": "取代"
+        }
+      ],
+      "reason": "已生效范围限定。"
+    },
+    {
+      "id": "J250",
+      "domain": "同名与多端",
+      "expected": [],
+      "reason": "同名对象不可确定。"
+    },
+    {
+      "id": "J251",
+      "domain": "志愿服务",
+      "expected": [],
+      "reason": "名称巧合。"
+    },
+    {
+      "id": "J252",
+      "domain": "活动策划",
+      "expected": [
+        {
+          "target": "H093",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "讨论未落地。"
+    },
+    {
+      "id": "J253",
+      "domain": "个人工具与效率",
+      "expected": [
+        {
+          "target": "H067",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "持续故障。"
+    },
+    {
+      "id": "J254",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H066",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "以复测为准。"
+    },
+    {
+      "id": "J255",
+      "domain": "个人工具与效率",
+      "expected": [],
+      "reason": "相同短语不同对象。"
+    },
+    {
+      "id": "J256",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H053",
+          "relation": "取代"
+        }
+      ],
+      "reason": "同端同操作，策略已切换。"
+    },
+    {
+      "id": "J257",
+      "domain": "研发交付",
+      "expected": [
+        {
+          "target": "H024",
+          "relation": "取代"
+        },
+        {
+          "target": "H111",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两端两件事。"
+    },
+    {
+      "id": "J258",
+      "domain": "活动策划",
+      "expected": [],
+      "reason": "非目标活动。"
+    },
+    {
+      "id": "J259",
+      "domain": "空间与展陈",
+      "expected": [],
+      "reason": "明确不同区域。"
+    },
+    {
+      "id": "J260",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H082",
+          "relation": "取代"
+        }
+      ],
+      "reason": "版式替换。"
+    },
+    {
+      "id": "J261",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H010",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "误解仍在。"
+    },
+    {
+      "id": "J262",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H159",
+          "relation": "取代"
+        }
+      ],
+      "reason": "排序已切换。"
+    },
+    {
+      "id": "J263",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H015",
+          "relation": "取代"
+        }
+      ],
+      "reason": "旧规则退出且生效。"
+    },
+    {
+      "id": "J264",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H040",
+          "relation": "解决"
+        }
+      ],
+      "reason": "尺寸修正复测。"
+    },
+    {
+      "id": "J265",
+      "domain": "志愿服务",
+      "expected": [
+        {
+          "target": "H141",
+          "relation": "解决"
+        }
+      ],
+      "reason": "原上传步骤验证。"
+    },
+    {
+      "id": "J266",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H036",
+          "relation": "取代"
+        }
+      ],
+      "reason": "双份策略已取代。"
+    },
+    {
+      "id": "J267",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H106",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同一性能决策，未生效。"
+    },
+    {
+      "id": "J268",
+      "domain": "学习与研究记录",
+      "expected": [],
+      "reason": "无目标对象。"
+    },
+    {
+      "id": "J269",
+      "domain": "技术支持",
+      "expected": [
+        {
+          "target": "H041",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "未解决。"
+    },
+    {
+      "id": "J270",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H089",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "原因线索，无复测。"
+    },
+    {
+      "id": "J271",
+      "domain": "同名与多端",
+      "expected": [
+        {
+          "target": "H110",
+          "relation": "解决"
+        },
+        {
+          "target": "H124",
+          "relation": "解决"
+        }
+      ],
+      "reason": "两处症状分别解决。"
+    },
+    {
+      "id": "J272",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H062",
+          "relation": "同一议题"
+        },
+        {
+          "target": "H007",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "两项不同口径都明确提及。"
+    },
+    {
+      "id": "J273",
+      "domain": "研发效能",
+      "expected": [],
+      "reason": "教学场景。"
+    },
+    {
+      "id": "J274",
+      "domain": "研发效能",
+      "expected": [],
+      "reason": "招聘而非索引。"
+    },
+    {
+      "id": "J275",
+      "domain": "餐饮与门店",
+      "expected": [],
+      "reason": "内容仅有时间相似。"
+    },
+    {
+      "id": "J276",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H091",
+          "relation": "取代"
+        }
+      ],
+      "reason": "包装已实际改变。"
+    },
+    {
+      "id": "J277",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H026",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "不同时改变现状。"
+    },
+    {
+      "id": "J278",
+      "domain": "物流与商品",
+      "expected": [
+        {
+          "target": "H085",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "讨论配材决策。"
+    },
+    {
+      "id": "J279",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H126",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "提议。"
+    },
+    {
+      "id": "J280",
+      "domain": "设计系统",
+      "expected": [
+        {
+          "target": "H097",
+          "relation": "取代"
+        }
+      ],
+      "reason": "替换发布机制。"
+    },
+    {
+      "id": "J281",
+      "domain": "学习与语言",
+      "expected": [],
+      "reason": "同名书。"
+    },
+    {
+      "id": "J282",
+      "domain": "学习与研究记录",
+      "expected": [],
+      "reason": "明确排除。"
+    },
+    {
+      "id": "J283",
+      "domain": "时间与更正",
+      "expected": [],
+      "reason": "同名非软件。"
+    },
+    {
+      "id": "J284",
+      "domain": "餐饮与门店",
+      "expected": [
+        {
+          "target": "H144",
+          "relation": "取代"
+        }
+      ],
+      "reason": "取代统计口径。"
+    },
+    {
+      "id": "J285",
+      "domain": "出版与写作",
+      "expected": [
+        {
+          "target": "H068",
+          "relation": "解决"
+        }
+      ],
+      "reason": "有现场验证。"
+    },
+    {
+      "id": "J286",
+      "domain": "技术支持",
+      "expected": [],
+      "reason": "明确是别的应用。"
+    },
+    {
+      "id": "J287",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H063",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "纠正平台后仍未解决。"
+    },
+    {
+      "id": "J288",
+      "domain": "创作与工艺",
+      "expected": [
+        {
+          "target": "H113",
+          "relation": "解决"
+        }
+      ],
+      "reason": "使用验证。"
+    },
+    {
+      "id": "J289",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H108",
+          "relation": "取代"
+        }
+      ],
+      "reason": "选人方式已有变更。"
+    },
+    {
+      "id": "J290",
+      "domain": "空间与展陈",
+      "expected": [
+        {
+          "target": "H117",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "同地点和问题。"
+    },
+    {
+      "id": "J291",
+      "domain": "学习与语言",
+      "expected": [
+        {
+          "target": "H037",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "没有改变目标。"
+    },
+    {
+      "id": "J292",
+      "domain": "餐饮与门店",
+      "expected": [],
+      "reason": "主体不同。"
+    },
+    {
+      "id": "J293",
+      "domain": "数据与报表",
+      "expected": [],
+      "reason": "同名筛选维度，任务不同。"
+    },
+    {
+      "id": "J294",
+      "domain": "个人工具与效率",
+      "expected": [],
+      "reason": "无法定位。"
+    },
+    {
+      "id": "J295",
+      "domain": "时间与更正",
+      "expected": [
+        {
+          "target": "H060",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "临时补救不算正式解决。"
+    },
+    {
+      "id": "J296",
+      "domain": "数据与报表",
+      "expected": [],
+      "reason": "对象不确定且报表不同。"
+    },
+    {
+      "id": "J297",
+      "domain": "摄影与影像",
+      "expected": [
+        {
+          "target": "H096",
+          "relation": "取代"
+        }
+      ],
+      "reason": "交付方式切换。"
+    },
+    {
+      "id": "J298",
+      "domain": "数据与报表",
+      "expected": [
+        {
+          "target": "H007",
+          "relation": "同一议题"
+        }
+      ],
+      "reason": "时间规则未改变。"
+    },
+    {
+      "id": "J299",
+      "domain": "研发交付",
+      "expected": [],
+      "reason": "文件名和分支名恰巧相近。"
+    },
+    {
+      "id": "J300",
+      "domain": "空间与展陈",
+      "expected": [],
+      "reason": "非导流用途。"
+    }
+  ]
+}

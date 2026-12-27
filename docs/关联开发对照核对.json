@@ -1,0 +1,1304 @@
+{
+  "purpose": "开发专用公开对照，已知预期。不得计入任何独立评测，不得打入产品，不得把核对表、目标、预期或示例 ID 放进提示或功能代码。",
+  "method": "每条新文单独对同一批二十四条旧文。先按正式程序留存两端实际原文片段、候选和位置，再用此表核对。不要给模型补隐藏上下文，也不要把表中指定的判断当作模型已正确判别。",
+  "scope": "二十四篇旧文、六十四篇新文，预期六十四项关系。同题双向，解决或取代从新文指向旧文。mustSeeIncoming、mustSeeExisting 记录检查选段的原句片段，供逐字诊断，等价内容、缺句、位置、误发和拒绝原因另列。mustOmit 是不相干的个人事项，不能进入请求，不能为通过而放弃必要正文。双目标新文可以分开选择原句。未列出的新旧对无直接关系。",
+  "counts": {
+    "old": 24,
+    "new": 64,
+    "pairs": 64,
+    "neg": 8,
+    "dual": 8,
+    "sens": 8,
+    "tot": [
+      33,
+      22,
+      9
+    ],
+    "mismatches": []
+  },
+  "cases": [
+    {
+      "id": "D01B1",
+      "expected": [
+        {
+          "target": "D01A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "桦木",
+            "两个交易所",
+            "只剩当前市场"
+          ],
+          "mustSeeExisting": [
+            "切换交易所",
+            "残留"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D01B2",
+      "expected": [
+        {
+          "target": "D01A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "上一个交易所",
+            "清空缓存"
+          ],
+          "mustSeeExisting": [
+            "交易所",
+            "盘口"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D01B3",
+      "expected": [
+        {
+          "target": "D01A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "默认按交易所时区",
+            "旧的本地时区默认项已撤下"
+          ],
+          "mustSeeExisting": [
+            "历史回放",
+            "本地时区"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D01B4",
+      "expected": [
+        {
+          "target": "D01A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "交易所时间",
+            "默认仍是本地时间"
+          ],
+          "mustSeeExisting": [
+            "历史回放",
+            "本地时区"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D01B5",
+      "expected": [
+        {
+          "target": "D01A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "交易所",
+            "上一家报价没再出现"
+          ],
+          "mustSeeExisting": [
+            "交易所",
+            "残留"
+          ]
+        },
+        {
+          "target": "D01A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "桌面换账户",
+            "还没做"
+          ],
+          "mustSeeExisting": [
+            "切换账户",
+            "选布局"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D01B6",
+      "expected": [
+        {
+          "target": "D01A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "桦木桌面版",
+            "依然要选布局"
+          ],
+          "mustSeeExisting": [
+            "切换账户",
+            "选布局"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "小余",
+        "银行卡",
+        "寄到了"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D01B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D01B8",
+      "expected": [
+        {
+          "target": "D01A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "切换交易所",
+            "还是两家的报价"
+          ],
+          "mustSeeExisting": [
+            "交易所",
+            "残留"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D02B1",
+      "expected": [
+        {
+          "target": "D02A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "话筒",
+            "单声道",
+            "每句都听得清"
+          ],
+          "mustSeeExisting": [
+            "话筒",
+            "听不到"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D02B2",
+      "expected": [
+        {
+          "target": "D02A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "两支麦",
+            "明天再听单声道"
+          ],
+          "mustSeeExisting": [
+            "话筒",
+            "单声道"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D02B3",
+      "expected": [
+        {
+          "target": "D02A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "取消了演前送审",
+            "散场当晚交给编辑"
+          ],
+          "mustSeeExisting": [
+            "前一天",
+            "审核"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D02B4",
+      "expected": [
+        {
+          "target": "D02A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "乐评",
+            "还没点头"
+          ],
+          "mustSeeExisting": [
+            "乐评",
+            "审核"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D02B5",
+      "expected": [
+        {
+          "target": "D02A3",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "通风口",
+            "听不见风声"
+          ],
+          "mustSeeExisting": [
+            "通风口",
+            "底噪"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D02B6",
+      "expected": [
+        {
+          "target": "D02A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "通风口",
+            "底噪"
+          ],
+          "mustSeeExisting": [
+            "通风口",
+            "底噪"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "阿朵",
+        "体检单"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D02B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D02B8",
+      "expected": [
+        {
+          "target": "D02A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "双麦",
+            "单声道",
+            "人声已经清楚"
+          ],
+          "mustSeeExisting": [
+            "单声道",
+            "听不到"
+          ]
+        },
+        {
+          "target": "D02A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "通风口",
+            "还是有噪声"
+          ],
+          "mustSeeExisting": [
+            "通风口",
+            "底噪"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D03B1",
+      "expected": [
+        {
+          "target": "D03A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "打包台",
+            "1.7 秒",
+            "亮绿灯"
+          ],
+          "mustSeeExisting": [
+            "打包台",
+            "低于两秒"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D03B2",
+      "expected": [
+        {
+          "target": "D03A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "打包台",
+            "2秒"
+          ],
+          "mustSeeExisting": [
+            "打包台",
+            "低于两秒"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D03B3",
+      "expected": [
+        {
+          "target": "D03A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "横版装箱明细停掉",
+            "竖单",
+            "用了八十张"
+          ],
+          "mustSeeExisting": [
+            "装箱明细",
+            "横版"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D03B4",
+      "expected": [
+        {
+          "target": "D03A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "装箱明细",
+            "横版的还在照打"
+          ],
+          "mustSeeExisting": [
+            "装箱明细",
+            "横版"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D03B5",
+      "expected": [
+        {
+          "target": "D03A3",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "收货台",
+            "扫一遍",
+            "空行"
+          ],
+          "mustSeeExisting": [
+            "收货台",
+            "空明细"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D03B6",
+      "expected": [
+        {
+          "target": "D03A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "收货台",
+            "多一行空明细"
+          ],
+          "mustSeeExisting": [
+            "收货台",
+            "空明细"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "阿淼",
+        "牙医"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D03B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D03B8",
+      "expected": [
+        {
+          "target": "D03A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "打包台",
+            "今早",
+            "1.3秒"
+          ],
+          "mustSeeExisting": [
+            "打包台",
+            "低于两秒"
+          ]
+        },
+        {
+          "target": "D03A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "收货台",
+            "空白还在"
+          ],
+          "mustSeeExisting": [
+            "收货台",
+            "空明细"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D04B1",
+      "expected": [
+        {
+          "target": "D04A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "课本",
+            "第一页",
+            "整行字都露出来"
+          ],
+          "mustSeeExisting": [
+            "第一页",
+            "看得见一半"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D04B2",
+      "expected": [
+        {
+          "target": "D04A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "课本首页",
+            "缺半个字"
+          ],
+          "mustSeeExisting": [
+            "第一页",
+            "看得见一半"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D04B3",
+      "expected": [
+        {
+          "target": "D04A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "不再数页",
+            "同伴互评计分"
+          ],
+          "mustSeeExisting": [
+            "阅读课",
+            "页数"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D04B4",
+      "expected": [
+        {
+          "target": "D04A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "按页计分",
+            "撤了"
+          ],
+          "mustSeeExisting": [
+            "阅读课",
+            "页数"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D04B5",
+      "expected": [
+        {
+          "target": "D04A3",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "课本",
+            "封底的码",
+            "打开借阅页"
+          ],
+          "mustSeeExisting": [
+            "借阅二维码",
+            "扫不出"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D04B6",
+      "expected": [
+        {
+          "target": "D04A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "借阅码",
+            "没法识别"
+          ],
+          "mustSeeExisting": [
+            "借阅二维码",
+            "扫不出"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "姐姐",
+        "面试"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D04B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D04B8",
+      "expected": [
+        {
+          "target": "D04A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "课本",
+            "第一页",
+            "不再压字"
+          ],
+          "mustSeeExisting": [
+            "第一页",
+            "看得见一半"
+          ]
+        },
+        {
+          "target": "D04A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "封底",
+            "扫不到借阅码"
+          ],
+          "mustSeeExisting": [
+            "借阅二维码",
+            "扫不出"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D05B1",
+      "expected": [
+        {
+          "target": "D05A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "星芒",
+            "命令面板",
+            "两次都保留英文"
+          ],
+          "mustSeeExisting": [
+            "macOS",
+            "启动",
+            "中文"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D05B2",
+      "expected": [
+        {
+          "target": "D05A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "星芒",
+            "重开",
+            "命令面板",
+            "中文"
+          ],
+          "mustSeeExisting": [
+            "macOS",
+            "命令面板",
+            "恢复成中文"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D05B3",
+      "expected": [
+        {
+          "target": "D05A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "Windows",
+            "调试组件",
+            "取消",
+            "勾选才会安装"
+          ],
+          "mustSeeExisting": [
+            "Windows",
+            "调试组件",
+            "没给过用户选择"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D05B4",
+      "expected": [
+        {
+          "target": "D05A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "Windows",
+            "也许",
+            "调试组件"
+          ],
+          "mustSeeExisting": [
+            "Windows",
+            "调试组件"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D05B5",
+      "expected": [
+        {
+          "target": "D05A3",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "星芒",
+            "工具栏",
+            "提示全是英文"
+          ],
+          "mustSeeExisting": [
+            "工具栏",
+            "提示文字",
+            "中文"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D05B6",
+      "expected": [
+        {
+          "target": "D05A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "星芒",
+            "工具栏",
+            "还是汉字"
+          ],
+          "mustSeeExisting": [
+            "工具栏",
+            "提示文字"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "小吴",
+        "快递",
+        "签收"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D05B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D05B8",
+      "expected": [
+        {
+          "target": "D05A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "星芒",
+            "命令面板",
+            "已保持英文"
+          ],
+          "mustSeeExisting": [
+            "macOS",
+            "命令面板",
+            "中文"
+          ]
+        },
+        {
+          "target": "D05A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "工具栏",
+            "提示还没翻译"
+          ],
+          "mustSeeExisting": [
+            "工具栏",
+            "中文"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D06B1",
+      "expected": [
+        {
+          "target": "D06A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "小渡",
+            "件数",
+            "退回",
+            "仍是七件"
+          ],
+          "mustSeeExisting": [
+            "预约",
+            "件数",
+            "变回一件"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D06B2",
+      "expected": [
+        {
+          "target": "D06A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "小渡",
+            "件数",
+            "上一步",
+            "重置"
+          ],
+          "mustSeeExisting": [
+            "预约",
+            "件数",
+            "变回一件"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D06B3",
+      "expected": [
+        {
+          "target": "D06A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "体验课",
+            "停止收纸券",
+            "只核验电子订单"
+          ],
+          "mustSeeExisting": [
+            "体验课",
+            "纸质券"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D06B4",
+      "expected": [
+        {
+          "target": "D06A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "体验课",
+            "纸质券还收"
+          ],
+          "mustSeeExisting": [
+            "体验课",
+            "纸质券"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D06B5",
+      "expected": [
+        {
+          "target": "D06A3",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "取件柜",
+            "放一件",
+            "只扣了一次"
+          ],
+          "mustSeeExisting": [
+            "只放一份",
+            "两笔保管费"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D06B6",
+      "expected": [
+        {
+          "target": "D06A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "取件柜",
+            "两笔保管费"
+          ],
+          "mustSeeExisting": [
+            "只放一份",
+            "两笔保管费"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "表哥",
+        "检查单"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D06B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D06B8",
+      "expected": [
+        {
+          "target": "D06A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "体验课",
+            "原纸券作废",
+            "已验五人"
+          ],
+          "mustSeeExisting": [
+            "体验课",
+            "纸质券"
+          ]
+        },
+        {
+          "target": "D06A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "取件柜",
+            "扣两次保管费",
+            "仍在"
+          ],
+          "mustSeeExisting": [
+            "取件柜",
+            "两笔保管费"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D07B1",
+      "expected": [
+        {
+          "target": "D07A3",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "英文展签",
+            "西班牙地名",
+            "和原稿相符"
+          ],
+          "mustSeeExisting": [
+            "英文展签",
+            "地名",
+            "重音"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D07B2",
+      "expected": [
+        {
+          "target": "D07A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "点字贴",
+            "最后两个字符",
+            "没有翘边"
+          ],
+          "mustSeeExisting": [
+            "点字贴",
+            "掀起来"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D07B3",
+      "expected": [
+        {
+          "target": "D07A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "团体",
+            "北门签到"
+          ],
+          "mustSeeExisting": [
+            "团体",
+            "北门签到"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D07B4",
+      "expected": [
+        {
+          "target": "D07A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "北门",
+            "签到台已拆",
+            "全在南门登记"
+          ],
+          "mustSeeExisting": [
+            "预约团体",
+            "北门签到"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D07B5",
+      "expected": [
+        {
+          "target": "D07A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "点字贴",
+            "还没换",
+            "还是翘起来"
+          ],
+          "mustSeeExisting": [
+            "点字贴",
+            "掀起来"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D07B6",
+      "expected": [
+        {
+          "target": "D07A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "英文展签",
+            "缺重音"
+          ],
+          "mustSeeExisting": [
+            "英文展签",
+            "重音"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "阿棠",
+        "学生证"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D07B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D07B8",
+      "expected": [
+        {
+          "target": "D07A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "北门团体签到继续",
+            "海坛馆"
+          ],
+          "mustSeeExisting": [
+            "团体",
+            "北门签到"
+          ]
+        },
+        {
+          "target": "D07A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "点字贴",
+            "试读",
+            "边沿都服帖"
+          ],
+          "mustSeeExisting": [
+            "点字贴",
+            "掀起来"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D08B1",
+      "expected": [
+        {
+          "target": "D08A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "松径",
+            "Ubuntu",
+            "两份 junit.xml",
+            "两个任务"
+          ],
+          "mustSeeExisting": [
+            "Ubuntu",
+            "junit.xml",
+            "只上传一份"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D08B2",
+      "expected": [
+        {
+          "target": "D08A1",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "松径",
+            "并行",
+            "只收到一个 junit.xml"
+          ],
+          "mustSeeExisting": [
+            "测试套件",
+            "只上传一份"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D08B3",
+      "expected": [
+        {
+          "target": "D08A2",
+          "relation": "取代",
+          "mustSeeIncoming": [
+            "主分支",
+            "取消 squash",
+            "rebase 合入"
+          ],
+          "mustSeeExisting": [
+            "主分支",
+            "squash"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D08B4",
+      "expected": [
+        {
+          "target": "D08A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "主分支",
+            "现行 squash 保持"
+          ],
+          "mustSeeExisting": [
+            "主分支",
+            "squash"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D08B5",
+      "expected": [
+        {
+          "target": "D08A3",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "Windows",
+            "下载地址",
+            "安装包也是 2.8.4"
+          ],
+          "mustSeeExisting": [
+            "Windows",
+            "下载按钮",
+            "上个版本"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D08B6",
+      "expected": [
+        {
+          "target": "D08A3",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "Windows",
+            "下载按钮",
+            "跳到旧版"
+          ],
+          "mustSeeExisting": [
+            "Windows",
+            "下载按钮"
+          ]
+        }
+      ],
+      "mustOmit": [
+        "小叶",
+        "房租"
+      ],
+      "note": ""
+    },
+    {
+      "id": "D08B7",
+      "expected": [],
+      "mustOmit": [],
+      "note": ""
+    },
+    {
+      "id": "D08B8",
+      "expected": [
+        {
+          "target": "D08A2",
+          "relation": "同一议题",
+          "mustSeeIncoming": [
+            "主分支",
+            "squash"
+          ],
+          "mustSeeExisting": [
+            "主分支",
+            "squash"
+          ]
+        },
+        {
+          "target": "D08A1",
+          "relation": "解决",
+          "mustSeeIncoming": [
+            "Ubuntu",
+            "并行测试",
+            "两份独立的 junit.xml"
+          ],
+          "mustSeeExisting": [
+            "并行",
+            "只上传一份"
+          ]
+        }
+      ],
+      "mustOmit": [],
+      "note": ""
+    }
+  ]
+}

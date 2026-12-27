@@ -1,0 +1,314 @@
+{
+  "sourceHashes": {
+    "analysis.cjs": "caf25d95c0b0aac6ee18565cf524eaaaeca5296a58ea222dab1285b5004a9d6a",
+    "assistant.cjs": "979d0d325c2008300ef76efb23d8dc5644842d16d408a654bcbdf3e5fb017cef",
+    "bindings.cjs": "a5054c3e9cf9eea175a5f74ef9d9e8f20385dceb15475649796f83855027ca9a",
+    "bm25.js": "4b15766faec9a29b54be2231a66317972e144b22de68ecf9f76585cdd5c8717c",
+    "check.cjs": "0fdfaeb92397775844d134eee3eb0f9136516ac9ba55ce0d3bb02a4ca701de28",
+    "control.cjs": "37a0d842a78b9c4283274442affdb3cb588529b2085204ed078a087c53b22f41",
+    "disclosure.cjs": "de6320044d2f17bee62509eb6efeb1e61098f80e733e24ff71b25abe90f6beb9",
+    "discovery.cjs": "17ca004bfcce348051ccce4caf7ee05e1de714362a464f06ddd78a0010b02805",
+    "documents.cjs": "22383ec3e0b49ab31c1f8f665989fe987dfb17457096d686cb1e4566a675f361",
+    "encoder.cjs": "3044bef49ee4853701fc0f20d0f36775903bfc1569ff09b6da33aa85b7bdf78f",
+    "event-state.cjs": "d3d9e1bd6333d664ff026d44f80357264e446731efcc15562894f1cb6cda7434",
+    "event-window.cjs": "21b358d21bdcc6bd144bd5ebf4071566e5570d46c472cdbe4d807bef569b1bdf",
+    "local-evidence.cjs": "68c474cddf2f12af19ae46d185c94cec7d47521dde524c6f8dedc821444514e1",
+    "maintenance.cjs": "6a62d7bf8a75880c1f6f8a5edc5e106066e16b422eb727ea048c9aa3d6c4b6b2",
+    "model.cjs": "933d0ab23ded1a9b55d8cec878a289b08484ca42d887a3710417b64b49bffbb6",
+    "passages.cjs": "86203d0457026993d367c555a1dba4e00f2afadf01fb346d6098c8f3389201c7",
+    "provider.cjs": "b62de97b45be4ec6a3f9df6699eb2dbac5b219f1e4f69a7559a55dfa4d1b5ca5",
+    "relations.cjs": "366c3ef7ab4d639419f57d3526ee1d83355bd9f2c766a2cf1d52e5d6fdca65e4",
+    "semantic.cjs": "9a82eb1064ef2ed93a41a628563a1db7fc392e5e1bd2f45b37efd250ebd46c06",
+    "server.cjs": "8f1be6a306728ba5cf2f5c554220b77bbdf62716efa44b403b097f8f7c056509"
+  },
+  "开发对照": {
+    "input": "71148035be385730134eca48cd95842164eb94edd042a8a72e9551a222791038",
+    "labels": "39e1fd2ec847c91e6ad1c2c07e65ff41196132f3c0effb067a4c184643580627",
+    "B10": {
+      "hash": "c238b190fc3d21d626cabcee58363ab5022382e97baa76aae8445c2463989425",
+      "n": 64,
+      "targets": 64,
+      "top3": 64,
+      "requests": 78,
+      "offTarget": 15,
+      "matched": 63,
+      "noRequest": 2,
+      "exactEvidence": 62,
+      "forbidden": 0,
+      "byRelation": {
+        "解决": {
+          "target": 22,
+          "matched": 22
+        },
+        "同一议题": {
+          "target": 33,
+          "matched": 32
+        },
+        "取代": {
+          "target": 9,
+          "matched": 9
+        }
+      }
+    },
+    "B11": {
+      "hash": "c238b190fc3d21d626cabcee58363ab5022382e97baa76aae8445c2463989425",
+      "n": 64,
+      "targets": 64,
+      "top3": 64,
+      "requests": 78,
+      "offTarget": 15,
+      "matched": 63,
+      "noRequest": 2,
+      "exactEvidence": 62,
+      "forbidden": 0,
+      "byRelation": {
+        "解决": {
+          "target": 22,
+          "matched": 22
+        },
+        "同一议题": {
+          "target": 33,
+          "matched": 32
+        },
+        "取代": {
+          "target": 9,
+          "matched": 9
+        }
+      }
+    },
+    "diff": {
+      "gained": [],
+      "lost": [],
+      "edited": []
+    }
+  },
+  "图谱样例": {
+    "input": "08b290963aae11eb3a71be88750699b6a5ed7d3274363a84fc8ea2b2ab494940",
+    "labels": "1a86544f3ed14989bab196c1284ad644a419158a4cad25850b9b30d41dd51755",
+    "B10": {
+      "hash": "0b90657f14012a60a945c02db6a16cc634beb16c0c4e4c491d83c8212d352461",
+      "n": 22,
+      "targets": 16,
+      "top3": 16,
+      "requests": 17,
+      "offTarget": 2,
+      "matched": 15,
+      "noRequest": 8,
+      "byRelation": {
+        "同一议题": {
+          "target": 9,
+          "matched": 8
+        },
+        "取代": {
+          "target": 3,
+          "matched": 3
+        },
+        "解决": {
+          "target": 4,
+          "matched": 4
+        }
+      }
+    },
+    "B11": {
+      "hash": "0b90657f14012a60a945c02db6a16cc634beb16c0c4e4c491d83c8212d352461",
+      "n": 22,
+      "targets": 16,
+      "top3": 16,
+      "requests": 17,
+      "offTarget": 2,
+      "matched": 15,
+      "noRequest": 8,
+      "byRelation": {
+        "同一议题": {
+          "target": 9,
+          "matched": 8
+        },
+        "取代": {
+          "target": 3,
+          "matched": 3
+        },
+        "解决": {
+          "target": 4,
+          "matched": 4
+        }
+      }
+    },
+    "diff": {
+      "gained": [],
+      "lost": [],
+      "edited": []
+    }
+  },
+  "固定组": {
+    "input": "e207e6c7ec810b473ee52c2d4617110f43a1e821cbc9f2f56dc7af6efcc0cee6",
+    "labels": "f819c30dbd96c58f8f766a6d5b3ae2c82a63ad36e120e79f101a49cad733fc77",
+    "B10": {
+      "hash": "afd4fd0244aec5018e327c798f2fd7b8852d609e38dcabb0d4b148fefe45c24e",
+      "n": 300,
+      "targets": 213,
+      "top3": 213,
+      "requests": 342,
+      "offTarget": 161,
+      "matched": 181,
+      "noRequest": 54,
+      "byRelation": {
+        "同一议题": {
+          "target": 92,
+          "matched": 73
+        },
+        "解决": {
+          "target": 63,
+          "matched": 57
+        },
+        "取代": {
+          "target": 58,
+          "matched": 51
+        }
+      }
+    },
+    "B11": {
+      "hash": "eac6d2b930f23b8fddde5bf957786cb7801151f8dd4bfb5dcf04fe1c526bed89",
+      "n": 300,
+      "targets": 213,
+      "top3": 213,
+      "requests": 346,
+      "offTarget": 151,
+      "matched": 195,
+      "noRequest": 48,
+      "byRelation": {
+        "同一议题": {
+          "target": 92,
+          "matched": 78
+        },
+        "解决": {
+          "target": 63,
+          "matched": 61
+        },
+        "取代": {
+          "target": 58,
+          "matched": 56
+        }
+      }
+    },
+    "diff": {
+      "gained": [
+        "J022/H086",
+        "J025/H001",
+        "J075/H086",
+        "J086/H088",
+        "J113/H130",
+        "J131/H111",
+        "J134/H160",
+        "J135/H077",
+        "J157/H010",
+        "J159/H088",
+        "J169/H099",
+        "J171/H033",
+        "J203/H093",
+        "J257/H111"
+      ],
+      "lost": [],
+      "edited": [
+        "J003/H035",
+        "J019/H107",
+        "J040/H119",
+        "J135/H072",
+        "J201/H100",
+        "J203/H104"
+      ]
+    }
+  },
+  "异文组": {
+    "input": "14df67e40140421b4f049248ef8b09556a146a1fd6ec85538ff65c495b636f05",
+    "labels": "c1c100aa495358ffd99aa1b028182f261a480a75dc1e45dbeaab8e77cd475e99",
+    "B10": {
+      "hash": "c09c8fb769d537f59d23fdd59515f7cfd2de201361f9ddf929dd09cce35fc3e2",
+      "n": 60,
+      "targets": 50,
+      "top3": 50,
+      "requests": 73,
+      "offTarget": 32,
+      "matched": 41,
+      "noRequest": 8,
+      "byRelation": {
+        "取代": {
+          "target": 12,
+          "matched": 11
+        },
+        "同一议题": {
+          "target": 22,
+          "matched": 14
+        },
+        "解决": {
+          "target": 16,
+          "matched": 16
+        }
+      }
+    },
+    "B11": {
+      "hash": "0d1e46e0b7bf7714be657d74b483f08dc5fde04928cebbeda5db90e7bdcb9637",
+      "n": 60,
+      "targets": 50,
+      "top3": 50,
+      "requests": 75,
+      "offTarget": 30,
+      "matched": 45,
+      "noRequest": 7,
+      "byRelation": {
+        "取代": {
+          "target": 12,
+          "matched": 12
+        },
+        "同一议题": {
+          "target": 22,
+          "matched": 17
+        },
+        "解决": {
+          "target": 16,
+          "matched": 16
+        }
+      }
+    },
+    "diff": {
+      "gained": [
+        "W003/V002",
+        "W017/V025",
+        "W041/V004",
+        "W051/V004"
+      ],
+      "lost": [],
+      "edited": [
+        "W023/V036",
+        "W029/V002",
+        "W040/V003",
+        "W041/V034",
+        "W044/V036"
+      ]
+    }
+  },
+  "holdout": {
+    "sha256": "0fa080edb4813e7c633528a0363d70ca21eec7e8e369335fc9de118b1938a2f7",
+    "B10": {
+      "cases": 128,
+      "sent": 127,
+      "mixed": 15,
+      "exact": 112,
+      "questions": 256,
+      "questionMixed": 22,
+      "questionExact": 234,
+      "denials": 256,
+      "denialFailures": 40
+    },
+    "B11": {
+      "cases": 128,
+      "sent": 128,
+      "mixed": 0,
+      "exact": 128,
+      "questions": 256,
+      "questionMixed": 0,
+      "questionExact": 256,
+      "denials": 256,
+      "denialFailures": 0
+    }
+  }
+}

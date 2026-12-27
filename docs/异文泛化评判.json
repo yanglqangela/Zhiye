@@ -1,0 +1,550 @@
+{
+  "cases": [
+    {
+      "id": "W001",
+      "domain": "开发工具",
+      "expected": [
+        {
+          "target": "V015",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W002",
+      "domain": "本地化",
+      "expected": []
+    },
+    {
+      "id": "W003",
+      "domain": "离线阅读",
+      "expected": [
+        {
+          "target": "V002",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W004",
+      "domain": "工艺与质检",
+      "expected": [
+        {
+          "target": "V028",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W005",
+      "domain": "数据质量",
+      "expected": [
+        {
+          "target": "V032",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W006",
+      "domain": "开发工具",
+      "expected": [
+        {
+          "target": "V015",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W007",
+      "domain": "编译与交付",
+      "expected": [
+        {
+          "target": "V011",
+          "relation": "同一议题"
+        },
+        {
+          "target": "V031",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W008",
+      "domain": "开发工具",
+      "expected": []
+    },
+    {
+      "id": "W009",
+      "domain": "装帧出版",
+      "expected": []
+    },
+    {
+      "id": "W010",
+      "domain": "离线阅读",
+      "expected": [
+        {
+          "target": "V002",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W011",
+      "domain": "本地化",
+      "expected": [
+        {
+          "target": "V010",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W012",
+      "domain": "编译与交付",
+      "expected": []
+    },
+    {
+      "id": "W013",
+      "domain": "排练与录音",
+      "expected": [
+        {
+          "target": "V024",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W014",
+      "domain": "数据质量",
+      "expected": [
+        {
+          "target": "V014",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W015",
+      "domain": "装帧出版",
+      "expected": [
+        {
+          "target": "V025",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W016",
+      "domain": "工艺与质检",
+      "expected": [
+        {
+          "target": "V028",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W017",
+      "domain": "装帧出版",
+      "expected": [
+        {
+          "target": "V025",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W018",
+      "domain": "数据质量",
+      "expected": []
+    },
+    {
+      "id": "W019",
+      "domain": "装帧出版",
+      "expected": [
+        {
+          "target": "V022",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W020",
+      "domain": "线下展陈",
+      "expected": [
+        {
+          "target": "V003",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W021",
+      "domain": "排练与录音",
+      "expected": [
+        {
+          "target": "V024",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W022",
+      "domain": "排练与录音",
+      "expected": [
+        {
+          "target": "V017",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W023",
+      "domain": "摄影与交付",
+      "expected": [
+        {
+          "target": "V036",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W024",
+      "domain": "编译与交付",
+      "expected": [
+        {
+          "target": "V031",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W025",
+      "domain": "开发工具",
+      "expected": [
+        {
+          "target": "V006",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W026",
+      "domain": "编译与交付",
+      "expected": [
+        {
+          "target": "V011",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W027",
+      "domain": "界面与多端",
+      "expected": []
+    },
+    {
+      "id": "W028",
+      "domain": "界面与多端",
+      "expected": [
+        {
+          "target": "V018",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W029",
+      "domain": "离线阅读",
+      "expected": [
+        {
+          "target": "V030",
+          "relation": "同一议题"
+        },
+        {
+          "target": "V002",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W030",
+      "domain": "线下展陈",
+      "expected": []
+    },
+    {
+      "id": "W031",
+      "domain": "界面与多端",
+      "expected": [
+        {
+          "target": "V001",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W032",
+      "domain": "数据质量",
+      "expected": [
+        {
+          "target": "V014",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W033",
+      "domain": "编译与交付",
+      "expected": [
+        {
+          "target": "V031",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W034",
+      "domain": "离线阅读",
+      "expected": []
+    },
+    {
+      "id": "W035",
+      "domain": "离线阅读",
+      "expected": [
+        {
+          "target": "V030",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W036",
+      "domain": "界面与多端",
+      "expected": [
+        {
+          "target": "V018",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W037",
+      "domain": "摄影与交付",
+      "expected": []
+    },
+    {
+      "id": "W038",
+      "domain": "工艺与质检",
+      "expected": [
+        {
+          "target": "V026",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W039",
+      "domain": "训练课程",
+      "expected": [
+        {
+          "target": "V004",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W040",
+      "domain": "线下展陈",
+      "expected": [
+        {
+          "target": "V033",
+          "relation": "同一议题"
+        },
+        {
+          "target": "V003",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W041",
+      "domain": "训练课程",
+      "expected": [
+        {
+          "target": "V004",
+          "relation": "同一议题"
+        },
+        {
+          "target": "V034",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W042",
+      "domain": "训练课程",
+      "expected": [
+        {
+          "target": "V034",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W043",
+      "domain": "本地化",
+      "expected": [
+        {
+          "target": "V035",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W044",
+      "domain": "摄影与交付",
+      "expected": [
+        {
+          "target": "V036",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W045",
+      "domain": "数据质量",
+      "expected": [
+        {
+          "target": "V032",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W046",
+      "domain": "排练与录音",
+      "expected": []
+    },
+    {
+      "id": "W047",
+      "domain": "界面与多端",
+      "expected": []
+    },
+    {
+      "id": "W048",
+      "domain": "训练课程",
+      "expected": []
+    },
+    {
+      "id": "W049",
+      "domain": "摄影与交付",
+      "expected": []
+    },
+    {
+      "id": "W050",
+      "domain": "摄影与交付",
+      "expected": [
+        {
+          "target": "V023",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W051",
+      "domain": "训练课程",
+      "expected": [
+        {
+          "target": "V004",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W052",
+      "domain": "工艺与质检",
+      "expected": [
+        {
+          "target": "V026",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W053",
+      "domain": "本地化",
+      "expected": [
+        {
+          "target": "V010",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W054",
+      "domain": "排练与录音",
+      "expected": [
+        {
+          "target": "V017",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W055",
+      "domain": "工艺与质检",
+      "expected": []
+    },
+    {
+      "id": "W056",
+      "domain": "开发工具",
+      "expected": [
+        {
+          "target": "V006",
+          "relation": "同一议题"
+        }
+      ]
+    },
+    {
+      "id": "W057",
+      "domain": "线下展陈",
+      "expected": [
+        {
+          "target": "V003",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W058",
+      "domain": "线下展陈",
+      "expected": [
+        {
+          "target": "V033",
+          "relation": "取代"
+        }
+      ]
+    },
+    {
+      "id": "W059",
+      "domain": "装帧出版",
+      "expected": [
+        {
+          "target": "V022",
+          "relation": "解决"
+        }
+      ]
+    },
+    {
+      "id": "W060",
+      "domain": "本地化",
+      "expected": [
+        {
+          "target": "V035",
+          "relation": "解决"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+.localOnly,#brainLine,.foldersGo{font-size:13px;color:var(--wf-muted)}
+#brainLine,.brainRow{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
+#brainLine{margin:0 0 23px;line-height:1.65}
+#brainLine span{flex:1 1 auto}
+#brainLine small{flex-basis:100%;font-size:inherit}
+#brainLine button,.foldersGo,.brainSheet button:not(.black),button.brainAsk,.linkrow button[data-action=brainEvidence]{color:var(--wf-accent);font-weight:550}
+.fileTabs{gap:14px;flex-wrap:wrap}.fileTabs .foldersGo{margin-left:auto}
+.brainSheet{padding:8px 0;overflow-wrap:anywhere;line-height:1.72}
+.brainSheet h3{margin:12px 0 8px;font-size:20px;line-height:1.38;letter-spacing:-.015em}
+.brainSheet p{margin:9px 0 14px;font-size:15px}
+.brainSheet hr,.brainEvidence{border:none;border-top:1px solid var(--wf-border);margin:21px 0 10px}
+.brainSheet small{font-size:13px;color:var(--wf-muted)}
+.brainSheet label:not(.brainCheck){margin:14px 0 6px;display:grid;gap:6px;font-size:14px}
+.brainSheet input,.brainSheet select{max-width:100%;width:100%;background:var(--wf-subtle);color:var(--wf-text);border:1px solid var(--wf-border);border-radius:var(--wf-radius);padding:10px 14px}
+.brainSheet button{font-size:14px;white-space:normal;min-height:34px;text-align:left}
+.brainSheet .brainRow{margin:14px 0}
+.brainSheet .brainCheck,.brainQuote{display:flex;gap:12px;align-items:baseline;background:var(--wf-subtle);padding:14px 18px;border-radius:var(--wf-radius);margin:12px 0}
+.brainSheet .brainCheck input{flex:none;width:16px;height:16px;accent-color:var(--wf-accent);margin:0;padding:0}
+.brainSheet .brainFlag{font-size:14px;color:var(--wf-accent)}
+.brainQuote{display:block}.brainQuote blockquote{margin:9px 0;font-size:16px;white-space:pre-wrap}
+.brainQuote .brainRow{margin:7px 0 0}
+.brainSheet .localMatch{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wf-graph .fg-tools button.mapPrivacy{font-size:12px;font-weight:650;white-space:nowrap;width:auto;padding-inline:6px;color:var(--wf-accent)}
+.wf-graph .fg-tools form,.wf-graph .fg-tools form input{min-width:0}
+#saveHint:focus-visible{outline:2px solid var(--wf-accent);outline-offset:3px}
+@media(max-width:660px){
+ .writeStart header nav a{display:none}.writeStart header nav button{font-size:12px;white-space:nowrap}
+ .writeStart header nav{gap:9px}.writeStart header nav .join{padding:5px 6px}
+ .capture .captureActions button,.capture .writeActions button{font-size:12px}
+ .fileTabs{gap:12px}.fileTabs .foldersGo,.fileTabs button{font-size:12px}
+ #brainLine{gap:4px 12px;font-size:12px;line-height:1.55;margin:6px 0 17px}
+ .brainSheet h3{font-size:18px}.brainSheet p,.brainSheet .brainCheck,.brainQuote blockquote{font-size:14px}
+ .brainSheet .brainCheck,.brainQuote{padding:10px 12px}
+ .saveStrip{margin:3px 0 6px}.saveStrip #saveHint:not(:empty){flex-basis:100%;line-height:1.48}
+ .notice{max-width:90%;font-size:12px;pointer-events:none}
+ .recordgrid .capture #quick{min-height:84px}
+ .recordgrid .capture,.writeStart .capture{padding:11px 13px}
+ .capture .captureActions,.capture .writeActions{gap:7px}
+ .compose .flex button{white-space:nowrap}
+}
+@media(max-width:360px){
+ .capture>.flex{flex-wrap:wrap;row-gap:3px}.capture .writeActions{margin-left:auto}
+ .writeStart .brand:before{display:none}.writeStart header .brand{font-size:18px}
+ .workspace .toolbar .secureLocal{font-size:12px}
+ .recordgrid .capture #quick{min-height:68px}
+ .fileTabs{gap:9px}.wf-graph .fg-tools{width:calc(100% - 98px)}
+}
+@media(max-width:370px) and (max-height:650px){
+ .desk:has(.records) .toolbar{height:44px;margin-bottom:9px}
+ #screen.records h1{font-size:21px;line-height:1.25;margin:0}
+ #screen.records .stats{margin:7px 0 8px}
+ #screen.records .metric{flex-direction:row;align-items:baseline;gap:4px;padding:6px 5px;font-size:11px;flex-wrap:wrap}
+ #screen.records .metric b{font-size:17px}
+ #screen.records .docbar{margin-bottom:6px}
+ #screen.records .captureHead{padding-bottom:5px}
+ #screen.records .capture{padding:7px 10px}
+ #screen.records #tags{padding-block:5px}
+ #screen.records .capture>.flex{margin-top:4px}
+ #screen.records .saveStrip{margin-bottom:0;gap:3px 8px}
+ #screen.records .saveStrip button{min-height:24px}
+ #brainLine{gap:3px 7px;margin-top:3px}
+}
+@media(max-width:600px){.desk:has(.graph) .toolbar .secureLocal{display:none}}
+
+
+.brainEvidence{border-top:0;margin:0 0 16px}
+.brainEvidence + .brainEvidence,.brainEvidence + .brainControl{border-top:1px solid var(--wf-border);padding-top:14px}
+.brainEvidence .evidenceHead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.brainEvidence .evidenceHead b{font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brainEvidence .evidenceHead button,.brainEvidence .evidenceHead small{flex:none}
+.brainEvidence .evidenceHead button{text-decoration:underline;text-underline-offset:4px}
+.brainEvidence>p{margin-top:3px}
+.brainEvidence .brainRow{margin:2px 0 0}
+.brainEvidence .brainQuote{padding:10px 16px;margin:8px 0}
+.brainEvidence blockquote{margin:5px 0}
+.brainSheet summary{font-size:14px;color:var(--wf-muted);cursor:pointer;padding:5px 0}
+.brainSheet .brainControl p{font-size:14px;margin:6px 0}
+.brainControl .brainRow{margin:6px 0}
+#box:has(.brainEvidence)>.flex:first-child{position:sticky;top:0;z-index:1;background:var(--wf-surface);padding-block:6px}
+#box:has(.brainEvidence){scroll-padding-top:64px}
+#box:has(.brainEvidence) h2{font-size:clamp(18px,4vw,25px)}
+@media(max-width:440px){
+ .brainEvidence .brainQuote{padding:8px 12px}
+ .brainEvidence .evidenceHead b{font-size:14px}
+ .brainEvidence>p{margin-bottom:5px}
+ .brainEvidence small{font-size:12px}
+ .brainSheet button{min-height:32px}
+}
+
+.currentNote{font-size:12px;font-weight:600;color:var(--wf-accent);flex:none}
+.brainEvidence .evidenceHead{gap:8px}
+.brainEvidence .evidenceHead b{margin-right:auto}
+.brainSheet .generated{display:block;overflow-wrap:anywhere}
+.brainSheet button[data-action=brainExclude]{overflow-wrap:anywhere;text-align:left}
+@media(max-width:410px){.brainEvidence .brainQuote{padding:7px 10px}.brainEvidence .evidenceHead{gap:6px}.brainEvidence blockquote{line-height:1.52}.brainEvidence .brainRow button{min-height:30px}}
+
+
+.brainEvidence .currentNote{border:1px solid var(--wf-border);background:var(--wf-surface);border-radius:4px;padding:1px 5px}
+
