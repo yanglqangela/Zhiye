@@ -1,8 +1,12 @@
 'use strict'
 // Windows local preview. Own data root and local control channel, no PID killing.
 const fs=require('node:fs'), path=require('node:path'), net=require('node:net')
-const root=fs.realpathSync(__dirname), data=path.join(root,'data')
-const db=path.join(data,'studio.sqlite'), origin='http://127.0.0.1:4493'
+const root=fs.realpathSync(__dirname)
+// The installed app owns a separate service and keeps user data outside app/.
+const installed=process.execPath.toLowerCase()===path.join(root,'runtime','node.exe').toLowerCase()
+const data=path.join(installed?path.dirname(root):root,'data')
+const port=installed?4494:4493
+const db=path.join(data,'studio.sqlite'), origin='http://127.0.0.1:'+port
 const pipe='\\\\.\\pipe\\wenjian-local-'+require('node:crypto').createHash('sha256').update(root.toLowerCase()).digest('hex')
 const mode=process.argv[2]||'open'
 function message(s){ console.log(s) }
@@ -22,7 +26,7 @@ function begin(){
   const probe=new (require('node:sqlite').DatabaseSync)(db,{readOnly:true})
   try{ if(probe.prepare('PRAGMA user_version').get().user_version!==5)return fail('此处只允许已建好的本机试用库，不自动升级。') } finally {probe.close()}
  }
- process.env.ATELIER_PORT='4493'
+ process.env.ATELIER_PORT=String(port)
  process.env.ATELIER_DB=db
  const before=process.listenerCount('SIGINT')
  require('./src/server.cjs')

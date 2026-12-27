@@ -1,12 +1,26 @@
 # 织页 ZHIYE
 
+## Windows 一键安装
+
+[下载安装包（Windows 10 / 11 x64）](https://github.com/yanglqangela/Zhiye/releases/download/v0.1.0/Zhiye-Setup-0.1.0-x64.exe) · [发布说明与 SHA-256](https://github.com/yanglqangela/Zhiye/releases/tag/v0.1.0)
+
+双击安装包，完成后打开织页。启动入口在桌面和开始菜单，右键任务栏通知区域的织页图标可退出。内置 Node.js 和三个离线模型，首次启动无需联网。若 Windows 缺少运行库，安装程序会请求权限安装随附的 Microsoft Visual C++ 运行库。织页安装包未签名，请核对下载来源和校验值。
+
+- [安装版试用页](http://127.0.0.1:4494/relations) · [我的记录](http://127.0.0.1:4494/studio#records) · [示例星图](http://127.0.0.1:4494/explore#graph)
+- 程序位于 `%LOCALAPPDATA%\Zhiye\app`，笔记在相邻的 `data` 文件夹。升级和卸载保留资料库。与源码版分开存储，首次安装不会导入已有数据。
+- [构建与验收说明](packaging/windows/README.md)
+
+## 源码版
+
+以下 4493 端口的链接供源码版使用。安装版对应端口为 4494。
+
 从项目根目录双击 **启动织页.cmd**。浏览器会打开[自动关联试用页](http://127.0.0.1:4493/relations)。启动窗口请保留，用完双击 **停止织页.cmd**。服务只监听本机。启动脚本会复用已经运行的同目录实例。
 
 默认主题为「素白」。可在右上角切换到「像素晴野」「落日海岸」或「深空观测」。星图和界面会同步切换，资料库会沿用你之前保存的主题。
 
-## 从 GitHub 安装
+### 从源码运行
 
-在 Windows x64 上安装 Git、GitHub CLI 和 Node.js 24 x64，使用有仓库访问权的账号登录 GitHub CLI 后执行以下命令。
+在 Windows x64 上安装 Git、GitHub CLI 和 Node.js 24 x64，登录 GitHub CLI 后执行以下命令。
 
 ```powershell
 gh repo clone yanglqangela/Zhiye
@@ -79,5 +93,5 @@ npm.cmd test
 ## 版本保留
 
 - 主分支只维护当前源码、测试材料与验收结论。小改动和历次评审通过 Git 历史追溯，实验不逐轮发布。
-- [Releases](https://github.com/yanglqangela/Zhiye/releases) 提供当前模型和 **一份** 回归基线。可用[上一版源码](https://github.com/yanglqangela/Zhiye/tree/abcead8a0d5af76bdca294ebedbfd69f0d3ef7f5)配合[旧版模型](https://github.com/yanglqangela/Zhiye/releases/tag/models-v1)回退。切换基线时使用新标签，更新下载地址和 SHA-256，在干净检出中完成回归后再下架旧基线。
+- [Releases](https://github.com/yanglqangela/Zhiye/releases) 提供 Windows 安装包、模型和 **一份** 回归基线。可用[上一版源码](https://github.com/yanglqangela/Zhiye/tree/abcead8a0d5af76bdca294ebedbfd69f0d3ef7f5)配合[旧版模型](https://github.com/yanglqangela/Zhiye/releases/tag/models-v1)回退。切换基线时使用新标签，更新下载地址和 SHA-256，在干净检出中完成回归后再下架旧基线。
 - 个人数据库、本地实验存档、封存答案和测试缓存不提交、不打包。语言统计排除第三方代码、冻结夹具和生成的快照，保留实际使用的 HTML、CSS 和脚本。

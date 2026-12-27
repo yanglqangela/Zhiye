@@ -1,0 +1,137 @@
+Unicode true
+RequestExecutionLevel user
+ManifestDPIAware true
+SetCompressor /FINAL zlib
+!include MUI2.nsh
+!include LogicLib.nsh
+!include x64.nsh
+!include WinVer.nsh
+!include "${WORK}\size.nsh"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
+!define VERSION "0.1.0"
+Name "织页"
+OutFile "${WORK}\Zhiye-Setup-${VERSION}-x64.exe"
+InstallDir "$LOCALAPPDATA\Zhiye"
+BrandingText "织页   ZHIYE   /   ${VERSION}"
+VIProductVersion "0.1.0.0"
+VIAddVersionKey "ProductName" "织页"
+VIAddVersionKey "FileDescription" "织页 Windows 安装程序"
+VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "ProductVersion" "${VERSION}"
+VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
+!define MUI_ICON "${WORK}\Zhiye.ico"
+!define MUI_UNICON "${WORK}\Zhiye.ico"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\app\Zhiye.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "打开织页"
+!define MUI_FINISHPAGE_TITLE "织页已安装"
+!define MUI_FINISHPAGE_TEXT "开始记录你的第一个想法。三个语义模型已装好，可在设置里开启本机自动关联。$\r$\n$\r$\n关闭浏览器页面后，织页仍会在本机运行。右键任务栏通知区域的织页图标可以退出。"
+!define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "准备就绪"
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "卸载将移除织页和内置模型。你的笔记和备份将保留在 $INSTDIR\data。"
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "SimpChinese"
+
+!macro Fail message
+  MessageBox MB_ICONSTOP|MB_OK "${message}" /SD IDOK
+  SetErrorLevel 1
+  Abort
+!macroend
+
+!macro StopInstalled
+  IfFileExists "$INSTDIR\app\Zhiye.exe" 0 stopped
+  ClearErrors
+  ExecWait '"$INSTDIR\app\Zhiye.exe" --stop' $0
+  ${If} ${Errors}
+  ${OrIf} $0 != 0
+    !insertmacro Fail "请从任务栏退出织页，等待本机写入结束后再重试。"
+  ${EndIf}
+  Sleep 450
+  stopped:
+!macroend
+
+Function .onInit
+  ${IfNot} ${RunningX64}
+  ${OrIfNot} ${AtLeastWin10}
+    !insertmacro Fail "织页需要 Windows 10 或更新版本的 64 位系统。"
+  ${EndIf}
+  SetShellVarContext current
+  SetRegView 64
+  System::Call 'kernel32::CreateMutexW(p 0,i 0,w "Local\ZhiyeSetup")p.r0 ?e'
+  Pop $1
+  ${If} $1 = 183
+    !insertmacro Fail "织页安装程序已在运行。"
+  ${EndIf}
+  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
+  ${If} $0 != ""
+    StrCpy $INSTDIR $0
+  ${Else}
+    IfFileExists "$INSTDIR\app\*.*" 0 +2
+    Goto conflict
+    IfFileExists "$INSTDIR\Uninstall.exe" conflict normal
+    conflict:
+      !insertmacro Fail "目标文件夹中已有其他程序。请先备份并移开 $INSTDIR\app 后重试。"
+    normal:
+  ${EndIf}
+  System::Call 'kernel32::SetEnvironmentVariableW(w "NODE_OPTIONS",p 0)'
+  System::Call 'kernel32::SetEnvironmentVariableW(w "NODE_PATH",p 0)'
+FunctionEnd
+
+Section "织页"
+  !insertmacro StopInstalled
+  SetOutPath "$INSTDIR\app"
+  SetOverwrite on
+  File /r "${PAYLOAD}\*"
+  SetOutPath "$INSTDIR\app"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "${KEY}" "DisplayName" "织页 ZHIYE"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\app\Zhiye.exe,0"
+  WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+  WriteRegStr HKCU "${KEY}" "URLInfoAbout" "https://github.com/yanglqangela/Zhiye"
+  WriteRegDWORD HKCU "${KEY}" "EstimatedSize" ${APP_KB}
+  WriteRegDWORD HKCU "${KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
+  DetailPrint "正在核对本机运行库及三个语义模型…"
+  nsExec::ExecToLog /TIMEOUT=60000 '"$INSTDIR\app\runtime\node.exe" native-check.cjs'
+  Pop $0
+  ${If} $0 != 0
+    DetailPrint "正在准备 Microsoft Visual C++ 运行库…"
+    InitPluginsDir
+    File "/oname=$PLUGINSDIR\vc_redist.x64.exe" "${WORK}\vc_redist.x64.exe"
+    ClearErrors
+    ExecShellWait "runas" "$PLUGINSDIR\vc_redist.x64.exe" "/install /passive /norestart" SW_SHOWNORMAL $1
+    ${If} ${Errors}
+      !insertmacro Fail "未能启动 Microsoft 运行库安装。请重试。"
+    ${EndIf}
+    ${If} $1 = 3010
+      SetRebootFlag true
+    ${EndIf}
+    nsExec::ExecToLog /TIMEOUT=60000 '"$INSTDIR\app\runtime\node.exe" native-check.cjs'
+    Pop $0
+    ${If} $0 != 0
+      !insertmacro Fail "运行库或模型检查失败。请检查磁盘空间，重新启动 Windows 后再次安装。"
+    ${EndIf}
+  ${EndIf}
+  CreateShortcut "$SMPROGRAMS\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+  CreateShortcut "$DESKTOP\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+SectionEnd
+
+Section "Uninstall"
+  SetShellVarContext current
+  SetRegView 64
+  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
+  ${If} $0 != $INSTDIR
+    !insertmacro Fail "安装位置与记录不一致，已停止卸载。"
+  ${EndIf}
+  !insertmacro StopInstalled
+  Delete "$SMPROGRAMS\织页.lnk"
+  Delete "$DESKTOP\织页.lnk"
+  !include "${WORK}\remove.nsh"
+  DeleteRegKey HKCU "${KEY}"
+  Delete "$INSTDIR\Uninstall.exe"
+  RMDir "$INSTDIR"
+SectionEnd

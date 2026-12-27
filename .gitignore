@@ -1,7 +1,7 @@
 # Personal workspaces, databases, credentials and local caches
 /data/
 /Atelier/
-# Published separately as a private GitHub Release.
+# Model binaries ship as Release assets and in the Windows installer.
 *.onnx
 **/.folio-snapshots/
 *.sqlite*
