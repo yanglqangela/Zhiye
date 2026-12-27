@@ -17,21 +17,15 @@ async function load(){
  const ort=require("onnxruntime-node");
  const vocab=new Map(bytes("vocab.txt").toString("utf8").split(/\r?\n/).map((s,i)=>[s,i]));
  const options={executionProviders:["cpu"],intraOpNumThreads:3,interOpNumThreads:1,logSeverityLevel:4};
- const encoder=await ort.InferenceSession.create(bytes("encoder.onnx"),options);
- const classifier=await ort.InferenceSession.create(bytes("relation.onnx"),options);
- const roles=await ort.InferenceSession.create(bytes("roles.onnx"),options);
- const context=await ort.InferenceSession.create(bytes("context.onnx"),options);
- const outcome=await ort.InferenceSession.create(bytes("outcome.onnx"),options);
- const judgment=await ort.InferenceSession.create(bytes("judgment.onnx"),options);
- const extra=new Map();
- // Load the two optional stages on first use. No network or unverified files.
+ // One CPU session per retained model, loaded only on first use.
+ const sessions=new Map();
  function stage(name){
-  if(!extra.has(name)){
+  if(!sessions.has(name)){
    const pending=ort.InferenceSession.create(bytes(name+".onnx"),options);
-   extra.set(name,pending);
-   pending.catch(()=>extra.delete(name));
+   sessions.set(name,pending);
+   pending.catch(()=>sessions.delete(name));
   }
-  return extra.get(name);
+  return sessions.get(name);
  }
  // BERT BasicTokenizer and longest-first WordPiece for Chinese BGE.
  function tokenize(s){
@@ -66,12 +60,9 @@ async function load(){
    const k=i*width+j;arrays[0][k]=BigInt(id);arrays[1][k]=1n;if(j>=split)arrays[2][k]=1n;
   }));
   const feeds=Object.fromEntries(["input_ids","attention_mask","token_type_ids"].map((k,i)=>[k,new ort.Tensor("int64",arrays[i],[n,width])]));
-  const session=pair==="continuity"||pair==="entailment"?await stage(pair):
-    pair==="outcome"?outcome:pair==="judge"?judgment:pair==="roles"?roles:pair?classifier:encoder;
+  const session=await stage(pair||"encoder");
   const result=(await session.run(feeds))[session.outputNames[0]];
-  const other=pair===true?(await context.run(feeds)).logits:null;
   const out=rows.map((_,i)=>{
-   if(pair==="continuity")return prob(Array.from(result.data.subarray(i*2,i*2+2)))[1];
    if(pair==="entailment"){
     if(result.dims[1]!==21)throw Error("本机语义模型版本不匹配");
     const identity=prob(Array.from(result.data.subarray(i*21,i*21+2)))[1];
@@ -83,23 +74,16 @@ async function load(){
       effect:prob(z.slice(2,5)),previous:older.map((x,j)=>.65*x+.35*initial[j]),
       continuation:p(.65*binary(5)+.35*binary(12)),boundary:[p(binary(5)),p(binary(12))]};
    }
-   if(pair==="outcome")return prob(Array.from(result.data.subarray(i*3,i*3+3)));
-   if(pair==="judge"){
+   if(pair==="judgment"){
     const scores=Array.from(result.data.subarray(i*8,i*8+8));
     return {match:prob(scores.slice(0,2))[1],global:prob(scores.slice(2,5)),detail:prob(scores.slice(5))};
-   }
-   if(pair){
-    // Logarithmic pooling across general and hard-negative training runs.
-    const logits=result.data.slice(i*4,i*4+4).map((x,j)=>other ? .5*(x+other.data[i*4+j]) : x),max=Math.max(...logits);
-    const exp=Array.from(logits,x=>Math.exp(x-max)),sum=exp.reduce((a,b)=>a+b,0);
-    return exp.map(x=>x/sum);
    }
    const start=i*width*512,v=result.data.slice(start,start+512);
    const len=Math.hypot(...v)||1;
    for(let j=0;j<v.length;j++)v[j]/=len;
    return v;
   });
-  other?.dispose();result.dispose();
+result.dispose();
   for(const t of Object.values(feeds))t.dispose();
   return out;
  }
@@ -140,4 +124,4 @@ async function embed(rows,cache=new Map(),valid=()=>true){
   });
  }
 }
-module.exports={cosine,embed,continuity:pairs=>batch(pairs,"continuity"),entail:pairs=>batch(pairs,"entailment"),outcome:pairs=>batch(pairs,"outcome"),judge:pairs=>batch(pairs,"judge"),classify:pairs=>batch(pairs,true),roles:pairs=>batch(pairs,"roles")};
+module.exports={cosine,embed,entail:pairs=>batch(pairs,"entailment"),judge:pairs=>batch(pairs,"judgment")};

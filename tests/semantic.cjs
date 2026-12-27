@@ -99,10 +99,10 @@ test("跨句判断允许普通换行，不能越过私密字段、隔离区或�
  assert.equal(P.adjacent(doc,first,last),true);
  assert.equal(P.adjacent(doc,first,{...last,block:first.block+1}),false);
  let valid=true;
- const original=net.continuity;
- t.after(()=>{net.continuity=original});
- net.continuity=async rows=>{valid=false;return rows.map(()=>1)};
- await assert.rejects(P.describe([{a:{text:a},b:{text:b}}],()=>valid),/权限已变化/);
+ const original=net.entail;
+ t.after(()=>{net.entail=original});
+ net.entail=async rows=>{valid=false;return rows.map(()=>({continuation:1,boundary:[1,1]}))};
+ await assert.rejects(P.assess([{a:{text:a},b:{text:b},ref:{text:a}}],()=>valid),/权限已变化/);
 });
 test("对端语境复核仅使用允许选段，推断中撤权即丢弃结果",async t=>{
  const P=require("../src/passages.cjs"),net=require("../src/encoder.cjs");

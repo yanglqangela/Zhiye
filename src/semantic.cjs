@@ -8,48 +8,28 @@ const canonical=s=>D.canonical(s).replace(/[\s\p{P}]/gu,"");
 const classes=["none","topic","solves","replaces"];
 const model="织页 · 跨句证据与语义复核";
 const passages=require("./passages.cjs");
-const unique=rows=>[...new Set(rows)];
-// The event head is trained on both positives and closely related distractors.
-// The conditional heads only see ground-truth pairs when learning a type.
-// Do not turn an abstention on identity into a weak topical link.
 const probability=s=>{
  const largest=Math.max(...s),raw=s.map(x=>Math.exp(x-largest)),sum=raw.reduce((a,b)=>a+b);
  return raw.map(x=>x/sum);
 };
 const log=p=>Math.log(.012+p);
+// Retain only the bi-encoder, the multi-task passage judge and the
+// reference-conditioned NLI model. No proxy predictions for removed heads.
 async function rerank(pool){
- const older=unique(pool.map(x=>x.b.text)),newer=unique(pool.map(x=>x.a.text));
- const pairs=pool.map(({a,b})=>[b.text,a.text]);
- const judgments=await net.judge(pairs);
- const base=await net.classify(pairs);
- const roles=await net.roles([...pairs,...older.map(x=>["原先的问题或做法",x]),...newer.map(x=>["后续实际进展",x]),
-   ...older.map(x=>["后续实际进展",x])]);
+ const judgments=await net.judge(pool.map(({a,b})=>[b.text,a.text]));
  for(const [i,c] of pool.entries()){
-  const context=base[i],pair=roles[i],judge=judgments[i];
-  const previous=roles[pool.length+older.indexOf(c.b.text)];
-  const next=roles[pool.length+older.length+newer.indexOf(c.a.text)];
-  const offTopic=roles[pool.length+older.length+newer.length+older.indexOf(c.b.text)][0];
-  c.incidental=Math.max(offTopic,next[0]);
-  c.judge=judge;
-  c.event=pair;c.before=previous;c.after=next;c.context=context;
+  c.judge=judgments[i];
   c.words=D.overlap(c.a.text,c.b.text);
-  c.score=c.mix+.21*judge.match-.07*pair[0]-.09*c.incidental+Math.min(c.words.length,5)*.009;
+  c.score=c.mix+.28*c.judge.match+Math.min(c.words.length,5)*.009;
  }
 }
-// This second opinion is trained from the original BGE checkpoint, without
-// identity negatives. It cannot promote a candidate into the top three.
-function categorize(c,outcome){
- const {before,after,context,event,judge}=c;
- const prior=log(before[2])-log(before[3]);
- const primary=probability(outcome.map((v,k)=>
-   .55*log(v)+.21*log(judge.global[k])+.15*log(judge.detail[k])+
-   .06*log(event[k+1])+.04*log(context[k+1])+.06*log(after[k+1])+
-   (k===1 ? .055*prior : k===2 ? -.055*prior : 0)));
- // Pool three separately trained readings of the same passage. The
- // most recent branch learned paired outcomes and partial progress.
- const type=probability(primary.map((p,i)=>.23*log(p)+.74*log(c.nli.effect[i])+.31*log(c.nli.previous[i])));
- c.primary=primary;c.outcome=outcome;c.type=type;
- c.p=[1-judge.match,...type.map(v=>v*judge.match)];
+function categorize(c){
+ const {judge,nli}=c;
+ // The two tasks share a backbone. Normalize their weights as one
+ // judgement, then combine with the independent NLI readings.
+ const primary=probability(judge.global.map((v,k)=>.6*log(v)+.4*log(judge.detail[k])));
+ const type=probability(primary.map((p,i)=>.23*log(p)+.74*log(nli.effect[i])+.31*log(nli.previous[i])));
+ c.primary=primary;c.type=type;
  c.kind=classes[1+type.indexOf(Math.max(...type))];
 }
 function pieces(n,starts){
@@ -111,13 +91,11 @@ async function index(history,{cache=new Map(),valid=()=>true}={}){
   const top=pool.slice(0,3),edges=[],results=[];
   if(!valid())throw Error("权限已变化");
   const pairsToCheck=top.map(({a,b})=>[b.text,a.text]);
-  const effects=await net.outcome(pairsToCheck);
-  if(!valid())throw Error("权限已变化");
   const entailments=await net.entail(pairsToCheck);
   if(!valid())throw Error("权限已变化");
   for(const [i,c] of top.entries()){
    c.nli=entailments[i];
-   categorize(c,effects[i]);
+   categorize(c);
   }
   // A full sentence can overemphasize its opening success. Read the
   // final observation against the original goal in isolation as well.
@@ -132,11 +110,15 @@ async function index(history,{cache=new Map(),valid=()=>true}={}){
    const pairs=checks.map(({c,last})=>[c.b.text,last]);
    const read=await net.entail(pairs);
    if(!valid())throw Error("权限已变化");
-   const review=await net.outcome(pairs);
+   const review=await net.judge(pairs);
    if(!valid())throw Error("权限已变化");
    for(const [i,{c}] of checks.entries()){
     const q=read[i].effect[0];
-    c.unfinished=review[i][0]>.84&&(q>.65||q>.30&&c.nli.effect[0]>.25);
+    // Both judgement heads must support the final observation. Pool in
+    // log space so that one enthusiastic reader cannot erase a denial.
+    const {global,detail}=review[i];
+    const pending=Math.pow(global[0]*detail[0],.3)*Math.pow(q,.4);
+    c.unfinished=pending>.63;
    }
   }
   for(const c of top){
@@ -212,7 +194,7 @@ function decide(c,n,o,job,gap,margin){
  const {a,b,sim,kind,type,words,judge}=c,l=a.text,r=b.text;
  const show=(relation,reason)=>({relation,label:D.labels[relation]||"未建立关联",left:l,right:r,reason,model});
  const none=msg=>({...show("none",msg),left:"",right:""}),topic=msg=>show("topic",msg);
- if(Math.min(a.salience,b.salience)<.52||c.incidental>.65&&(Math.min(l.length,r.length)<9||!words.length))
+ if(Math.min(a.salience,b.salience)<.52||c.judge.match<.35&&(Math.min(l.length,r.length)<9||!words.length))
   return none("弱证据可能只是附带内容，未显示片段。");
  // For scope comparison only, discard the verb leading into a venue
  // and normalize location synonyms. Evidence always uses source offsets.
@@ -234,24 +216,20 @@ function decide(c,n,o,job,gap,margin){
  if(c.nli.identity<.72&&(independent<2||sim<.70||c.nli.match<.8))
    return none("现有线索还不足以确认是同一对象。");
  const paraphrase=gap===0&&margin>.07&&sim>=.545&&judge.match>.76&&
-  c.event[0]<.26&&confidence>.7&&c.incidental<.4&&Math.min(l.length,r.length)>=7&&
-  (!words.length||independent>1||sim>=.7||c.context[0]<.15&&judge.match>.91);
- const corroborated=independent>=2&&c.incidental<.4&&sim>=.63&&
-   (judge.match>.72||independent>=3||judge.match>.28&&c.event[0]<.65);
- // Complement dense retrieval for paraphrases with just one short
- // lexical anchor. Both event models must agree independently.
- const consensus=gap===0&&margin>.07&&sim>=.62&&judge.match>.75&&c.event[0]<.15&&
-   confidence>.82&&c.incidental<.35&&Math.min(l.length,r.length)>=9;
- const aligned=consensus||corroborated||judge.match>.70&&sim>=.70||judge.match>.45&&sim>=.755;
+  c.nli.match>.74&&confidence>.7&&Math.min(l.length,r.length)>=7&&
+  (!words.length||independent>1||sim>=.7||c.nli.identity>.85&&judge.match>.91);
+ const corroborated=independent>=2&&sim>=.63&&
+   (judge.match>.72||independent>=3||judge.match>.28&&c.nli.match>.65);
+ const aligned=corroborated||judge.match>.70&&sim>=.70||judge.match>.45&&sim>=.755;
  const verified=(ticket&&prior.relation!=="none"||supported&&sim>=.68)&&words.length>=2;
  // A long paraphrase can be rejected by lexical reranking even when
  // its meaning and the result are unambiguous to both inference heads.
  const k=type.indexOf(confidence);
- const matched=gap===0&&sim>=.60&&(sim>=.67||judge.match>.68||independent>=2)&&c.incidental<.38&&Math.min(l.length,r.length)>=10&&
+ const matched=gap===0&&sim>=.60&&(sim>=.67||judge.match>.68||independent>=2)&&Math.min(l.length,r.length)>=10&&
    Math.min(c.nli.prior,c.nli.current)>.91&&Math.min(c.nli.effect[k],c.nli.previous[k])>.76;
- const semantic=c.nli.match>=.72&&sim>=.575&&c.incidental<.85&&
+ const semantic=c.nli.match>=.72&&sim>=.575&&
    (words.length>=2||judge.match>.5||sim>.66)&&
-   (c.event[0]<.8||independent>=2||sim>.685||judge.match>.78);
+   (c.nli.identity>.8||independent>=2||sim>.685||judge.match>.78);
  if(!independent&&!words.length&&sim<.67&&(judge.match<.75||c.nli.match<.92)&&!verified)
    return none("没有共同对象，语义与事项复核未形成一致判断。");
  if(independent<2&&sim<.69&&c.nli.current<.8&&!verified)return none("两段可能只是提及同类事物。");
@@ -343,20 +321,24 @@ function decide(c,n,o,job,gap,margin){
  if(verified&&prior.relation==="topic")return {...prior,model};
  if(supported&&(prior.relation===kind||verified&&kind==="topic"&&
      (ticket||/复测|验证|重试|测试|每次|验收|实测|抽查/.test(l))))return {...prior,model};
- if(confirmed&&c.before[2]>.85&&independent>=2&&
+ if(confirmed&&c.judge.global[1]>.85&&independent>=2&&
     !/未能|不知道|没能|未解决|不清|还没|稍后|下次|再查|等候|尚无|拒绝|无法/.test(l)&&
-    (kind==="solves"||c.outcome[1]>.3&&/能|确实|查到|查明/.test(l)))
+    (kind==="solves"||c.judge.detail[1]>.3&&/能|确实|查到|查明/.test(l)))
   return show("solves","旧记录里的疑问已有具体答复，请核对答复是否完整。");
  if(kind==="topic"&&confidence<.82&&c.primary[0]<.1)return none("两次复核对是否完成仍有分歧。");
  if(kind==="topic"&&(confidence>.68||matched))return topic("两段谈到同一事项，尚不能确认实际结果。");
  if(!E.covers(l,r)&&confidence<.66)return none("尚未核对实际覆盖范围。");
  // A high pooled score must not override a direct rejection by the
- // progress model and the separately trained outcome classifier.
- if(c.nli.effect[k]<.33&&c.outcome[k]<.40)return none("结果与进度的复核存在分歧。");
+ // NLI model and independently trained whole-pair judgement.
+ if(c.nli.effect[k]<.33&&c.judge.global[k]<.40)return none("结果与进度的复核存在分歧。");
  const consensusType=c.primary.indexOf(Math.max(...c.primary))===k;
  const agreement=matched||consensusType&&c.nli.current>.95&&c.judge.match>.74&&c.nli.effect[k]>.70||
    c.nli.effect[k]>.94&&c.nli.previous[k]>.5&&c.judge.match>.85&&independent>=2;
- if(kind==="topic"||confidence<(agreement ? .64 : consensusType ? .73 : .8))return none("还不能确认变化的类型。");
+ // Type probabilities are conditional on matching. Discount strong claims
+ // when the independent judge doubts the match AND favors no change.
+ const reliability=1-(1-judge.match)*c.primary[0];
+ if(kind==="topic"||confidence*reliability<.64||confidence<(agreement ? .64 : consensusType ? .73 : .8))
+   return none("还不能确认变化的类型。");
  return show(kind,kind==="solves"?"新记录提供了旧问题的结果，请核对两处原句。":"新做法可能已接替原做法，请核对两处原句。");
 }
 async function compare(old,text){

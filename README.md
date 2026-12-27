@@ -11,14 +11,20 @@
 ```powershell
 gh repo clone yanglqangela/Zhiye
 cd Zhiye
-gh release download models-v1 --repo yanglqangela/Zhiye --pattern "*.onnx" --dir models
+gh release download models-v2 --repo yanglqangela/Zhiye --pattern "*.onnx" --dir models
 npm.cmd ci
 npm.cmd start
 ```
 
-也可以在网页下载源码，并将[离线语义模型](https://github.com/yanglqangela/Zhiye/releases/tag/models-v1)中的 8 个 `.onnx` 文件放进 `models/`，再执行最后两条命令。程序按 `models/artifacts.json` 校验模型，运行期间不会自动联网下载。
+也可以在网页下载源码，并将[离线语义模型](https://github.com/yanglqangela/Zhiye/releases/tag/models-v2)中的 3 个 `.onnx` 文件放进 `models/`，再执行最后两条命令。程序按 `models/artifacts.json` 校验模型，运行期间不会自动联网下载。
 
 首次启动会新建空白本机库。仓库不含个人笔记、运行数据、旧工作区、封存的盲测样本和答案。
+
+## 本机自动关联 · 三模型版
+
+本版用 encoder 查找相似记录，judgment 比较事项与关系，entailment 核对结果和相邻证据。三个模型共约 215 MB，运行时按需加载。由八模型版升级时，三个同名文件校验值不变，更新源码并重启即可复用。旧实例请先正常停止，并备份本机资料库。
+
+在[独立新题盲测](tests/blind/pruning/报告.md)中，严格精确率从 93.25% 升至 94.90%，严格召回率从 76.00% 降至 74.50%，无匹配误连率从 2% 降至 1%。本版尚未达到 95% 精确率及召回不退步的目标。最终关联引文中未检出合成隐私标志，但本机候选片段仍可能包含敏感旁事。请排除敏感记录，核对关系与引文。
 
 ## 看星图
 
@@ -42,7 +48,7 @@ npm.cmd start
 - 本机库位于 `data/studio.sqlite`。本版新建独立资料库，未自动导入、升级或覆盖旧库。建议先用虚构内容测试。请勿直接替换运行中的数据库。
 - 本机自动关联默认关闭。启用后使用 BM25、中文向量和关系分类器。后台推断不需要密钥，原文与向量不外发，按资料库分隔的向量缓存只放在内存。外部模型自动关联须单独配置并授权，两种自动模式互斥。外部服务可能计费或保留片段，本次只使用模拟服务测试了该路径。
 - 自动推断可能漏掉口语表达和省略主语的结论，也可能把部分修好或后来复发错判为已解决。请以来源原文为准。敏感信息自动识别有局限，私人记录可整篇排除。
-- [41 条漏送诊断](reports/漏送诊断.md) · [开发与独立回归](reports/测试说明.md) · [本版验收](reports/织页验收.md) · [第一批共享池盲测](tests/blind/semantic/报告.md) · [64 条错例复盘](reports/关联错例复盘.md) · [32 条未连与证据复盘](reports/证据选段与未连复盘.md) · [优化前盲测](tests/blind/understanding/报告.md) · [中间版本及同题对照](reports/本机关联验证记录.md) · [最终独立盲测](tests/blind/identity/报告.md)
+- [41 条漏送诊断](reports/漏送诊断.md) · [开发与独立回归](reports/测试说明.md) · [早期版本验收](reports/织页验收.md) · [第一批共享池盲测](tests/blind/semantic/报告.md) · [64 条错例复盘](reports/关联错例复盘.md) · [32 条未连与证据复盘](reports/证据选段与未连复盘.md) · [优化前盲测](tests/blind/understanding/报告.md) · [中间版本及同题对照](reports/本机关联验证记录.md) · [八模型盲测](tests/blind/identity/报告.md) · [三模型对照盲测](tests/blind/pruning/报告.md)
 
 ## 开发目录
 
@@ -73,5 +79,5 @@ npm.cmd test
 ## 版本保留
 
 - 主分支只维护当前源码、测试材料与验收结论。小改动和历次评审通过 Git 历史追溯，实验不逐轮发布。
-- [Releases](https://github.com/yanglqangela/Zhiye/releases) 保留当前模型和 **一份** 回归基线。切换基线时使用新标签，更新下载地址和 SHA-256，在干净检出中完成回归后再下架旧基线。
+- [Releases](https://github.com/yanglqangela/Zhiye/releases) 提供当前模型和 **一份** 回归基线。可用[上一版源码](https://github.com/yanglqangela/Zhiye/tree/abcead8a0d5af76bdca294ebedbfd69f0d3ef7f5)配合[旧版模型](https://github.com/yanglqangela/Zhiye/releases/tag/models-v1)回退。切换基线时使用新标签，更新下载地址和 SHA-256，在干净检出中完成回归后再下架旧基线。
 - 个人数据库、本地实验存档、封存答案和测试缓存不提交、不打包。语言统计排除第三方代码、冻结夹具和生成的快照，保留实际使用的 HTML、CSS 和脚本。

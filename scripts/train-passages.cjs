@@ -2,6 +2,8 @@
 // Fit a regularized boundary classifier only on previously released
 // synthetic annotations. Run from the project root. Prints weights to stdout.
 const N=require("../src/encoder.cjs"),S=require("../src/semantic.cjs"),P=require("../src/passages.cjs");
+const D=require("../src/discovery.cjs");
+const logit=x=>Math.max(-4,Math.min(4,Math.log((x+.0001)/(1.0001-x))));
 const dot=(w,x)=>x.reduce((v,t,i)=>v+t*w[i],0);
 const prob=z=>1/(1+Math.exp(-z));
 function fit(data){
@@ -41,8 +43,15 @@ function fit(data){
  const samples=[];
  for(let i=0;i<requests.length;i+=80){
   const part=requests.slice(i,i+80);
-  const x=await P.describe(part);
-  part.forEach((r,j)=>samples.push({...r,x:[1,...x[j]]}));
+  // Fit the retained NLI boundary and retrieval features on past
+  // synthetic cases only. This script never changes production weights.
+  const votes=await P.assess(part);
+  part.forEach(({a,b,ref,y,hold},j)=>{
+   const anchor=D.overlap(a.text,b.text).length||
+    (D.overlap(a.text,ref.text).length&&D.overlap(b.text,ref.text).length);
+   const common=Math.min(N.cosine(a.vec,ref.vec),N.cosine(b.vec,ref.vec));
+   samples.push({y,hold,x:[1,logit(votes[j].conditional),common-.5,N.cosine(a.vec,b.vec)-.5,Number(!anchor)]});
+  });
  }
  const w=fit(samples.filter(r=>!r.hold));
  for(const hold of [false,true]){
