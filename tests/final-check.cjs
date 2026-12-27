@@ -44,7 +44,7 @@ for(const [query,b,a] of [
  unseen.push({query,a,b,left:wrap(a,x,swap),right:wrap(b,y,!swap)});
 }
 const report={src,fixtures:sha(JSON.stringify(inputs)),script:sha(fs.readFileSync(__filename)),fresh:{fixtures:sha(JSON.stringify(unseen))}};
-for(const [target,rows] of [[report,inputs],[report.fresh,unseen]])for(const [name,D] of [["B10",require("../releases/B10/Atelier/discovery.cjs")],["B11",require("../src/discovery.cjs")]]){
+for(const [target,rows] of [[report,inputs],[report.fresh,unseen]])for(const [name,D] of [["B10",require("./support/baseline.cjs")()],["B11",require("../src/discovery.cjs")]]){
  const count=target[name]={cases:rows.length,auto:0,extra:0,complete:0,preview:0,previewExtra:0,previewComplete:0,missing:[],truncated:[]};
  for(const [i,{query,a,b,left,right}] of rows.entries()){
   const n={id:"a",text:left},o={id:"b",text:right};

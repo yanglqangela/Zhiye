@@ -42,8 +42,6 @@ python scripts/merge-entailment.py scratch/identity/identity.onnx scratch/entail
 
 [对象核对模型](../scripts/train-identity.py)使用 2,568 对合成片段。在上一阶段检查点基础上，只训练对象一致性。用[成组替换实验](../tests/fixtures/disambiguation.txt)对照同一对象换说法、同一动作换对象，另使用已公开旧题最相似的干扰项。对 paired 按原顺序每四题取一题作为开发验证。在 75 对验证数据上，浮点版命中 72 对，量化版命中 71 对，其中 3 个负例仍误判为同一对象，1 个正例被拒。分类结果可否决词面匹配，不能单独建线。以上成绩不计入独立盲测。
 
-[合并脚本](../scripts/merge-entailment.py)核对[前一版部署权重](../archive/paired-assessment/models/entailment.onnx)指纹并复用完全一致的节点。合并后为 167,343,840 字节，脚本用四种批次和序列长度对照合并前后各分支的分数。将合并文件放入 models 并更新 artifacts.json 中的 SHA-256。第一阶段相邻句评分沿用 [train-passages.cjs](../scripts/train-passages.cjs) 的系数，[passages.cjs](../src/passages.cjs) 将其与本轮边界分合并。两次上下文判断有一项低于 0.15 就阻止合并。缺少共同线索且第一阶段评分低时，需要更强的语义支持。综合分需达到 0.75。
+[合并脚本](../scripts/merge-entailment.py)核对本地前一版部署权重 `archive/paired-assessment/models/entailment.onnx` 的指纹并复用完全一致的节点。合并后为 167,343,840 字节，脚本用四种批次和序列长度对照合并前后各分支的分数。将合并文件放入 models 并更新 artifacts.json 中的 SHA-256。第一阶段相邻句评分沿用 [train-passages.cjs](../scripts/train-passages.cjs) 的系数，[passages.cjs](../src/passages.cjs) 将其与本轮边界分合并。两次上下文判断有一项低于 0.15 就阻止合并。缺少共同线索且第一阶段评分低时，需要更强的语义支持。综合分需达到 0.75。
 
-[第四轮存档](../archive/understanding-assessment)保留原判断逻辑及替换的模型。可用 `node scripts/replay-shared.cjs understanding` 核对[上轮错例](../reports/证据选段与未连复盘.md)。该脚本只接受已公开的开发集。
-
-[第一轮源码](../archive/semantic-assessment)、[第二轮源码](../archive/holdout-assessment)和[第三轮源码](../archive/judgment-assessment)保留原有评估入口。基座与原有四份 ONNX 文件的指纹保持不变。开发回放可用 `node scripts/replay-shared.cjs judgment`，结果不能充当新题盲测成绩。
+合并旧权重与回放历次实验需要本地存档或封存材料，这些文件不随仓库发布。常规运行和 `npm.cmd test` 都无需这些材料。可直接查看[上轮错例](../reports/证据选段与未连复盘.md)和[历次验证结论](../reports/本机关联验证记录.md)。

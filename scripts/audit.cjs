@@ -9,7 +9,7 @@ new Function("require","module",src+"\nmodule.exports.debug={eligible,overlap,co
 const D=mod.exports,H=D.debug;
 const results=[];
 for(const [input,label] of [["中文盲测输入","中文盲测评判依据"],["异文泛化输入","异文泛化评判"]]){
- const read=f=>JSON.parse(fs.readFileSync(path.join(root,"docs",f+".json"),"utf8"));
+ const read=f=>JSON.parse(fs.readFileSync(path.join(root,"tests/fixtures/synthetic",f+".json"),"utf8"));
  const {existing,incoming}=read(input),idx=D.index(existing);
  const rows=incoming.map(n=>D.plan(idx,n));
  const cases=read(label).cases;

@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const D=require("../src/discovery.cjs");
-const B=process.argv.includes("--compare")?require("../releases/B10/Atelier/discovery.cjs"):null;
+const B=process.argv.includes("--compare")?require("./support/baseline.cjs")():null;
 for(const [roof,tail,expected] of [
  [false,"",true],[false,"老会员仍按报名时间安排座次。",false],
  [false,"老会员仍按报名时间安排餐位。",true],

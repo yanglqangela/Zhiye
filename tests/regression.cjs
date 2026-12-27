@@ -4,7 +4,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {createHash}=require("node:crypto");
 const sha=x=>createHash("sha256").update(x).digest("hex");
 const root=path.resolve(__dirname,"..");
-const engines={B10:require("../releases/B10/Atelier/discovery.cjs"),B11:require("../src/discovery.cjs")};
+const engines={B10:require("./support/baseline.cjs")(),B11:require("../src/discovery.cjs")};
 const read=f=>fs.readFileSync(path.join(root,f),"utf8").replace(/^\uFEFF/,"");
 const sourceHashes=Object.fromEntries(fs.readdirSync(path.join(__dirname,"../src")).sort().map(f=>[f,sha(read("src/"+f))]));
 const report={sourceHashes};
@@ -58,14 +58,14 @@ function score(rows,cases){
  return s;
 }
 for(const [name,input,key] of (process.argv.includes("--dev")?sets.slice(0,1):sets)){
- const raw=read("docs/"+input+".json");
+ const raw=read("tests/fixtures/synthetic/"+input+".json");
  const frozen={};
  // Finish and hash outputs from both engines before loading labels.
  for(const [id,D] of Object.entries(engines)){
   const rows=generate(D,JSON.parse(raw));
   frozen[id]={hash:sha(JSON.stringify(rows)),rows};
  }
- const labels=read("docs/"+key+".json");
+ const labels=read("tests/fixtures/synthetic/"+key+".json");
  const cases=JSON.parse(labels).cases;
  const output=report[name]={input:sha(raw),labels:sha(labels)};
  for(const [id,{hash,rows}] of Object.entries(frozen)){

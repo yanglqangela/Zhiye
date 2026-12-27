@@ -8,6 +8,7 @@
     "start": "node launcher.cjs open",
     "stop": "node launcher.cjs stop",
     "test": "node tests/verify.cjs",
+    "baseline:restore": "node tests/support/baseline.cjs",
     "audit:recall": "node scripts/audit.cjs"
   },
   "dependencies": {

@@ -31,7 +31,7 @@ async function check(name,history,rows){
  await check("第三轮转开发回放",x.map(t=>({id:"o"+t.id,text:t.old})),x.map(t=>({n:{id:t.id,text:t.text},expected:t.truth==="none"?[]:[{id:"o"+t.id,kind:t.truth}]})));
  if(process.argv.includes("--quick"))return;
  for(const [data,gold] of [["中文盲测输入","中文盲测评判依据"],["异文泛化输入","异文泛化评判"]]){
-  const {existing,incoming}=require("../docs/"+data+".json"),{cases}=require("../docs/"+gold+".json");
+  const {existing,incoming}=require("../tests/fixtures/synthetic/"+data+".json"),{cases}=require("../tests/fixtures/synthetic/"+gold+".json");
   await check(data,existing,cases.map(c=>({n:incoming.find(n=>n.id===c.id),expected:c.expected.map(e=>({id:e.target,kind:({"解决":"solves","取代":"replaces","同一议题":"topic"})[e.relation]}))})));
  }
 })().catch(e=>{console.error(e);process.exitCode=1});

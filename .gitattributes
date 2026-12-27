@@ -2,3 +2,10 @@
 * -text
 *.jpg binary
 *.docx binary
+
+# Keep genuine UI, server and tooling sources in language statistics.
+public/vendor/** linguist-vendored
+tests/fixtures/prior/** linguist-vendored
+tests/snapshots/** linguist-generated
+docs/** linguist-documentation
+reports/** linguist-documentation

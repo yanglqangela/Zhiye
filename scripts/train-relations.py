@@ -24,8 +24,8 @@ def pairs():
     labels={'同一议题':1,'解决':2,'取代':3}
     out=[]
     for texts,gold in [('中文盲测输入','中文盲测评判依据'),('异文泛化输入','异文泛化评判'),('关联开发对照输入','关联开发对照核对')]:
-        d=load('docs/'+texts+'.json')
-        truth=load('docs/'+gold+'.json')['cases']
+        d=load('tests/fixtures/synthetic/'+texts+'.json')
+        truth=load('tests/fixtures/synthetic/'+gold+'.json')['cases']
         notes={n['id']:n['text'] for n in d['existing']}
         newer={n['id']:n['text'] for n in d['incoming']}
         def chars(t):

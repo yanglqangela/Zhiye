@@ -3,7 +3,7 @@ const D=require("../src/discovery.cjs"),R=require("../src/relations.cjs");
 const label={solves:"解决",replaces:"取代",topic:"同一议题",none:"无"};
 const rows=[];
 for(const [data,truth] of [["中文盲测输入","中文盲测评判依据"],["异文泛化输入","异文泛化评判"]]){
- const {existing,incoming}=require("../docs/"+data+".json"),idx=D.index(existing),cases=require("../docs/"+truth+".json").cases;
+ const {existing,incoming}=require("../tests/fixtures/synthetic/"+data+".json"),idx=D.index(existing),cases=require("../tests/fixtures/synthetic/"+truth+".json").cases;
  for(const [i,n] of incoming.entries()){
   const jobs=R.plan(idx,n,existing),expected=cases[i].expected;
   for(const id of new Set([...expected.map(e=>e.target),...jobs.map(j=>j.right.id)])){

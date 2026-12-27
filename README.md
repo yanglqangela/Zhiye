@@ -52,21 +52,26 @@ npm.cmd start
 | `public/` | 页面、样式、脚本与静态资源 |
 | `data/` | 当前运行数据 |
 | [models/](models/README.md) | 本机检索与语义分类权重、来源及构建说明 |
-| `tests/` | 单元测试、服务测试、夹具与独立盲测 |
+| `tests/` | 功能测试与盲测报告，合成样本在 `fixtures/synthetic/`，回归预期在 `snapshots/` |
 | `scripts/` | 诊断、评估及报告工具 |
-| `reports/` | 可复核的结果和冻结记录 |
-| `docs/` | 需求、验收标准与历史说明 |
-| `archive/`、`releases/` | 历史开发资料与只读发布基线 |
-| `Atelier/` | 仍被旧服务占用的历史工作区，当前程序不依赖此目录 |
+| `reports/` | 验收结论和诊断报告 |
+| `docs/` | 产品需求、验收标准及第三方许可 |
 
-开发操作均在项目根目录执行。完整回归会校验历史基线，首次测试前请单独还原基线依赖。日常使用无需安装这份额外依赖。
+## 回归测试
+
+在项目根目录完成依赖与模型安装后，运行 `npm.cmd test`。它会执行功能与界面测试，逐项对照三份回归快照。HTTP 测试使用临时数据库，不写当前资料库。
+
+首次回归通过已登录的 GitHub CLI 下载[历史基线](https://github.com/yanglqangela/Zhiye/releases/tag/baseline-b10)，校验压缩包后用系统 `tar` 解压到 `.cache/regression/`。后续测试可离线复用，每次都会校验清单和 182 个文件。日常启动不会获取基线。
+
+也可以提前运行 `npm.cmd run baseline:restore`。离线安装时，先从上述发布页取得附件，再在 PowerShell 中指定本地文件。
 
 ```powershell
-npm.cmd ci --prefix releases/B10/Atelier --ignore-scripts
+$env:ZHIYE_BASELINE_ARCHIVE = 'D:\Downloads\zhiye-baseline-b10.tar.gz'
 npm.cmd test
-node --test tests/appearance.cjs
-node launcher.cjs status
-npm.cmd stop
 ```
 
-测试需要随项目保留的历史只读发布基线和合成样本。临时 HTTP 测试单独创建数据库，不写当前资料库。
+## 版本保留
+
+- 主分支只维护当前源码、测试材料与验收结论。小改动和历次评审通过 Git 历史追溯，实验不逐轮发布。
+- [Releases](https://github.com/yanglqangela/Zhiye/releases) 保留当前模型和 **一份** 回归基线。切换基线时使用新标签，更新下载地址和 SHA-256，在干净检出中完成回归后再下架旧基线。
+- 个人数据库、本地实验存档、封存答案和测试缓存不提交、不打包。语言统计排除第三方代码、冻结夹具和生成的快照，保留实际使用的 HTML、CSS 和脚本。

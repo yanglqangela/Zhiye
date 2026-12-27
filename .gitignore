@@ -28,20 +28,15 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Historical builds are local. Keep the immutable test sources and manifest.
+# Historical distributions live in GitHub Releases. Local history and test caches stay private.
 /archive/
-/releases/*
-!/releases/B10/
-/releases/B10/*
-!/releases/B10/Atelier/
-!/releases/B10/manifest/
-/releases/B10/manifest/*
-!/releases/B10/manifest/Atelier-SHA256.txt
+/releases/
+/.cache/
 /docs/history/
 /docs/历史版本/
 /docs/*_v*.docx
 
-# Keep reviewed summaries and the approved regression snapshots.
+# Reports are summaries. Approved regression outputs live under tests/snapshots.
 .sealed/
 /tests/blind/*
 !/tests/blind/*/
@@ -49,6 +44,3 @@ Thumbs.db
 !/tests/blind/*/报告.md
 /reports/*
 !/reports/*.md
-!/reports/regression.json
-!/reports/independent.json
-!/reports/final-check.json

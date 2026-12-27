@@ -36,7 +36,7 @@ function make(id,old,now,q,i){
 for(const [j,[old,now,q]] of newPairs.entries())for(let i=0;i<unrelated.length;i++)
  groups.new.push(make("N"+j+"-"+i,old,now,q,i));
 for(const [input,key] of [["中文盲测输入","中文盲测评判依据"],["异文泛化输入","异文泛化评判"]]){
- const docs=name=>JSON.parse(read("../docs/"+name+".json").toString("utf8"));
+ const docs=name=>JSON.parse(read("fixtures/synthetic/"+name+".json").toString("utf8"));
  const {existing,incoming}=docs(input);
  for(const c of docs(key).cases)for(const x of c.expected){
   const a=incoming.find(n=>n.id===c.id),b=existing.find(n=>n.id===x.target);
@@ -88,7 +88,7 @@ function run(D,samples){
 }
 const result={src,script:hash(read("independent.cjs")),samples:hash(JSON.stringify(groups))};
 for(const [name,r] of Object.entries(groups)){
- result[name]={B10:run(require("../releases/B10/Atelier/discovery.cjs"),r),
+ result[name]={B10:run(require("./support/baseline.cjs")(),r),
                B11:run(require("../src/discovery.cjs"),r)};
 }
 console.log(JSON.stringify(result,null,2));
