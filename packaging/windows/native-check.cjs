@@ -11,7 +11,9 @@ const path=require("node:path");
   await sharp({create:{width:1,height:1,channels:3,background:"#fff"}}).png().toBuffer();
   const ort=require("onnxruntime-node");
   assert.equal(typeof ort.InferenceSession.create,"function");
+  const lite=require("node:fs").existsSync(path.join(__dirname,"models","lite"));
   for(const [name,hash] of Object.entries(require("./models/artifacts.json"))){
+    if(lite && name.endsWith(".onnx"))continue; // verified by the downloader before use
     const bytes=require("node:fs").readFileSync(path.join(__dirname,"models",name));
     assert.equal(require("node:crypto").createHash("sha256").update(bytes).digest("hex"),hash,name);
   }

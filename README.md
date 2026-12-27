@@ -2,9 +2,16 @@
 
 ## Windows 一键安装
 
-[下载安装包（Windows 10 / 11 x64）](https://github.com/yanglqangela/Zhiye/releases/download/v0.1.0/Zhiye-Setup-0.1.0-x64.exe) · [发布说明与 SHA-256](https://github.com/yanglqangela/Zhiye/releases/tag/v0.1.0)
+适用于 Windows 10 / 11 x64。初次体验建议选择轻量版。
 
-双击安装包，完成后打开织页。启动入口在桌面和开始菜单，右键任务栏通知区域的织页图标可退出。内置 Node.js 和三个离线模型，首次启动无需联网。若 Windows 缺少运行库，安装程序会请求权限安装随附的 Microsoft Visual C++ 运行库。织页安装包未签名，请核对下载来源和校验值。
+| 下载 | 初次安装 | 本机自动关联 |
+|---|---|---|
+| [轻量版（推荐）](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Lite-0.2.0-x64.exe) | 打开记录页，离线写笔记、搜索和看星图 | 你确认后从 GitHub 下载三个模型，共约 215 MB，支持暂停和续传 |
+| [完整离线版](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Offline-0.2.0-x64.exe) | 打开自动关联试用页 | 自带三个模型，无需联网下载 |
+
+两个版本共用资料库，直接覆盖安装即可切换。已校验的模型会保留。下载时只请求模型文件，不上传笔记。模型就绪后两版的推断都在本机进行。[发布说明与 SHA-256](https://github.com/yanglqangela/Zhiye/releases/tag/v0.2.0)
+
+双击安装包，完成后打开织页。启动入口在桌面和开始菜单，右键任务栏通知区域的织页图标可退出。两版都自带 Node.js，首次启动无需联网。若 Windows 缺少运行库，安装程序会请求权限安装随附的 Microsoft Visual C++ 运行库。织页安装包未签名，请核对下载来源和校验值。
 
 - [安装版试用页](http://127.0.0.1:4494/relations) · [我的记录](http://127.0.0.1:4494/studio#records) · [示例星图](http://127.0.0.1:4494/explore#graph)
 - 程序位于 `%LOCALAPPDATA%\Zhiye\app`，笔记在相邻的 `data` 文件夹。升级和卸载保留资料库。与源码版分开存储，首次安装不会导入已有数据。

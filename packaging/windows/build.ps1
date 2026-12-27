@@ -40,8 +40,13 @@ node packaging/windows/stage.cjs $work $payload
 if ($LASTEXITCODE -ne 0) { throw 'Failed to stage application' }
 & $MakeNSIS /INPUTCHARSET UTF8 /V3 "/DWORK=$work" "/DPAYLOAD=$payload" packaging/windows/setup.nsi
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
-$exe = Get-Item -Path "$work/Zhiye-Setup-*-x64.exe"
+& $MakeNSIS /INPUTCHARSET UTF8 /V3 /DLITE "/DWORK=$work" "/DPAYLOAD=$payload" packaging/windows/setup.nsi
+if ($LASTEXITCODE -ne 0) { throw 'Lite installer compilation failed' }
+$packages = @(Get-ChildItem -LiteralPath $work -File -Filter 'Zhiye-*-x64.exe')
+if ($packages.Count -ne 2) { throw 'Expected both Windows installers' }
+foreach ($exe in $packages) {
 $hash = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText($exe.FullName + '.sha256', $hash + '  ' + $exe.Name + [Environment]::NewLine, [Text.Encoding]::ASCII)
 Write-Output $exe.FullName
 Write-Output $hash
+}

@@ -100,7 +100,10 @@ async function build() {
     'RMDir "$INSTDIR\\app"'
   ];
   fs.writeFileSync(path.join(work,"remove.nsh"),"\ufeff"+remove.join("\r\n")+"\r\n");
-  fs.writeFileSync(path.join(work,"size.nsh"),"!define APP_KB "+Math.ceil(bytes/1024)+"\r\n");
+  const weights=Object.keys(models).filter(n=>n.endsWith(".onnx"))
+    .reduce((sum,n)=>sum+fs.statSync(path.join(stage,"models",n)).size,0);
+  fs.writeFileSync(path.join(work,"size.nsh"),
+    "!ifdef LITE\r\n!define APP_KB "+Math.ceil((bytes-weights)/1024)+"\r\n!else\r\n!define APP_KB "+Math.ceil(bytes/1024)+"\r\n!endif\r\n");
   console.log(files.size+" files, "+bytes+" bytes");
 }
 build().catch(e=>{ console.error(e);process.exitCode=1; });

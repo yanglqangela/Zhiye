@@ -2,7 +2,7 @@
 
 当前版本按需加载三个模型，共 215,290,147 字节。请从[models-v2 发布页](https://github.com/yanglqangela/Zhiye/releases/tag/models-v2)下载，或在项目根目录执行 `gh release download models-v2 --repo yanglqangela/Zhiye --pattern "*.onnx" --dir models`。词表和校验清单随源码提供。若从八模型版升级，三个同名文件可原样复用。
 
-本目录不在网页资源清单内。运行时使用 ONNX Runtime 的 CPU 后端。每个模型首次加载时会核对 artifacts.json 中的 SHA-256。模型缺失或异常会使本次推断失败，程序不会联网下载、调用远端替代服务或记录原文。
+本目录不在网页资源清单内。运行时使用 ONNX Runtime 的 CPU 后端。每个模型首次加载时会核对 artifacts.json 中的 SHA-256。轻量安装版在用户确认后可从固定的 models-v2 发布地址下载缺少的权重，逐个校验后才装入。完整离线版和源码版本身不下载模型。推断失败时不会调用远端替代服务或记录原文。
 
 | 文件 | 来源与作用 |
 |---|---|

@@ -9,7 +9,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("织页")]
 [assembly: AssemblyProduct("织页 ZHIYE")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 
 internal static class Zhiye {
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;

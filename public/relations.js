@@ -26,11 +26,16 @@ function refresh(){
  buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(pairs[i][0]===old.value&&pairs[i][1]===text.value)));
  show("等待判断","修改后点击「判断关联」，或按 Ctrl + Enter。");
 }
-async function run(){
+async function run(automatic=false){
  const id=++sequence;
  if(!old.value.trim()||!text.value.trim())return show("还缺少内容","请填写两篇记录。");
  show("正在核对…");
  try{
+  if(typeof ZhiyeModels!=="undefined"){
+   const ready=await ZhiyeModels.ensure(automatic);
+   if(id!==sequence)return;
+   if(!ready)return show("首次使用需要本机模型","点击「判断关联」下载模型，或先到「我的记录」离线写笔记。");
+  }
   const result=await fetch("/compare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({old:old.value,text:text.value})});
   if(result.status===503){if(id===sequence)show("本机模型不可用","请检查本地模型文件。内容没有外发。");return}
   if(!result.ok)throw Error();
@@ -38,7 +43,7 @@ async function run(){
   if(id===sequence)show(v.label,v.reason,v.relation,v.left,v.right);
  }catch{if(id===sequence)show("暂时无法判断","请检查本机织页是否正在运行。")}
 }
-function example(i){[old.value,text.value]=pairs[i];refresh();return run()}
+function example(i,automatic=false){[old.value,text.value]=pairs[i];refresh();return run(automatic)}
 buttons.forEach((b,i)=>b.onclick=()=>example(i));
 $("clear").onclick=()=>{old.value=text.value="";refresh();old.focus()};
 $("swap").onclick=()=>{[old.value,text.value]=[text.value,old.value];refresh();return run()};
@@ -46,4 +51,4 @@ const form=document.querySelector("form");
 form.oninput=refresh;
 form.onsubmit=e=>{e.preventDefault();run()};
 form.onkeydown=e=>{if(e.ctrlKey&&e.key==="Enter"){e.preventDefault();run()}};
-example(0);
+example(0,true);

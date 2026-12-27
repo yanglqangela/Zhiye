@@ -11,6 +11,7 @@ const port = Number(process.env.ATELIER_PORT || 4493),
 async function start(){
   if(!Number.isInteger(port)||port<1||port>65535)throw Error("请指定有效的本机端口。");
   let db,control,handle,insight,stopping=false;
+  const models=require("./model-assets.cjs").installed();
   const idle=new Set();
   let requests=0,closed=false;
   const finish=()=>{
@@ -35,7 +36,7 @@ async function start(){
   });
   function shutdown(){
     if(stopping)return;
-    stopping=true;insight?.close();
+    stopping=true;models.pause();insight?.close();
     server.close(()=>{closed=true;finish()});
     for(const socket of idle)socket.destroy();
   }
@@ -295,7 +296,7 @@ handle=async (req, res) => {
         else
           check(
             [
-              "relations.js","relations.css","appearance.js","finish.css","main.js", "capture.js", "capture.css","guard.js","brain.js","brain.css",
+              "models.js","models.css","relations.js","relations.css","appearance.js","finish.css","main.js", "capture.js", "capture.css","guard.js","brain.js","brain.css",
               "space.js",
               "space.css",
               "folio-themes.css",
@@ -333,7 +334,12 @@ handle=async (req, res) => {
         parts.push(c);
       }
       const a = JSON.parse(Buffer.concat(parts).toString());
+      if(path==="/model-assets"){
+        check(a && Object.keys(a).length===1 && ["status","download","pause"].includes(a.action),"无效的模型操作");
+        return send(await models.action(a.action));
+      }
       if(path==="/compare"){
+        check((await models.action("status")).phase==="ready","请先下载本机语义模型。",409);
         check(typeof a.old==="string"&&typeof a.text==="string"&&a.old.trim()&&a.text.trim()&&a.old.length<=1200&&a.text.length<=1200,"请填写两篇各不超过 1200 字的记录");
         try{return send(await require("./semantic.cjs").compare(a.old,a.text))}
         catch{res.statusCode=503;return send({error:"本机语义模型不可用，请检查模型文件。未向外部服务发送。"})}
@@ -538,6 +544,10 @@ handle=async (req, res) => {
         check(a.generation===generation,"当前会话已变化",403);
         const versioned=["localMode","localRun","detail","preview","answer","retry","analyze","exclude","allow"].includes(a.op);
         if(versioned)check(a.rev===get(me)?.rev,"其他窗口已修改资料，请刷新后重新核对。",409);
+        if(a.op==="localRun" || (a.op==="localMode"&&a.enabled)){
+          check((await models.action("status")).phase==="ready","请先下载本机语义模型。",409);
+          auth();
+        }
         const result=await insight.handle(a,{owner:me,generation,active});
         if(versioned)check(a.rev===get(me)?.rev,"资料已更新，请重新核对。",409);
         auth();return send({...result,revision:get(me).rev});

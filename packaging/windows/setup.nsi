@@ -1,7 +1,18 @@
 Unicode true
 RequestExecutionLevel user
 ManifestDPIAware true
-SetCompressor /FINAL zlib
+!ifdef LITE
+  SetCompressor /FINAL /SOLID lzma
+  SetCompressorDictSize 8
+  !define FLAVOR "Lite"
+  !define EDITION "轻量版"
+  !define WELCOME "现在可以离线记录、搜索和查看星图。首次使用本机自动关联时，可以选择下载约 215 MB 的模型。"
+!else
+  SetCompressor /FINAL zlib
+  !define FLAVOR "Offline"
+  !define EDITION "完整离线版"
+  !define WELCOME "三个语义模型已装好，可在设置里开启本机自动关联。"
+!endif
 !include MUI2.nsh
 !include LogicLib.nsh
 !include x64.nsh
@@ -10,12 +21,12 @@ SetCompressor /FINAL zlib
 Var Portable
 !include "${WORK}\size.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
-!define VERSION "0.1.0"
-Name "织页"
-OutFile "${WORK}\Zhiye-Setup-${VERSION}-x64.exe"
+!define VERSION "0.2.0"
+Name "织页 ${EDITION}"
+OutFile "${WORK}\Zhiye-${FLAVOR}-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Zhiye"
 BrandingText "织页   ZHIYE   /   ${VERSION}"
-VIProductVersion "0.1.0.0"
+VIProductVersion "0.2.0.0"
 VIAddVersionKey "ProductName" "织页"
 VIAddVersionKey "FileDescription" "织页 Windows 安装程序"
 VIAddVersionKey "FileVersion" "${VERSION}"
@@ -26,7 +37,7 @@ VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\app\Zhiye.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "打开织页"
 !define MUI_FINISHPAGE_TITLE "织页已安装"
-!define MUI_FINISHPAGE_TEXT "开始记录你的第一个想法。三个语义模型已装好，可在设置里开启本机自动关联。$\r$\n$\r$\n关闭浏览器页面后，织页仍会在本机运行。右键任务栏通知区域的织页图标可以退出。"
+!define MUI_FINISHPAGE_TEXT "${WELCOME}$\r$\n$\r$\n关闭浏览器页面后，织页仍会在本机运行。右键任务栏通知区域的织页图标可以退出。"
 !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "准备就绪"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -97,7 +108,22 @@ Section "织页"
   !insertmacro StopInstalled
   SetOutPath "$INSTDIR\app"
   SetOverwrite on
-  File /r "${PAYLOAD}\*"
+  !ifdef LITE
+    File /r /x "*.onnx" "${PAYLOAD}\*"
+    ClearErrors
+    FileOpen $0 "$INSTDIR\app\models\lite" w
+    ${If} ${Errors}
+      !insertmacro Fail "无法写入轻量版标记，请检查安装目录权限。"
+    ${EndIf}
+    FileWrite $0 "lite"
+    FileClose $0
+  !else
+    File /r "${PAYLOAD}\*"
+    Delete "$INSTDIR\app\models\lite"
+    Delete "$INSTDIR\app\models\encoder.onnx.part"
+    Delete "$INSTDIR\app\models\judgment.onnx.part"
+    Delete "$INSTDIR\app\models\entailment.onnx.part"
+  !endif
   SetOutPath "$INSTDIR\app"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   ${If} $Portable = 1
@@ -105,7 +131,7 @@ Section "织页"
     FileWrite $0 "Zhiye portable installation"
     FileClose $0
   ${Else}
-  WriteRegStr HKCU "${KEY}" "DisplayName" "织页 ZHIYE"
+  WriteRegStr HKCU "${KEY}" "DisplayName" "织页 ZHIYE · ${EDITION}"
   WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\app\Zhiye.exe,0"
@@ -116,7 +142,7 @@ Section "织页"
   WriteRegDWORD HKCU "${KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
   ${EndIf}
-  DetailPrint "正在核对本机运行库及三个语义模型…"
+  DetailPrint "正在核对织页运行环境…"
   nsExec::ExecToLog /TIMEOUT=60000 '"$INSTDIR\app\runtime\node.exe" native-check.cjs'
   Pop $0
   ${If} $0 != 0
@@ -169,6 +195,10 @@ Section "Uninstall"
     Delete "$DESKTOP\织页.lnk"
     DeleteRegKey HKCU "${KEY}"
   ${EndIf}
+  Delete "$INSTDIR\app\models\lite"
+  Delete "$INSTDIR\app\models\encoder.onnx.part"
+  Delete "$INSTDIR\app\models\judgment.onnx.part"
+  Delete "$INSTDIR\app\models\entailment.onnx.part"
   !include "${WORK}\remove.nsh"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

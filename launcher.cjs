@@ -7,6 +7,7 @@ const installed=process.execPath.toLowerCase()===path.join(root,'runtime','node.
 const data=path.join(installed?path.dirname(root):root,'data')
 const port=installed?4494:4493
 const db=path.join(data,'studio.sqlite'), origin='http://127.0.0.1:'+port
+const landing=installed&&fs.existsSync(path.join(root,'models','lite'))?'/studio#records':'/relations'
 const pipe='\\\\.\\pipe\\wenjian-local-'+require('node:crypto').createHash('sha256').update(root.toLowerCase()).digest('hex')
 const mode=process.argv[2]||'open'
 function message(s){ console.log(s) }
@@ -14,7 +15,7 @@ function fail(s){console.error(s);process.exitCode=1}
 function show(){
  message(origin+'/relations');message(origin+'/studio#records')
  message(origin+'/explore#graph')
- if(mode==='open')require('./src/control.cjs').openScreen(origin+'/relations')
+ if(mode==='open')require('./src/control.cjs').openScreen(origin+landing)
 }
 function begin(){
  if(process.arch!=='x64'||process.platform!=='win32'||process.versions.node.split('.')[0]!=='24')return fail('请使用 Windows x64 和 Node.js 24 x64。')

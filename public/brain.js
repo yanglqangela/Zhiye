@@ -182,6 +182,9 @@ async function brainAction(a,id){
  if(a==="brainRefresh")return brainRecord();
  if(a==="brainLocal"||a==="brainRunLocal"){
   const run=a==="brainRunLocal";
+  if ((run || !s.localAuto) && typeof ZhiyeModels!=="undefined") {
+    if (!await ZhiyeModels.ensure() || !live()) return;
+  }
   const updated=run?await action("localRun",{note:s.note,version:s.version,confirm:true}):await action("localMode",{enabled:!s.localAuto,confirm:true});
   if(!updated)return;
   box.close();if(page==="records")brainRecord();
