@@ -26,7 +26,7 @@ test("旧规则退出、新规执行，保留和计划不能取代",()=>{
  for(const n of ["松桥书屋借书启用电子借阅码，纸质借阅卡仍可使用。",rule+"但旧卡仍然有效。","松桥书屋计划改用电子借阅码，纸质借阅卡预计停用。"])
   assert.notEqual(R.compare(prior,n).relation,"replaces",n);
 });
-test("试用页仅返回真实连续原句，拒绝禁发原文",()=>{
+test("本机语义判断仅返回真实连续原句，拒绝禁发原文",()=>{
  const n=fix+"顺便提醒自己买菜。",v=R.compare(old,n);
  assert.equal(v.left,fix);assert.equal(v.right,old);
  for(const text of ["仅限本人。"+fix,"不要外发。"+fix]){
@@ -51,8 +51,11 @@ test("临时库 HTTP 保存、连线、原文、排除、撤销与防止重建",
   if(r.headers.get("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];
   const v=await r.json();assert.equal(r.status,200,JSON.stringify(v).slice(0,160));return v;
  }
- for(const p of ["/relations","/relations.css","/relations.js","/studio","/brain.js","/explore"])assert.equal((await fetch(base+p)).status,200,p);
- assert.equal((await req("/compare",{old,text:fix})).relation,"solves");
+ for(const p of ["/studio","/brain.js","/explore"])assert.equal((await fetch(base+p)).status,200,p);
+ for(const p of ["/relations","/relations.html","/relations.css","/relations.js"])assert.equal((await fetch(base+p)).status,404,p);
+ const hiddenTool=await fetch(base+"/compare",{method:"POST",headers:{origin:base,"content-type":"application/json"},body:JSON.stringify({old,text:fix})});
+ assert.ok(!hiddenTool.ok);
+ assert.equal((await require("../src/semantic.cjs").compare(old,fix)).relation,"solves");
  assert.equal((await req("/session")).id,null);
  const first=await req("/record",{text:old,begin:true});
  const {id,generation}=await req("/session");let rev=first.rev;

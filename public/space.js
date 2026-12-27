@@ -1,7 +1,7 @@
 ﻿const sandbox = location.pathname === "/explore",
   themes = Object.keys(FolioAppearance.choices),
-  names3 = ["记录", "作品", "图谱", "助手", "自动关联"],
-  pages = ["records", "works", "graph", "agent", "relations"];
+  names3 = ["记录", "作品", "图谱", "助手"],
+  pages = ["records", "works", "graph", "agent"];
 let page = "records",
   graph,
   graphState,
@@ -285,7 +285,7 @@ function draw() {
     '<aside class="rail"><a class="wordmark" href="/"><i></i>织页</a><div>' +
     pages
       .map((v, i) =>
-        btn("nav", icon([0,1,2,4,8][i]) + names3[i], page === v ? "active" : "", v),
+        btn("nav", icon(i===3?4:i) + names3[i], page === v ? "active" : "", v),
       )
       .join("") +
     '</div><div class="foot">' +
@@ -303,7 +303,6 @@ function draw() {
   if (page === "profile") profilePage(target);
   if (page === "graph") mount(target);
   if (page === "agent") agentPage(target);
-  if (page === "relations") mountRelations(target,db.id);
   root.querySelector(".rail .active")?.setAttribute("aria-current","page");
   if(sandbox)syncPreviewLinks();
   if (dest.startsWith("w") && nodeFor(dest)) openOriginal(dest);
@@ -608,7 +607,7 @@ function openOriginal(id) {
         : "") +
       '</article><div class="tools">' +
       btn("locate", "图谱定位", "", id) +
-      btn("scope", "问 Agent", "", id) +
+      btn("scope", "问助手", "", id) +
       (sandbox
         ? ""
         : btn("connect", "手动引用", "", id) +
@@ -867,7 +866,6 @@ async function spaceAction(a, id) {
   if(a.startsWith("brain")){await brainAction(a,id);return true}
   switch (a) {
     case "nav":
-      if(page===id){box.close();break}
       if(!sandbox&&page==="records"&&!await persist("draft"))break;
       route(id);
       break;

@@ -283,7 +283,7 @@ handle=async (req, res) => {
           return send(img.data, "image/jpeg");
         }
         let file = path.slice(1);
-        if(path==="/relations")file="relations.html";else if (["/notes","/questions","/materials"].includes(path)) {
+        if (["/notes","/questions","/materials"].includes(path)) {
           if(!me){res.writeHead(302,{Location:"/studio?return="+encodeURIComponent(path)});return res.end()}
           file = "notes.html";
         } else if (
@@ -296,7 +296,7 @@ handle=async (req, res) => {
         else
           check(
             [
-              "models.js","models.css","relations.js","relations.css","appearance.js","finish.css","main.js", "capture.js", "capture.css","guard.js","brain.js","brain.css",
+              "models.js","models.css","appearance.js","finish.css","main.js", "capture.js", "capture.css","guard.js","brain.js","brain.css",
               "space.js",
               "space.css",
               "folio-themes.css",
@@ -337,12 +337,6 @@ handle=async (req, res) => {
       if(path==="/model-assets"){
         check(a && Object.keys(a).length===1 && ["status","download","pause"].includes(a.action),"无效的模型操作");
         return send(await models.action(a.action));
-      }
-      if(path==="/compare"){
-        check((await models.action("status")).phase==="ready","请先下载本机语义模型。",409);
-        check(typeof a.old==="string"&&typeof a.text==="string"&&a.old.trim()&&a.text.trim()&&a.old.length<=1200&&a.text.length<=1200,"请填写两篇各不超过 1200 字的记录");
-        try{return send(await require("./semantic.cjs").compare(a.old,a.text))}
-        catch{res.statusCode=503;return send({error:"本机语义模型不可用，请检查模型文件。未向外部服务发送。"})}
       }
       if(path==="/access"){auth();check(me===a.id&&(!a.generation||a.generation===generation),"空间或会话已切换",403);return send({id:me,generation})}
       if (path === "/login" || path === "/register" || path === "/bind" || path==="/verify") {

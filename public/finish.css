@@ -628,6 +628,9 @@ html[data-theme=iris] .rail .wordmark{
  color:#fffbef;letter-spacing:.045em;font-weight:680
 }
 html[data-theme=iris] .rail .wordmark i{background-color:#fff3d9;border-radius:50%;background-size:85%}
+html[data-theme=iris] .rail .foot{border-color:#ffffff29}
+html[data-theme=iris] .rail button{color:#c9dfda;border-radius:12px}
+html[data-theme=iris] .rail button:not(.active):hover{color:white;background:#215157}
 html[data-theme=iris] .rail button.active{background:#ffddbc;color:#153b3c;font-weight:650}
 html[data-theme=iris] .rail .initial{background:#e1f0e7;color:#184844}
 html[data-theme=iris] .themeDisc,html[data-theme=iris] .themeChoice span{
@@ -1102,15 +1105,12 @@ html[data-theme=graphite] :is(.agent .sources h2,.profile .centerRow h3,.fg-scro
  html[data-theme=graphite] .fileTabs{gap:9px}
 }
 
-/* The same five destinations stay available in compact windows. */
+/* The same four destinations stay available in compact windows. */
 .workspace .rail .foot button{min-width:0;gap:10px;padding-inline:10px}
 .workspace .rail .foot button>span:last-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-html[data-theme=classic] .workspace .rail button[data-id=relations] svg{background:none}
-html[data-theme=classic] .workspace .rail button[data-id=relations] svg path{display:block}
 html[data-theme=classic] .workspace .rail button[data-action=nav]{border:0;border-radius:5px;box-shadow:none}
 html[data-theme=classic] .workspace .rail button.active{background:var(--wf-selected);color:var(--wf-accent)}
-html[data-theme=classic] .workspace .desk #screen:is(.relations,.profile) h1{font:650 27px/1.45 var(--wf-font)}
-html[data-theme=classic] .workspace .profile .identity{border:1px solid #ced2bf;box-shadow:none;border-radius:6px}
+html[data-theme=classic] .workspace .desk #screen.profile h1{font:650 27px/1.45 var(--wf-font)}
 .workspace #screen.profile{max-width:960px}
 .profile .centerHeader{margin-bottom:18px}
 .profile .centerHeader a{padding:7px 13px;border:1px solid var(--wf-border);border-radius:8px;font-size:14px;background:var(--wf-surface)}
@@ -1131,7 +1131,7 @@ html[data-theme=classic] .workspace .profile .identity{border:1px solid #ced2bf;
  .workspace .rail button[data-action=nav]{font-size:14px;gap:9px;padding-inline:10px;white-space:nowrap}
 }
 @media(max-width:820px){
- .workspace .rail>div:not(.foot){display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;padding-inline:5px}
+ .workspace .rail>div:not(.foot){display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:2px;padding-inline:5px}
  .workspace .rail button[data-action=nav]{width:100%;padding:6px 0;font-size:12px;gap:3px;white-space:nowrap}
  .profile .identity .byline{padding:16px;gap:12px}
  .profile .identity .byline :is(.initial,.wf-avatar){width:44px;height:44px}
@@ -1156,6 +1156,3 @@ html[data-theme=classic] .workspace .profile .identity{border:1px solid #ced2bf;
  .workspace .rail .foot button :is(.initial,img){width:28px;height:28px}
 }
 html[data-theme=classic] .workspace .desk .profile .identity{border:1px solid #d0d3bf;box-shadow:none;border-radius:6px}
-@media(max-height:690px){
- html[data-theme] .workspace .desk:has(#screen.relations)>.toolbar{height:62px;margin:0 0 10px}
-}

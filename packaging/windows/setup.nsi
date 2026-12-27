@@ -113,6 +113,10 @@ Section "织页"
   !insertmacro StopInstalled
   SetOutPath "$INSTDIR\app"
   SetOverwrite on
+  ; Retire only the shipped trial UI when updating an existing installation.
+  Delete "$INSTDIR\app\public\relations.html"
+  Delete "$INSTDIR\app\public\relations.css"
+  Delete "$INSTDIR\app\public\relations.js"
   !ifdef LITE
     File /r /x "*.onnx" "${PAYLOAD}\*"
     ClearErrors

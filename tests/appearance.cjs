@@ -31,14 +31,14 @@ test("像素晴野沿用 classic 设置，使用本地字体，切换时不重�
  appearance.set("classic",true);
  assert.deepEqual(writes,[["folio.appearance","classic"]]);
 });
-test("直达预览只在示例和试用页生效，保留已有偏好",()=>{
- for(const p of ["/showcase","/explore","/relations"]){
+test("直达预览只在示例生效，保留已有偏好",()=>{
+ for(const p of ["/showcase","/explore"]){
   const {theme,appearance,writes}=render(p,"?theme=classic","iris");
   assert.equal(theme(),"classic");
   assert.equal(appearance.preference(),"iris");
   assert.deepEqual(writes,[]);
  }
- for(const p of ["/studio","/u/another","/materials","/questions","/notes"]){
+ for(const p of ["/studio","/relations","/u/another","/materials","/questions","/notes"]){
   assert.equal(render(p,"?theme=classic","iris").theme(),"iris");
  }
  assert.equal(render("/explore","?theme=invalid",null).theme(),"azure");
@@ -76,16 +76,16 @@ test("像素风景和图标图集可离线解码，标题与按钮的前景对�
  }
 });
 
-test("落日海岸和深空观测只在公开示例与试用页接受预览参数",()=>{
+test("落日海岸和深空观测只在公开示例接受预览参数",()=>{
  for(const [t,label] of [["iris","落日海岸"],["graphite","深空观测"]]){
-  for(const p of ["/explore","/showcase","/relations"]){
+  for(const p of ["/explore","/showcase"]){
    const {theme,appearance,writes}=render(p,"?theme="+t,"classic");
    assert.equal(theme(),t);
    assert.equal(appearance.choices[t],label);
    assert.equal(appearance.preference(),"classic");
    assert.deepEqual(writes,[]);
   }
-  for(const p of ["/studio","/u/another","/materials","/notes","/questions"]){
+  for(const p of ["/studio","/relations","/u/another","/materials","/notes","/questions"]){
    assert.equal(render(p,"?theme="+t,"azure").theme(),"azure");
   }
  }

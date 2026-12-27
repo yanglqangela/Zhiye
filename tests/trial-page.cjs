@@ -16,32 +16,20 @@ test("默认素白，保留有效的手动选择，忽略无效主题",()=>{
  pref="unknown";
  assert.equal(init(),"azure");
 });
-test("试用页脚本支持替换示例、交换、清空和忽略过期结果",async()=>{
- const source=f=>fs.readFileSync(path.resolve(__dirname,"../public",f),"utf8");
- const html=source("relations.html");
- const fields=Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(m=>[m[1],{value:"",dataset:{},focus(){}}]));
- const buttons=Array.from({length:5},()=>({setAttribute(){}})),form={};
- let hold=false,release;
- const fetch=async (url,options)=>{
-  assert.equal(url,"/compare");const {old,text}=JSON.parse(options.body);
-  if(hold)await new Promise(ok=>release=ok);
-  return {ok:true,json:async()=>compare(old,text)};
- };
- const document={getElementById:id=>fields[id],querySelector:()=>form,querySelectorAll:()=>buttons};
- vm.runInNewContext(source("relations.js"),{document,fetch});
- await buttons[0].onclick();
- assert.equal(fields.reading.dataset.kind,"solves");
- assert.equal(fields.direction.textContent,"新记录 → 旧记录");
- for(const [i,rel] of [[4,"solves"],[1,"topic"],[3,"topic"],[2,"replaces"]]){
-  await buttons[i].onclick();assert.equal(fields.reading.dataset.kind,rel);
-  assert.equal(fields.quotes.hidden,false);assert(fields.text.value.includes(fields.left.textContent));
+test("原对比样本通过语义模型直接回归，包括方向、原句和反例",async()=>{
+ const leak="青禾仓库屋顶漏水导致地面积水。",fix="青禾仓库屋顶漏水已修复，复测正常。";
+ const borrow="松桥书屋借书一直使用纸质借阅卡。",stop="松桥书屋借书已改用电子借阅码，纸质借阅卡正式停用。";
+ for(const [prior,after,expected] of [
+  [leak,fix,"solves"],[leak,fix+"第二天又漏水了。","topic"],
+  [borrow,stop,"replaces"],[stop,borrow,"topic"],
+  [borrow,"松桥书屋借书已启用电子借阅码，纸质借阅卡仍可使用。","topic"],
+  ["房门的锁芯卡住了，怎么也打不开。","入户门换好锁，钥匙一拧就开。","solves"]
+ ]){
+  const result=await compare(prior,after);
+  assert.equal(result.relation,expected);
+  assert(result.left&&after.includes(result.left));
+  assert(result.right&&prior.includes(result.right));
  }
- const prior=fields.old.value;await fields.swap.onclick();
- assert.equal(fields.text.value,prior);assert.equal(fields.reading.dataset.kind,"topic");
- hold=true;const delayed=buttons[1].onclick();fields.clear.onclick();release();await delayed;
- assert.equal(fields.text.value+fields.old.value,"");
- assert.equal(fields.left.textContent+fields.right.textContent,"");
- assert.equal(fields.quotes.hidden,true);assert.equal(fields.label.textContent,"等待判断");
 });
 test("验收示例区分重试计划、复测结果和其他事件",async()=>{
  const old="订单 581 断网重试后打了两张小票";
@@ -50,35 +38,20 @@ test("验收示例区分重试计划、复测结果和其他事件",async()=>{
  }
 });
 
-test("同一空间返回关联页保留输入，切换空间或清空后不复用旧证据",async()=>{
- const source=fs.readFileSync(path.resolve(__dirname,"../public/relations.js"),"utf8");
- const document={getElementById:()=>null,importNode:()=>makeLab()};
- function makeLab(){
-  const fields={};
-  const querySelector=key=>fields[key]??={value:"",focus(){},dataset:{}};
-  return {isConnected:true,querySelector,querySelectorAll:()=>Array.from({length:5},()=>({setAttribute(){}}))};
+test("正式界面没有手动对比工具或入口，保留保存时的自动关联",()=>{
+ const folder=path.resolve(__dirname,"../public");
+ assert.deepEqual(fs.readdirSync(folder).filter(f=>f.startsWith("relations.")),[]);
+ for(const file of ["home.html","space.js","brain.js","capture.js","main.js","appearance.js"]){
+  const text=fs.readFileSync(path.join(folder,file),"utf8");
+  assert.doesNotMatch(text,/[/#]relations|试试自动关联|试一组文字|两篇记录，有什么关联/);
  }
- const target={isConnected:true,replaceChildren(node){this.lab=node}};
- const ctx={document,DOMParser:class{parseFromString(){return {querySelector:()=>({})}}},
-  fetch:async url=>{assert.equal(url,"/relations");return {ok:true,text:async()=>""}},
-  ZhiyeModels:{ensure:async()=>false}};
- vm.runInNewContext(source+"\nthis.mount=mountRelations",ctx);
- await ctx.mount(target,"first");
- const original=target.lab;
- original.querySelector("#old").value="临时试用文字";
- original.querySelector("form").oninput();
- await ctx.mount(target,"first");
- assert.equal(target.lab.querySelector("#old").value,"临时试用文字");
- await ctx.mount(target,"second");
- assert.notEqual(target.lab,original);
- assert.notEqual(target.lab.querySelector("#old").value,"临时试用文字");
- assert.equal(target.lab.querySelector("#quotes").hidden,true);
+ assert.match(fs.readFileSync(path.join(folder,"brain.js"),"utf8"),/开启本机自动关联/);
 });
 
-test("站内入口留在主窗口，关联导航经过与记录相同的草稿保护",()=>{
+test("站内入口留在主窗口，切换页面前保护草稿",()=>{
  const file=name=>fs.readFileSync(path.resolve(__dirname,"..",name),"utf8");
  const workspace=file("public/space.js");
- assert.match(workspace,/pages = \[[^\]]*"relations"/);
+ assert.match(workspace,/pages = \["records", "works", "graph", "agent"\]/);
  assert.doesNotMatch(workspace,/href="\/(?:relations|u\/)[^>]*target="_blank"/);
  assert.doesNotMatch(file("public/helper.js"),/window\.open\(/);
  assert.match(workspace,/case "nav":[^:]+persist\("draft"\)[^:]+route\(id\)/);

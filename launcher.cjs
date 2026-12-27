@@ -7,13 +7,13 @@ const installed=process.execPath.toLowerCase()===path.join(root,'runtime','node.
 const data=path.join(installed?path.dirname(root):root,'data')
 const port=installed?4494:4493
 const db=path.join(data,'studio.sqlite'), origin='http://127.0.0.1:'+port
-const landing=installed&&fs.existsSync(path.join(root,'models','lite'))?'/studio#records':'/relations'
+const landing='/studio#records'
 const pipe='\\\\.\\pipe\\wenjian-local-'+require('node:crypto').createHash('sha256').update(root.toLowerCase()).digest('hex')
 const mode=process.argv[2]||'open'
 function message(s){ console.log(s) }
 function fail(s){console.error(s);process.exitCode=1}
 function show(){
- message(origin+'/relations');message(origin+'/studio#records')
+ message(origin+'/studio#records')
  message(origin+'/explore#graph')
  if(mode==='open')require('./src/control.cjs').openScreen(origin+landing)
 }
@@ -51,7 +51,7 @@ function begin(){
   })
   process.once('SIGINT',()=>service.close())
   service.once('error',()=>{fail('未能取得本目录控制权。');process.emit('SIGINT')})
-  service.listen(pipe,()=>{message('织页 · 本机关联试用。使用示例资料，无需配置模型。');show()})
+  service.listen(pipe,()=>{message('织页 · 本机工作区已就绪。');show()})
  },75)
  timer.unref()
 }

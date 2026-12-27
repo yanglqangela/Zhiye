@@ -71,7 +71,7 @@ test("模型仅接受指定 GitHub HTTPS 主机，拒绝外部地址和带凭据
   for(const addr of ["https://github.com/","https://release-assets.githubusercontent.com/a"])assert(approved(new URL(addr)));
   for(const addr of ["http://github.com/a","https://github.com.bad.test/","https://bob@github.com/","https://localhost/","https://github.com:8080/"])assert(!approved(new URL(addr)));
 });
-test("打开试用页只检查状态，请求中没有笔记正文",async()=>{
+test("静默探测模型时只检查状态，请求中没有笔记正文",async()=>{
   const requests=[];
   const context={fetch:async(url,args)=>{requests.push([url,JSON.parse(args.body)]);return {ok:true,json:async()=>({phase:"idle"})}}};
   const result=await vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,"../public/models.js"),"utf8")+"\nZhiyeModels.ensure(true)",context);

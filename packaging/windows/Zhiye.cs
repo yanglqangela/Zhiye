@@ -28,7 +28,7 @@ internal static class Zhiye {
     internal const string Landing = Origin + "/studio#records";
     const string Instance = @"Local\Zhiye.Desktop." + Port;
     internal static EventWaitHandle Restore, Quit;
-    internal static bool Checking, CheckDemo;
+    internal static bool Checking, CheckDemo=false;
     internal static int Result;
     internal static CoreWebView2Environment Environment2;
     static Process service;
@@ -267,25 +267,16 @@ internal sealed class Window : Form {
     // Isolated portable smoke test. Exercise only the built-in read-only demo.
     async Task CheckWorkspace(CoreWebView2 core){
         const string visible="document.documentElement.scrollWidth<=innerWidth+1";
-        const string lab="document.querySelector('.rail [data-id=relations]').click()";
-        await Expect(core,"document.querySelector('.profile .centerPiece') && "+visible,"作品列表");
-        await core.ExecuteScriptAsync(lab);
-        await Expect(core,"location.hash==='#relations' && document.querySelector('.rail .active[data-id=relations]') && document.querySelector('#reading[aria-busy=false]') && "+visible,"自动关联");
-        string result=await core.ExecuteScriptAsync("document.querySelector('#reading').dataset.kind");
-        if(result=="\"solves\""){
-            await core.ExecuteScriptAsync("document.querySelectorAll('.examples button')[2].click()");
-            await Expect(core,"document.querySelector('#reading[data-kind=replaces]') && !document.querySelector('#quotes').hidden","取代与证据");
-        }else{
-            await Expect(core,"document.querySelector('#label').textContent.includes('需要本机模型') && !document.querySelector('#modelInstaller')","按需下载");
-        }
-        await core.ExecuteScriptAsync("document.querySelector('#clear').click();document.querySelector('#old').value='切换页面测试';document.querySelector('#old').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.rail [data-id=works]').click()");
-        await Expect(core,"document.querySelector('#screen.works')","切换作品");
+        const string navigation="document.querySelectorAll('.rail [data-action=nav]').length===4 && !document.querySelector('[data-id=relations], a[href*=relations]')";
+        await Expect(core,"document.querySelector('.profile .centerPiece') && "+navigation+" && "+visible,"作品列表");
+        await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=works]').click()");
+        await Expect(core,"document.querySelector('#screen.works') && "+navigation,"切换作品");
+        await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=graph]').click()");
+        await Expect(core,"document.querySelector('#screen.graph .wf-graph') && "+navigation,"图谱");
         Width=MinimumSize.Width;
-        await core.ExecuteScriptAsync(lab);
-        await Expect(core,"document.querySelector('#old')?.value==='切换页面测试' && document.querySelector('#quotes').hidden && "+visible,"保留输入与窄窗口");
         await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=records]').click()");
-        await Expect(core,"document.querySelector('#screen.records')","返回记录");
-        Console.WriteLine("Single window: profile, comparison "+result+", works, compact view and records passed");
+        await Expect(core,"document.querySelector('#screen.records') && "+navigation+" && "+visible,"窄窗口返回记录");
+        Console.WriteLine("Single window: profile, works, graph, compact records and navigation passed");
     }
 
     static bool IsLocal(string value) {

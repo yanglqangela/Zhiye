@@ -4,7 +4,7 @@ const brainSend=(op,fields={})=>send("brain",{op,...fields});
 const brainFor=(s,id)=>s.edges.filter(e=>e.left.id===id||e.right.id===id);
 const brainTitle=id=>db.notes.m.find(n=>n.id===id)?.title||nodeFor("n"+id)?.title||"原记录";
 function brainStrip(first){
- if(first)return '<small class="localOnly">仅保存在本机 · <a href="/relations">试试自动关联 ↗</a></small>';
+ if(first)return '<small class="localOnly">仅保存在本机</small>';
  return '<div id="brainLine"><span role="status" aria-live="polite">正在核对本库设置…</span></div>';
 }
 function brainSync(s){
@@ -92,9 +92,9 @@ function brainSettings(s,editing=false){
  const status=s.auto?"外部自动关联已开启":s.localAuto?"本机自动关联已开启":s.paused?"外部自动关联已暂停":"未开启自动关联";
  const name=dest?h(dest.name)+" · "+h(s.model):"仅本地检索";
  brainOpen("模型与授权",'<p class="brainFlag">'+h(status)+'</p>'+
-  '<h3>本机语义关联 · 试用</h3><p>保存后由本地中文语义模型核对本库中的原句。无需密钥，笔记和向量不外发。排除项和私密草稿不参与。可能漏判或误连，请核对两端证据。可随时关闭。</p>'+
+  '<h3>本机自动关联</h3><p>开启后，每次保存正式笔记，织页会在本机查找相关记录，把可能的关系和两端原文标在图谱里。无需密钥，笔记和向量不外发。排除项和私密草稿不参与。可能漏判或误连，请核对两端证据。可随时关闭。</p>'+
   (s.auto?"请先暂停外部自动关联。":btn("brainLocal",s.localAuto?"关闭本机自动关联":"开启本机自动关联","black"))+
-  '　<a href="#relations">试一组文字</a><hr><h3>'+name+'</h3>'+
+  '<hr><h3>'+name+'</h3>'+
   (configured?'<small>'+h(dest.url)+'</small><div class="brainRow">'+btn("brainChange","更换服务或模型")+btn("brainForget","撤权并清除密钥")+'</div>':
   '<p>本机写作、检索和图谱无需模型。密钥只在当前服务会话的内存中保留，退出、重启或 12 小时后失效。</p>'+
   '<label>服务商<select id="apiProvider">'+Object.entries(s.providers).map(([v,p])=>'<option value="'+h(v)+'"'+(v===s.provider?' selected':'')+'>'+h(p.name)+'</option>').join("")+'</select></label>'+
@@ -105,7 +105,7 @@ function brainSettings(s,editing=false){
   '<p>单独开启后，每次正式保存最多核对 3 对原句。每对先发一次，失败后可手动重试，同一版本对含首次最多实发 3 次。每次只将两端必要原句交给'+(configured?h(dest.name):"所选服务商")+'，每端最多 220 字。草稿、排除篇目、来源栏与图片不发。可从记录页排除单篇，或在图谱、记录页暂停。</p>'+
   '<p>本库自动关联、重试、另行分析和单次提问合计每 60 秒最多实发 24 次，重配或重启不重置。服务商可能按次计费并保留片段，发送后无法收回。自动识别敏感信息有局限，私密记录请整篇排除。</p>'+
   (configured?(s.auto?btn("brainPause","暂停本库自动关联","black"):btn("brainAllow","同意费用与范围，开启本库自动关联","black")):"")+
-  '<hr><h3>单次提问</h3><p>到 Agent 选择「预览并问模型」，逐次查看并删减片段。授权仅限一次，不会开启自动关联。配置密钥本身不会发送资料。</p>',s);
+  '<hr><h3>单次提问</h3><p>到「助手」选择「预览并问模型」，逐次查看并删减片段。授权仅限一次，不会开启自动关联。配置密钥本身不会发送资料。</p>',s);
  if(!configured){
   const provider=$("#apiProvider");
   const update=()=>{$("#apiHost").textContent=s.providers[provider.value].url+(provider.value==="qwen"?" · 北京地域，请使用匹配的 API Key":"")+" · 请自己填写可用模型 ID，需支持 JSON 和非思考聊天模式";

@@ -4,8 +4,9 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 const sha=bytes=>require("node:crypto").createHash("sha256").update(bytes).digest("hex");
 const root=path.resolve(__dirname,".."),spot=f=>path.join(root,"tests","blind","next",f);
 const read=f=>fs.readFileSync(f);
-const origin="http://127.0.0.1:4493";
-const hashes=()=>Object.fromEntries(["scripts/blind.cjs","public/relations.js",...fs.readdirSync(path.join(root,"src")).sort().map(f=>"src/"+f)].map(f=>[f,sha(read(path.join(root,f)))]));
+const origin="local:src/semantic.cjs";
+const {compare}=require("../src/semantic.cjs");
+const hashes=()=>Object.fromEntries(["scripts/blind.cjs",...fs.readdirSync(path.join(root,"src")).sort().map(f=>"src/"+f)].map(f=>[f,sha(read(path.join(root,f)))]));
 async function run(){
  const engine=hashes(),start=new Date().toISOString();
  const entries=read(spot("input.json"));
@@ -16,9 +17,7 @@ async function run(){
  assert.equal(cases.length,60);
  for(const {id,old,text} of cases){
   assert(!ids.has(id));ids.add(id);
-  const res=await fetch(origin+"/compare",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({old,text})});
-  assert.equal(res.status,200);
-  const {relation,left,right}=await res.json();
+  const {relation,left,right}=await compare(old,text);
   assert(["solves","replaces","topic","none"].includes(relation));
   assert(text.includes(left)&&old.includes(right));
   results.push({id,relation,left,right});
