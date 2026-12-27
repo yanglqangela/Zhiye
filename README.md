@@ -6,8 +6,8 @@
 
 | 下载 | 初次安装 | 本机自动关联 |
 |---|---|---|
-| [轻量版（推荐）](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Lite-0.2.0-x64.exe) | 打开记录页，离线写笔记、搜索和看星图 | 你确认后从 GitHub 下载三个模型，共约 215 MB，支持暂停和续传 |
-| [完整离线版](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Offline-0.2.0-x64.exe) | 打开自动关联试用页 | 自带三个模型，无需联网下载 |
+| [轻量版 · 71 MB（推荐）](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Lite-0.2.0-x64.exe) | 打开记录页，离线写笔记、搜索和看星图 | 你确认后从 GitHub 下载三个模型，共约 215 MB，支持暂停和续传 |
+| [完整离线版 · 249 MB](https://github.com/yanglqangela/Zhiye/releases/download/v0.2.0/Zhiye-Offline-0.2.0-x64.exe) | 打开自动关联试用页 | 自带三个模型，无需联网下载 |
 
 两个版本共用资料库，直接覆盖安装即可切换。已校验的模型会保留。下载时只请求模型文件，不上传笔记。模型就绪后两版的推断都在本机进行。[发布说明与 SHA-256](https://github.com/yanglqangela/Zhiye/releases/tag/v0.2.0)
 

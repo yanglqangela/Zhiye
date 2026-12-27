@@ -11,7 +11,7 @@ function run(args) {
  return p.stdout;
 }
 console.log("B10 · frozen application files verified");
-console.log(run(["--test","guard.cjs","pairs.cjs","evidence.cjs","service.cjs","local.cjs","privacy-local.cjs","semantic.cjs","model-runtime.cjs","planets.cjs","trial-page.cjs","appearance.cjs"]).trim());
+console.log(run(["--test","guard.cjs","pairs.cjs","evidence.cjs","service.cjs","local.cjs","privacy-local.cjs","semantic.cjs","model-runtime.cjs","model-assets.cjs","planets.cjs","trial-page.cjs","appearance.cjs"]).trim());
 for(const name of ["regression","independent","final-check"]){
  const current=JSON.parse(run([name+".cjs"]));
  const frozen=JSON.parse(fs.readFileSync(path.resolve(__dirname,"snapshots",name+".json"),"utf8"));
