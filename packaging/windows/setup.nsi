@@ -6,6 +6,8 @@ SetCompressor /FINAL zlib
 !include LogicLib.nsh
 !include x64.nsh
 !include WinVer.nsh
+!include FileFunc.nsh
+Var Portable
 !include "${WORK}\size.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
 !define VERSION "0.1.0"
@@ -63,7 +65,20 @@ Function .onInit
   ${If} $1 = 183
     !insertmacro Fail "织页安装程序已在运行。"
   ${EndIf}
-  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
+  StrCpy $Portable 0
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/PORTABLE" $R1
+  ${IfNot} ${Errors}
+    StrCpy $Portable 1
+    ${If} $INSTDIR == "$LOCALAPPDATA\Zhiye"
+      !insertmacro Fail "便携安装需要使用 /D 指定单独的目标文件夹。"
+    ${EndIf}
+    IfFileExists "$INSTDIR\Zhiye.portable" normal
+    StrCpy $0 ""
+  ${Else}
+    ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
+  ${EndIf}
   ${If} $0 != ""
     StrCpy $INSTDIR $0
   ${Else}
@@ -85,6 +100,11 @@ Section "织页"
   File /r "${PAYLOAD}\*"
   SetOutPath "$INSTDIR\app"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ${If} $Portable = 1
+    FileOpen $0 "$INSTDIR\Zhiye.portable" w
+    FileWrite $0 "Zhiye portable installation"
+    FileClose $0
+  ${Else}
   WriteRegStr HKCU "${KEY}" "DisplayName" "织页 ZHIYE"
   WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
@@ -95,10 +115,14 @@ Section "织页"
   WriteRegDWORD HKCU "${KEY}" "EstimatedSize" ${APP_KB}
   WriteRegDWORD HKCU "${KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
+  ${EndIf}
   DetailPrint "正在核对本机运行库及三个语义模型…"
   nsExec::ExecToLog /TIMEOUT=60000 '"$INSTDIR\app\runtime\node.exe" native-check.cjs'
   Pop $0
   ${If} $0 != 0
+    ${If} $Portable = 1
+      !insertmacro Fail "便携模式无法加载运行库或模型，未更改系统设置。"
+    ${EndIf}
     DetailPrint "正在准备 Microsoft Visual C++ 运行库…"
     InitPluginsDir
     File "/oname=$PLUGINSDIR\vc_redist.x64.exe" "${WORK}\vc_redist.x64.exe"
@@ -116,22 +140,36 @@ Section "织页"
       !insertmacro Fail "运行库或模型检查失败。请检查磁盘空间，重新启动 Windows 后再次安装。"
     ${EndIf}
   ${EndIf}
-  CreateShortcut "$SMPROGRAMS\织页.lnk" "$INSTDIR\app\Zhiye.exe"
-  CreateShortcut "$DESKTOP\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+  ${If} $Portable = 1
+    CreateShortcut "$INSTDIR\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+  ${Else}
+    CreateShortcut "$SMPROGRAMS\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+    CreateShortcut "$DESKTOP\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+  ${EndIf}
 SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
   SetRegView 64
-  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
-  ${If} $0 != $INSTDIR
-    !insertmacro Fail "安装位置与记录不一致，已停止卸载。"
+  ${If} ${FileExists} "$INSTDIR\Zhiye.portable"
+    StrCpy $Portable 1
+  ${Else}
+    StrCpy $Portable 0
+    ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
+    ${If} $0 != $INSTDIR
+      !insertmacro Fail "安装位置与记录不一致，已停止卸载。"
+    ${EndIf}
   ${EndIf}
   !insertmacro StopInstalled
-  Delete "$SMPROGRAMS\织页.lnk"
-  Delete "$DESKTOP\织页.lnk"
+  ${If} $Portable = 1
+    Delete "$INSTDIR\织页.lnk"
+    Delete "$INSTDIR\Zhiye.portable"
+  ${Else}
+    Delete "$SMPROGRAMS\织页.lnk"
+    Delete "$DESKTOP\织页.lnk"
+    DeleteRegKey HKCU "${KEY}"
+  ${EndIf}
   !include "${WORK}\remove.nsh"
-  DeleteRegKey HKCU "${KEY}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 SectionEnd
