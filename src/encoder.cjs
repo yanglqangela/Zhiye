@@ -60,9 +60,11 @@ async function load(){
    const k=i*width+j;arrays[0][k]=BigInt(id);arrays[1][k]=1n;if(j>=split)arrays[2][k]=1n;
   }));
   const feeds=Object.fromEntries(["input_ids","attention_mask","token_type_ids"].map((k,i)=>[k,new ort.Tensor("int64",arrays[i],[n,width])]));
-  const session=await stage(pair||"encoder");
-  const result=(await session.run(feeds))[session.outputNames[0]];
-  const out=rows.map((_,i)=>{
+  let result;
+  try{
+   const session=await stage(pair||"encoder");
+   result=(await session.run(feeds))[session.outputNames[0]];
+   return rows.map((_,i)=>{
    if(pair==="entailment"){
     if(result.dims[1]!==21)throw Error("本机语义模型版本不匹配");
     const identity=prob(Array.from(result.data.subarray(i*21,i*21+2)))[1];
@@ -83,11 +85,30 @@ async function load(){
    for(let j=0;j<v.length;j++)v[j]/=len;
    return v;
   });
-result.dispose();
-  for(const t of Object.values(feeds))t.dispose();
-  return out;
+  }finally{
+   result?.dispose();
+   for(const t of Object.values(feeds))t.dispose();
+  }
  }
- return infer;
+ // Share weights, never inputs. A timer may only retire an idle session.
+ let inFlight=0,timer;
+ return async function run(rows,pair){
+  if(pair!=="entailment")return infer(rows,pair);
+  clearTimeout(timer);
+  inFlight++;
+  try{return await infer(rows,pair)}
+  finally{
+   if(--inFlight===0&&sessions.has(pair)){
+    timer=setTimeout(()=>{
+     const session=sessions.get(pair);
+     if(inFlight||!session)return;
+     sessions.delete(pair);
+     session.then(s=>s.release()).catch(()=>{});
+    },90000);
+    timer.unref();
+   }
+  }
+ };
 }
 async function batch(rows,pair){
  if(!rows.length)return [];

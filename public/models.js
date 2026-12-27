@@ -15,7 +15,7 @@ const ZhiyeModels=(()=>{
       dialog.setAttribute("aria-labelledby","modelTitle");
       dialog.innerHTML='<div class="mi-heading"><span>织页 · 本机自动关联</span><strong>3 个模型</strong></div>'+
         '<h2 id="modelTitle">给笔记装上本机语义模型</h2>'+
-        '<p>从 GitHub 下载一次，之后可以离线使用。下载只请求模型文件，笔记和判断过程都留在这台电脑上。</p>'+
+        '<p>从 GitHub 下载一次，之后可以离线使用。下载时只请求模型文件，不会上传笔记。开启 API 复核后，疑难片段会按授权交给服务商。</p>'+
         '<div class="mi-meter"><div><b></b><span></span></div><progress aria-label="模型下载进度"></progress></div>'+
         '<p class="mi-info" role="status"></p>'+
         '<div class="mi-actions"><button type="button" data-cancel>暂不下载</button><button type="button" data-start>下载模型</button></div>';

@@ -30,7 +30,7 @@ const main=async()=>{
   // survived or was rejected without retaining embeddings or note text.
   const range=p=>[p.start,p.end];
   trace.push({id:n.id,candidates:results.map(c=>({
-   target:c.o.id,old:range(c.b),current:range(c.a),match:c.nli.match,identity:c.nli.identity,similarity:c.sim,
+   target:c.o.id,old:range(c.b),current:range(c.a),stage:c.stage||"deep",match:c.nli?.match??c.judge.match,identity:c.nli?.identity??null,similarity:c.sim,
    probabilities:c.type,preferred:c.kind,decision:c.verdict.relation,reason:c.verdict.reason
   }))});
   assert(top3.length<=3&&new Set(top3).size===top3.length);

@@ -24,7 +24,7 @@ async function brainRecord(){
   if(!el.isConnected||e!==writing||access.locked||e.note&&s.note!==e.note)return;
   brainSync(s);
   const count=brainFor(s,e.note).length,excluded=s.excluded.includes(e.note)||e.noAnalysis;
-  const state=s.restricted?"标题或正文已禁发 · 仅本机查看":excluded?"本篇不交给模型":s.busy?(s.localAuto?"正在本机核对语义":s.progress?.pending?"本批已发送 "+s.progress.sent+" 对 · 等待回复":"已保存 · 正在核对片段"):s.auto?"外部自动关联已开启":s.localAuto?"本机自动关联已开启":s.paused?"自动关联已暂停":s.configured?"仅本地检索 · 未开启自动关联":"仅本地检索 · 未配置模型";
+  const state=s.restricted?"标题或正文已禁发 · 仅本机查看":excluded?"本篇不交给模型":s.busy?(s.localAuto?"正在本机核对语义":s.progress?.pending?"本批已发送 "+s.progress.sent+" 对 · 等待回复":"已保存 · 正在核对片段"):s.review?"本机初筛 · API 复核已开启":s.auto?"外部自动关联已开启":s.localAuto?"本机自动关联已开启":s.paused?"自动关联已暂停":s.configured?"仅本地检索 · 未开启自动关联":"仅本地检索 · 未配置模型";
   const action=count?"推断 "+count+" · 核对":s.auto&&s.result?.retry?"查看与重试":"关联与隐私";
   const html='<span role="status" aria-live="polite">'+h(state)+'</span>'+
     btn("brainDetail",action)+(s.auto?btn("brainPause","暂停本库"):"")+
@@ -87,30 +87,57 @@ function brainOpen(title,content,s){
   }
  },{once:true});
 }
-function brainSettings(s,editing=false){
- const dest=s.providers[s.provider],configured=s.configured&&!editing;
- const status=s.auto?"外部自动关联已开启":s.localAuto?"本机自动关联已开启":s.paused?"外部自动关联已暂停":"未开启自动关联";
- const name=dest?h(dest.name)+" · "+h(s.model):"仅本地检索";
- brainOpen("模型与授权",'<p class="brainFlag">'+h(status)+'</p>'+
-  '<h3>本机自动关联</h3><p>开启后，每次保存正式笔记，织页会在本机查找相关记录，把可能的关系和两端原文标在图谱里。无需密钥，笔记和向量不外发。排除项和私密草稿不参与。可能漏判或误连，请核对两端证据。可随时关闭。</p>'+
-  (s.auto?"请先暂停外部自动关联。":btn("brainLocal",s.localAuto?"关闭本机自动关联":"开启本机自动关联","black"))+
-  '<hr><h3>'+name+'</h3>'+
-  (configured?'<small>'+h(dest.url)+'</small><div class="brainRow">'+btn("brainChange","更换服务或模型")+btn("brainForget","撤权并清除密钥")+'</div>':
-  '<p>本机写作、检索和图谱无需模型。密钥只在当前服务会话的内存中保留，退出、重启或 12 小时后失效。</p>'+
-  '<label>服务商<select id="apiProvider">'+Object.entries(s.providers).map(([v,p])=>'<option value="'+h(v)+'"'+(v===s.provider?' selected':'')+'>'+h(p.name)+'</option>').join("")+'</select></label>'+
-  '<small id="apiHost"></small><label>模型名称<input id="apiModel" maxlength="80" autocomplete="off" placeholder="填入服务商提供的模型名"></label>'+
-  '<label>自带密钥<input id="apiSecret" type="password" autocomplete="off" maxlength="400" spellcheck="false" placeholder="不会写入数据库"></label>'+
-  '<div class="brainRow">'+btn("brainConfigure","仅配置本次会话","black")+'<small>更换时需新填密钥，原授权随即失效。</small></div>')+
-  '<hr><h3>本库自动关联 <small>实验</small></h3>'+
-  '<p>单独开启后，每次正式保存最多核对 3 对原句。每对先发一次，失败后可手动重试，同一版本对含首次最多实发 3 次。每次只将两端必要原句交给'+(configured?h(dest.name):"所选服务商")+'，每端最多 220 字。草稿、排除篇目、来源栏与图片不发。可从记录页排除单篇，或在图谱、记录页暂停。</p>'+
-  '<p>本库自动关联、重试、另行分析和单次提问合计每 60 秒最多实发 24 次，重配或重启不重置。服务商可能按次计费并保留片段，发送后无法收回。自动识别敏感信息有局限，私密记录请整篇排除。</p>'+
-  (configured?(s.auto?btn("brainPause","暂停本库自动关联","black"):btn("brainAllow","同意费用与范围，开启本库自动关联","black")):"")+
-  '<hr><h3>单次提问</h3><p>到「助手」选择「预览并问模型」，逐次查看并删减片段。授权仅限一次，不会开启自动关联。配置密钥本身不会发送资料。</p>',s);
+function brainMode(s){
+ return s.review?"本机初筛 · API 复核":s.auto?"外部自动关联":s.localAuto?"本机自动关联":s.paused?"自动关联已暂停":"自动关联未开启";
+}
+async function brainProfileStatus(){
+ const line=$("#profileModelState");
+ if(!line||sandbox||access.locked)return;
+ const epoch=access.epoch;
+ try{
+  const s=await brainSend("state");
+  if(line.isConnected&&access.verify(epoch))line.textContent=brainMode(s)+" · "+
+    (s.configured?s.providers[s.provider].name+" / "+s.model:"未配置 API");
+ }catch{if(line.isConnected)line.textContent="打开设置查看本库状态"}
+}
+function brainSettings(s){
+ brainOpen("自动关联",'<p class="brainFlag">'+h(brainMode(s))+'</p>'+
+  '<section class="brainOption"><h3>只在本机处理</h3>'+
+  '<p>正式笔记保存后，先用本机小模型找相关原句。证据有歧义时才加载深度推断模型，空闲 90 秒后释放。无需 API，原文和向量留在本机。</p>'+
+  (s.auto?btn("brainPause","暂停外部自动关联"):btn("brainLocal",s.localAuto?"关闭本机自动关联":"开启本机自动关联","black"))+'</section>'+
+  '<section class="brainOption"><h3>大模型 API</h3><p>'+
+  (s.configured?h(s.providers[s.provider].name)+" · "+h(s.model):"连接 OpenAI、DeepSeek 或阿里云百炼。")+
+  ' 可选用 API 复核疑难关联，也可仅在助手中逐次预览提问。</p>'+
+  btn("brainApi",s.configured?"管理 API 与授权 →":"配置大模型 API →")+'</section>'+
+  '<small>私密草稿和排除的记录不参与。推断可能有误，可从图谱查看原句或撤销。关闭自动关联不会删除已有推断。</small>',s);
+}
+function brainApi(s){
+ const dest=s.providers[s.provider],configured=s.configured;
+ const setup='<p>选择服务商，填入支持 JSON 的聊天模型 ID 和 API Key。保存配置不会发送笔记，也不会开启自动关联。</p>'+
+  '<label>服务商<select id="apiProvider">'+Object.entries(s.providers).map(([v,p])=>'<option value="'+h(v)+'">'+h(p.name)+'</option>').join("")+'</select></label>'+
+  '<small id="apiHost"></small><label>模型 ID<input id="apiModel" maxlength="80" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="填入服务商提供的模型 ID"></label>'+
+  '<label>API Key<input id="apiSecret" type="password" autocomplete="off" maxlength="400" spellcheck="false" placeholder="粘贴密钥，仅保留在本次会话"></label>'+
+  '<div class="brainRow">'+btn("brainConfigure","保存本次配置","black")+btn("brainSettings","自动关联设置")+'</div>';
+ const controls=configured?'<section class="brainOption"><h3>'+h(dest.name)+' · '+h(s.model)+'</h3><small>'+h(dest.url)+'</small>'+
+  '<div class="brainRow">'+btn("brainTest","测试连接")+btn("brainChange","更换配置")+btn("brainForget","撤权并清除密钥")+'</div>'+
+  '<small id="apiTestResult" role="status">测试只发送固定短句，可能计费。</small></section>'+
+  '<section class="brainOption"><h3>本机初筛 · API 复核</h3><p>保存后先在本机判断。明确的关联直接写入图谱，只将难以判断且通过隐私检查的原句交给 '+h(dest.name)+'。如果初筛不可用，停止处理。</p>'+
+  (s.auto?btn("brainPause","暂停本库自动关联","black")+(s.review?"":"<small>当前使用外部自动关联。暂停后可以切换。</small>"):
+   btn("brainReview",s.localAuto?"切换到 API 复核":"开启 API 复核","black"))+
+  '</section><p>外部服务可能计费或留存片段。每次正式保存最多 3 对，每端最多 220 字，密钥、标题、图片、草稿和排除篇目不作为分析内容发送。可在记录或图谱暂停。</p>'+
+  '<details><summary>其他方式与用量限制</summary><p>不使用本机语义模型时，可仅靠本地关键词选段，让 API 判断所有合格候选。此模式可能增加用量。</p>'+
+  (!s.auto&&!s.localAuto?btn("brainAllow","仅用 API 判断候选"):'<small>切换前请先关闭当前自动关联。</small>')+
+  '<p>全库每分钟最多 24 次请求，含提问和测试。失败后仅手动重试，同一版本对最多实发 3 次。敏感记录请整篇排除，已经发出的片段无法撤回。</p></details>'+
+  '<p>在「助手」中可逐次预览提问及原句，提问授权与自动关联分开。</p>'+btn("brainSettings","返回自动关联设置"):"";
+ brainOpen("大模型 API",'<p class="brainFlag">'+h(brainMode(s))+'</p>'+(configured?controls:setup)+
+  '<p class="brainKeyHint">密钥仅在本机服务内存中保留，退出、重启或 12 小时后失效。</p>',s);
  if(!configured){
   const provider=$("#apiProvider");
-  const update=()=>{$("#apiHost").textContent=s.providers[provider.value].url+(provider.value==="qwen"?" · 北京地域，请使用匹配的 API Key":"")+" · 请自己填写可用模型 ID，需支持 JSON 和非思考聊天模式";
-    $("#apiModel").value="";$("#apiModel").placeholder="例如 "+({openai:"gpt-5.4-mini",deepseek:"deepseek-flash",qwen:"qwen-plus"})[provider.value];$("#apiSecret").value=""};
-  provider.onchange=update;$("#apiModel").oninput=()=>{$("#apiSecret").value=""};update();
+  const update=()=>{
+   $("#apiHost").textContent=s.providers[provider.value].url+(provider.value==="qwen"?" · 北京地域":"");
+   $("#apiModel").value="";$("#apiModel").placeholder="填写可用的非思考聊天模型 ID";$("#apiSecret").value="";
+  };
+  provider.onchange=update;update();
  }
 }
 function brainQuotes(e,current){
@@ -153,7 +180,7 @@ function brainDetail(s){
  const quote=bound?.support[bound.left.id===s.note?0:1];
  const canRun=s.note&&s.formal&&s.auto&&!excluded&&!s.busy;
  brainOpen(edges.length?"这两篇为什么有关":"关联与隐私",edges.map(x=>brainQuotes(x,e.note)).join("")+
-  '<div class="brainControl"><small>'+h(s.auto?"本库已开启外部自动关联 · 查看不发送":s.localAuto?"已开启本机自动关联":"本机检索 · 查看不发送")+'</small>'+
+  '<div class="brainControl"><small>'+h(s.review?"本机初筛 · API 复核 · 查看不发送":s.auto?"本库已开启外部自动关联 · 查看不发送":s.localAuto?"已开启本机自动关联":"本机检索 · 查看不发送")+'</small>'+
   (!edges.length||s.result?.batch?.unsent||s.result?.retry||s.busy||s.sensitive?'<p>'+h(summary)+'</p>':"")+
   (s.sensitive&&!summary.includes("敏感")?'<small>已跳过疑似敏感内容。自动识别有限，敏感记录请整篇排除。</small>':"")+
   '<div class="brainRow">'+btn("brainSettings","自动关联设置")+(!s.auto&&s.note&&s.formal&&!excluded&&!s.busy?btn("brainRunLocal","本机分析本篇"):"")+(s.auto?btn("brainPause","暂停本库"):"")+
@@ -187,17 +214,18 @@ async function brainAction(a,id){
   }
   const updated=run?await action("localRun",{note:s.note,version:s.version,confirm:true}):await action("localMode",{enabled:!s.localAuto,confirm:true});
   if(!updated)return;
-  box.close();if(page==="records")brainRecord();
+  box.close();if(page==="records")brainRecord();if(page==="profile")brainProfileStatus();
   notice(run?updated.summary:(updated.localAuto?"已开启本机自动关联":"已关闭本机自动关联"));return;
  }
  if(a==="brainChange"){
   if(!confirm("更换将立即停止本库当前授权并清除旧密钥。已发送的片段无法收回。继续吗？"))return;
-  const cleared=await action("forget");if(cleared){brainSettings(cleared,true);if(page==="records")brainRecord()}
+  const cleared=await action("forget");if(cleared){brainApi(cleared);if(page==="profile")brainProfileStatus();if(page==="records")brainRecord()}
   return;
  }
- if(a==="brainSettings"||a==="brainEvidence"||a==="brainDetail"||a==="brainPreview"){
+ if(a==="brainApi"||a==="brainSettings"||a==="brainEvidence"||a==="brainDetail"||a==="brainPreview"){
   const view=await action(a==="brainDetail"&&editor?.note?"detail":"state",{note:editor?.note});
   if(!view)return;
+  if(a==="brainApi")return brainApi(view);
   if(a==="brainSettings")return brainSettings(view);
   if(a==="brainDetail")return brainDetail(view);
   if(a==="brainEvidence"){
@@ -206,7 +234,7 @@ async function brainAction(a,id){
    if(!edge)throw Error("推断依据已变化，请重新打开。");
    return brainOpen("这两篇为什么有关",brainQuotes(edge)+(view.auto?btn("brainPause","暂停本库"):""),view);
   }
-  if(!view.configured)return brainSettings(view);
+  if(!view.configured)return brainApi(view);
   const input=agentText.trim();
   if(!input){$("#question").focus();notice("请先写下要问的问题");return}
   const question=await action("preview",{grant:view.grant,text:input,scope});
@@ -237,11 +265,29 @@ async function brainAction(a,id){
   agentText="";agentPage($("#screen"));return;
  }
  let result;
+ if(a==="brainTest"){
+  const button=$('[data-action="brainTest"]'),info=$("#apiTestResult");
+  if(!button||button.disabled||!info)return;
+  button.disabled=true;info.textContent="正在验证连接…";
+  try{
+   const checked=await action("testConnection",{confirm:true});
+   if(checked&&info.isConnected)info.textContent="连接正常 · 已收到有效 JSON 回复。";
+  }catch(err){if(info.isConnected)info.textContent=err.message}
+  finally{button.disabled=false}
+  return;
+ }
  if(a==="brainConfigure"){
-  const secret=$("#apiSecret"),key=secret.value.trim();secret.value="";
+  const secret=$("#apiSecret"),key=secret.value.trim();
+  if(!$("#apiModel").value.trim()||!key)throw Error("请填写模型 ID 和 API Key。");
+  secret.value="";
   result=await action("configure",{provider:$("#apiProvider").value,model:$("#apiModel").value.trim(),key});
- }else if(a==="brainAllow"){
-  result=await action("allow",{confirm:true,provider:s.provider,model:s.model});
+ }else if(a==="brainAllow"||a==="brainReview"){
+  const review=a==="brainReview";
+  if(!confirm((review?"本机初筛后，仅发送需要复核的原句。":"仅用关键词初筛，所有合格候选都可能外发。")+
+   (s.localAuto?"当前本机自动关联将关闭，暂停复核后不会自动恢复。":"")+
+   "\n\n接收方为 "+s.providers[s.provider].name+" / "+s.model+"。每次正式保存最多发送 3 对原句，每端最多 220 字。服务商可能计费并留存片段，发送后无法撤回。请排除私密记录。确认开启？"))return;
+  if(review&&typeof ZhiyeModels!=="undefined"&&(!await ZhiyeModels.ensure()||!live()||!box.open||brainSheet!==entry))return;
+  result=await action("allow",{confirm:true,mode:review?"review":"external",switchLocal:s.localAuto,provider:s.provider,model:s.model});
  }else if(a==="brainPause"){
   const now=await action("state");if(!now)return;
   if(!now.auto)return brainSettings(now);
@@ -262,7 +308,8 @@ async function brainAction(a,id){
   result=await action("undo",{edge:id});
  }
  if(!result)return;
- if(["brainConfigure","brainAllow","brainForget"].includes(a))brainSettings(result);
+ if(page==="profile")brainProfileStatus();
+ if(["brainConfigure","brainAllow","brainReview","brainForget"].includes(a))brainApi(result);
  else{
   box.close();notice(a==="brainPause"?"已暂停本库，已发片段无法收回":a==="brainUndo"?"已撤销推断，保留原文":(a==="brainRetry"||a==="brainAnalyze")?"已请求分析，请查看本篇状态":"参与范围已更新");
  }

@@ -2,6 +2,7 @@
 // Local inference only. Both neighbors and their common reference have
 // already passed the privacy ledger. All coordinates refer to original text.
 const D=require("./discovery.cjs"),E=require("./event-window.cjs"),net=require("./encoder.cjs");
+const state=require("./event-state.cjs");
 const logit=x=>Math.max(-4,Math.min(4,Math.log((x+.0001)/(1.0001-x))));
 const adjacent=(n,a,b)=>a&&b&&a.block===b.block&&a.end<=b.start&&b.end-a.start<=220&&
  /^\s*$/.test(n.text.slice(a.end,b.start))&&!E.independent(a.text,b.text)&&
@@ -17,12 +18,22 @@ async function assess(requests,valid=()=>true){
  return requests.map(({a,b,ref},i)=>{
   const {continuation:q,boundary}=context[i];
   const similarity=net.cosine(a.vec,b.vec);
-  const common=Math.min(net.cosine(a.vec,ref.vec),net.cosine(b.vec,ref.vec));
+  const first=net.cosine(a.vec,ref.vec),second=net.cosine(b.vec,ref.vec);
+  const common=Math.min(first,second),strongest=Math.max(first,second);
   const supported=D.overlap(a.text,b.text).length||
    (D.overlap(a.text,ref.text).length&&D.overlap(b.text,ref.text).length);
   // Without shared anchors, keep a margin against incidental neighbors.
   const support=.82*logit(q)+1.35*(common-.5)+.65*(similarity-.5);
-  const score=Math.min(...boundary)<.15?0:1/(1+Math.exp(-(support-(supported?0:.9))));
+  const weak=Math.min(...boundary);
+  let score=weak<.15?0:1/(1+Math.exp(-(support-(supported?0:.9))));
+  // A result and the action that led to it need not share a literal
+  // subject. Use both boundary readings and the *weaker* reference match.
+  // A confident continuation can supply a missing handover or observation.
+  if(weak>=.45&&q>=.78&&common>=.4&&similarity>=.36&&strongest-common<.30)
+    score=Math.max(score,q);
+  if(weak>=.25&&q>=.55&&common>=.52&&similarity>=.44&&
+    (state.transition(a.text+b.text,ref.text)||common>=.60))
+    score=Math.max(score,.76);
   return {conditional:q,score};
  });
 }

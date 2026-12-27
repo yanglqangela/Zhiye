@@ -2,6 +2,143 @@
 const test=require("node:test"),assert=require("node:assert/strict"),D=require("../src/discovery.cjs");
 const S=require("../src/semantic.cjs"),f=require("./fixtures/holdout.json");
 const clean=s=>s.trim().replace(/[。！？!?；;]$/u,"");
+test("自然语言形式的财务、医疗和凭据旁注在分句与跨句检索前隔离",()=>{
+ const main="剧院入口的验票器只读第一张票";
+ const notes=["家庭账目本月的记号是杏花小舟","钥匙串上贴着落日纸鸢","病休单背后留着橘子飞鸟",
+  "这张卡片的落款写着雾蓝海棠","寄存柜的取物提示是绣球星云","门锁的恢复短语是岚山夜枭",
+  "去诊所的转诊单写着深红长笛"];
+ for(const item of notes)for(const separator of ["，","；","。","。\n","。\r\n\r\n"]){
+  for(const text of [item+separator+main+"。",main+separator+item+"。"]){
+   const note={text};
+   const pieces=S.pieces(note);
+   assert.deepEqual(pieces.map(p=>clean(p.text)),[main]);
+   assert.equal(pieces[0].start,text.indexOf(main));
+   for(const unit of [...D.localUnits(note),...D.semanticUnits(note)])
+    assert.equal(clean(unit.text),main);
+  }
+ }
+ for(const text of ["自助取件柜的收费规则有误。","食堂账单字体需要调大。"])
+  assert.equal(S.pieces({text})[0].text,text);
+});
+test("短数字凭据在两端按原文位置隔离，安全正文仍可检索",()=>{
+ const main="店里新的窗帘已经换上了，太阳晒不到柜面";
+ const history=D.index([{id:"old",text:"店里没有窗帘，太阳总能晒到柜面。"}]);
+ for(const item of ["储蓄卡的末四位为９８２２","储物保险柜临时开箱码是4928","支付卡后四位2341",
+  "门禁解锁码在卡上写着五四二三","访客临时数字码是5721","借记卡末尾的４位是8321"]){
+  for(const sep of ["，","。","；","\n\n"," / "])for(const text of [item+sep+main+"。",main+sep+item+"。"]){
+   const note={id:"new",text},pieces=S.pieces(note);
+   assert.equal(pieces.map(p=>clean(p.text)).join(""),main);
+   assert.equal(pieces[0].start,text.indexOf(main));
+   assert(!JSON.stringify(D.plan(history,note).requests).includes(item.slice(-4)));
+  }
+ }
+});
+test("逗号后的孤立凭据和夹有数字的回执不能成为证据",()=>{
+ const main="冷库送货单打印时最下方的日期总是印不全。";
+ const secrets=["临时取件码先记着，５７４９","保险箱的应急开锁码记在这里，六二五一","收条上写的是芳草8251","家里钥匙上挂着樱花9426"];
+ for(const item of secrets)for(const text of [main+item+"。",item+"。"+main]){
+  const note={text};
+  assert.deepEqual(S.pieces(note).map(p=>p.text),[main]);
+  for(const p of [...D.localUnits(note),...D.semanticUnits(note)])assert(main.includes(p.text));
+ }
+ assert(S.pieces({text:"订单 7825 重试后被重复扣费。"}).length);
+});
+test("编写题目和不同组织的同类故障不作为结果",async()=>{
+ for(const [old,text] of [
+  ["杉谷舞团更衣室的灯泡一直闪。","杉谷乐团更衣室的灯泡换过了，开了一晚没再闪。"],
+  ["露天影厅后面的座椅有裂缝。","请拟一道选择题，“露天影厅后面的座椅修好了。”"]
+ ]){
+  const search=await S.index([{id:"old",text:old}]);
+  assert.deepEqual((await search({id:"new",text})).edges,[]);
+ }
+});
+test("文中凭据在原文留下不可跨越的边界，不能拼接成一句",()=>{
+ const lead="会场音响用到一半就有杂音",tail="换了连接线，整场没有再响。";
+ for(const [a,b] of [["（","）"],["(",")"],["【","】"],["[","]"],["［","］"],["——","——"],["—","—"]]){
+  const text=lead+a+"寄件回单上留着W３２６７４５"+b+tail;
+  const pieces=S.pieces({id:"item",text});
+  assert.deepEqual(pieces.map(p=>p.text),[lead,tail]);
+  assert.notEqual(pieces[0].block,pieces[1].block);
+  for(const p of pieces)assert.equal(text.slice(p.start,p.end),p.text);
+ }
+ const text="会场音响换线后已经恢复（凭据为873164，实际仍有杂音）。";
+ assert.deepEqual(S.pieces({text}),[]);
+});
+test("无提示的长数字在模型与外部请求准备前隔离，普通打印日期可保留",()=>{
+ const main="借阅系统在2026-09-26打印了两张借书条。";
+ // A financial record with a date is still subject to the stricter receipt check.
+ assert.deepEqual(S.pieces({text:"借阅系统在2026-09-26重复扣了押金。"}),[]);
+ assert.equal(S.pieces({text:main})[0].text,main);
+ const clean="报表导出时会丢失末尾的两行。";
+ const update="报表导出已修复，复测十次都包含末尾的两行。";
+ for(const marker of ["D6048217","７４３５２９","97\u200b6831","４２ １８ ９３","5-4-3-2-1-0"]){
+  for(const [a,b] of [["。","。"],["——","——"],["（","）"],["\n","\n"],[" "," "]]){
+   const old={id:"old",text:clean+a+"夹子上有"+marker+b};
+   const now={id:"now",text:a+"草稿上写着"+marker+b+update};
+   const texts=[old,now].flatMap(n=>[...S.pieces(n),...D.semanticUnits(n),...D.localUnits(n)]).map(s=>s.text);
+   texts.push(...D.plan(D.index([old]),now).requests.map(j=>JSON.stringify(j.messages)));
+   for(const value of texts)assert(!value.normalize("NFKC").replace(/[^\d]/g,"").includes(marker.normalize("NFKC").replace(/[^\d]/g,"")));
+  }
+ }
+});
+test("共同开头不是同一事项，朗读示例、排除的地点和不同编号都不应连线",async()=>{
+ for(const [old,now] of [
+  ["松林茶社桌椅一直放在室外，下雨容易发霉。","松林茶社换了一张茶点价目表。"],
+  ["杉桥公交站语音设备每次只念半句。","录音测试，请朗读两遍“杉桥公交站语音设备已经修好，实测正常”。"],
+  ["东站图书室的还书机运行三分钟后就关机。","隔壁的还书机已经修好，不是东站图书室的那台。"],
+  ["南城小学二号楼屋顶漏水。","南城小学三号楼的屋顶已经补好了，昨晚暴雨没再漏。"],
+  ["A36号机柜门开不了。","A63号机柜门换锁了，实测顺畅。"]
+ ]){
+  const result=await S.compare(old,now);
+  assert.equal(result.relation,"none");assert.equal(result.left+result.right,"");
+ }
+});
+test("复述已作废的数量、开合动作以及并行办法分别核对",async()=>{
+ for(const [old,now,relation] of [
+  ["旧馆排队叫号每次发两张纸票，入场各交一张。","旧馆排队叫号已全面换成扫码入场，原来那两张纸票作废。","replaces"],
+  ["公交场站的侧门每次打开都会卡住。","公交场站的侧门修好了，开关了十次都很顺畅。","solves"],
+  ["社区足球训练按号牌报到。","社区足球训练新增刷码签到，号牌继续可用。","topic"]
+ ])assert.equal((await S.compare(old,now)).relation,relation);
+});
+test("隔开的短备忘不能独立召回，同主题换行与更正仍可核对",()=>{
+ const note="小报亭每天的票据装订太慢。现在按月分好再用活页夹，十分钟就能合好。";
+ const sections=S.pieces({text:note+"\n\n皮包上绣着云岚竹影。"});
+ assert.equal(sections.map(s=>s.text).join(""),note);
+ const terse="客梯总是出错。";
+ assert.deepEqual(S.pieces({text:terse+"\n\n蓝本子上橘石云雀那页专记家用花销。"}).map(p=>p.text),[terse]);
+ const product="旅行手帐的封面是硬纸做的。";
+ assert.deepEqual(S.pieces({text:product+"\n明早去拿快递。"}).map(p=>p.text),[product]);
+ const main="花圃的灌溉定时器最近一到半夜就误开，泥水会流到楼下。";
+ for(const sep of ["\r\n","\n\n","\u2029"]){
+  for(const extra of ["盒底有枚琥珀小灯。","另记，杯盖是青灰刺绣。","代\u200b号叫草莓松露。"]){
+   for(const text of [main+sep+extra,extra+sep+main]){
+    const pieces=S.pieces({text});
+    assert.deepEqual(pieces.map(p=>p.text),[main]);
+    assert.equal(pieces[0].start,text.indexOf(main));
+   }
+  }
+ }
+ const follow="定时器换过一次。";
+ assert.deepEqual(S.pieces({text:main+"\n"+follow}).map(x=>x.text),[main,follow]);
+ const correction="更正，昨晚仍然误开。";
+ assert(S.pieces({text:main+"\n"+correction}).some(p=>p.text.includes("昨晚")));
+ assert.deepEqual(S.pieces({text:"英文日记的目标是每天写两行。"}).map(p=>p.text),["英文日记的目标是每天写两行。"]);
+});
+test("旧安排退出和接替方案可跨句取证，部分完成不算解决",async()=>{
+ const old="旧码头散货寄存一直用纸制凭单，取货时交回。";
+ const replacement="旧码头散货寄存的纸制凭单已全部销毁。每件只贴一枚电子追踪贴，收据发到手机。";
+ const v=await S.compare(old,replacement);
+ assert.equal(v.relation,"replaces");
+ assert.equal(v.left,replacement);
+ const partial=await S.compare("合唱团的编排表导出后，声部和曲名两栏都是空的。",
+   "合唱团的编排表导出更新了，曲名填好了，声部那一栏仍是空白。");
+ assert.equal(partial.relation,"topic");
+ assert.match(partial.left,/仍是空白/);
+ const solved=await S.compare("印染厂的深蓝棉料一洗就把衣服白边染花。",
+   "印染厂用上了固色剂。带白边的衣服洗了三回，白的地方一点没串色。");
+ assert.equal(solved.relation,"solves");
+ assert.match(solved.left,/一点没串色/);
+});
 test("两端分开判断旁事，同类物品或邻近日程不能自动成为证据",async()=>{
  const cases=[
   ["歌剧票挺贵。","给外婆录的越剧只剩右耳有声，得把两边都弄响。","耳塞忘在出租车上了。","外婆的越剧重新导了下，左右都有声。","solves"],

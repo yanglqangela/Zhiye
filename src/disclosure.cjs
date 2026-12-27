@@ -32,8 +32,38 @@ function office(text) {
 }
 function sensitive(text) {
   const t=compact(text);
-  return finance.test(t)||personal.test(t)||credential.test(t)||/(?:\d[-.·]*){11}/u.test(t)||
+  return privateClause(t)||privateIdentifier(t)||finance.test(t)||personal.test(t)||credential.test(t)||/(?:\d[-.·]*){11}/u.test(t)||
     /[\u202a-\u202e\u2066-\u2069]/u.test(text);
+}
+// The suffix of an account number is identifying even when it is much
+// shorter than a phone number. Never forward a visible prefix or suffix of
+// a credential. Check both orders and allow spaced/obfuscated short codes.
+const account=/(?:储蓄卡|借记卡|贷记卡|银行卡|社保卡|医保卡|工资卡|信用卡|存折|金融卡|卡密|卡号|开户|银行账号|支付账号|证件号|身份证|护照|会员卡号|手机号|电话号码|紧急电话|尾号|末[四几\d]+位|后[四几\d]+位)/;
+const access=/(?:临时|备用|应急|通行|柜门|柜子|储物|取件|提货|取货|开箱|开锁|解锁|进门|入户|门锁|门禁|保管|保险箱|保险柜|签收|核验|验证|安全|支付|授权|取款|登录|登陆|车库|取车|邮柜|提取|取包|寄物|寄存|提柜|开柜|提件).{0,8}(?:密码|口令|口号|密语|暗语|字串|密文|识别词|凭据|密匙|钥匙|令牌|验证码|数字|号码|编码|码|pin)/;
+// Work with the normalized field. Long numbers may be local phone
+// numbers, OTPs or receipt ids even when a heading is completely absent.
+// Delimited calendar dates still carry evidence about order of events.
+function opaqueValue(t){
+ const v=t.replace(/(?:19|20)\d{2}[-/.](?:1[0-2]|0?[1-9])[-/.](?:[12]\d|3[01]|0?[1-9])(?!\d)/gu,"日期");
+ if(/(?:\p{Nd}[-.·_]?){6}/u.test(v))return true;
+ return /(?:号|码|登记|回执|收据|凭条|证件|卡片|预约|单据|领取|快递|寄件|挂号|取件|柜子|寄存|面单|物流|提货|签收|通行|联络|口令|账务|门禁|住址|家中|家用|家庭|个人|备用|应急|临时|私用|入场|票根|签名|款项|清单|发票|办理|报到|地址|住院|挂失|保管|取货|账页|账号|病历|报销|工牌|学生证|电话|手机|备忘)/.test(v)&&
+  /[\p{Nd}][\p{L}\p{Nd}_-]{0,3}(?:\p{Nd}[-_]?){3}/u.test(v);
+}
+function privateIdentifier(t){
+ if(opaqueValue(t))return true;
+ // A spoken value can be the only surviving clause after a comma. By
+ // itself it has no subject, so it cannot safely support a relationship.
+ if(/^(?:[\p{N}零〇○幺一二两三四五六七八九洞][\p{P}\p{S}]*){3,}$/u.test(t))return true;
+ // Personal receipts and physical labels can carry a mixed identifier
+ // without a "number" heading. Ordinary order numbers remain eligible.
+ if(/(?:凭据|凭条|回执|收条|存根|账本|收据|房租|押金|房贷|还款|缴款|扣费清单|汇款|寄钱|钥匙|门卡|行李标签|卡上|卡面|证件)/.test(t)&&
+    /(?:\p{N}[\p{P}\p{S}]*){3}/u.test(t))return true;
+ // Describing a field's format is safe only when no value follows.
+ t=t.replace(/(?:提货|取货)码(?:是|为|取)订单(?:号)?(?:后|末)[一二三四五六七八九\d]位(?=$|[。!?;,])/g,"字段格式");
+ if(/(?:卡|证件|护照|联络|联系人|电话|手机|账号|账户|证号|银行|收款|支付|个人).{0,9}(?:尾号|末尾|末位|尾数|(?:末|后)[一二三四五六七八九\d]{1,2}位)/.test(t))return true;
+ if(!account.test(t)&&!access.test(t)&&!/(?:保险箱|保险柜|密码箱|保管柜|密封袋|pin码|开箱码|开柜码|应急码|提货码|核销码|核验码|解锁码)/.test(t))return false;
+ return /(?:[\p{N}零〇○幺一二两三四五六七八九洞][\p{P}\p{S}]*){3}|[a-z][a-z0-9_-]{3,}/u.test(t)||
+  /(?:暗语|密语|识别词|卡密|pin码|开箱码|开柜码|应急码|提货码|核销码|核验码|解锁码)|(?:密码|号码|尾号|口令|数字|编码|码)(?:是|为|叫|[:=])/.test(t);
 }
 // Withholding just the final clause can turn an incomplete trial into an
 // assertion of success. Do not salvage its lead-in if a sensitive field is
@@ -50,4 +80,84 @@ function entangled(sentence) {
 }
 function denied(text) {return directive.test(compact(text))}
 function heading(text) {return privateSection.test(compact(text))}
-module.exports={compact,denied,heading,sensitive,office,entangled};
+// An aside or a private field may have a value *after* a comma. Dropping
+// only the field name would turn that value into a new retrieval anchor.
+const privateField=/(?:暗语|暗记|验证词|代称|小名|化名|私信|日记.{0,5}(?:另存|取名|命名|改名)|存款清单|账册|存折|病历|挂号条|出院资料|联络簿|取件凭条|钥匙寄存|备用卡|门牌号|柜号|备用钥匙|代号(?:是|叫|为|[:=]))/;
+// Classify the *whole field*, including natural-language values with no
+// digits or colon. Split before checking so an adjacent public clause can
+// still be retrieved, even if it is shorter than the private annotation.
+const privateRecord=/(?:账簿|私账|存单|理财|借款|借据|欠条|欠款|借条|还款|房贷|保单|保险单|病历|病案|诊断书|处方|药盒|药袋|药罐|药瓶|药方|用药|吃药|配药|药单|复诊|体检单|就诊|挂号单|密保|解锁码|提取码|取物码|备用钥匙|家用账|私房钱)/;
+const protectedRecord=/(?:医疗|医保|就医|就诊|病假|病休|转诊|转院|看诊|诊疗|诊断|病情|病因|病人|药费|拿药|领药|取药|购药|慢性病|复诊|复查单|检查单|检验单|化验|体检|过敏|疫苗|挂号|门诊|保健档案|健康记录|预约单|诊号|候诊|诊室号|医疗预约|药名|药量|药水|药片|胶囊|药物|药品|药房.{0,6}(?:单|票|记录)|看病|看牙|住院|出院|家庭收支|账页|记账凭证|记账页|页.{0,8}(?:记账|账款|开支|电费|水费|房租|菜钱|家用|买药|伙食|家庭支出)|家计|家账|家中账|家里的?账|家里.{0,5}(?:收支|开销)|记账本|账本|账单(?!字体|字段|页面|模板|列表|按钮|导出|打印)|账目|收支簿|银行流水|还贷|欠费单|存折|支出明细|报销单|(?:门锁|门禁|解锁|钥匙|保险柜|保险箱|开门|门卡|应急|备用|保管|取回|取物|寄存).{0,10}(?:恢复(?:用|词|卡|纸|凭|短|线索|码|字|串|密|提示)|凭据|凭条|提示(?:词|语|是|为)|应急|备用|短语|词语|口信|编码|记号|纸条|底卡|纸卡|卡片|密文)|(?:找回|重置|恢复|验证|解锁|救急|应急|开锁|核对身份)(?:用的|的)?(?:卡片|卡|短语|凭证|凭据|提示|词|码|密语|纸条|字符串))/;
+const sensitiveSubject=/(?:存款|存钱|缴款|对账|账目|账务|账单|账本|转账|贷款|流水|余额|收支|花销|开销|支出|账页|汇款|医药|看病|医院|病房|药品|药物|诊所|回诊|收据|门锁|门禁|钥匙|寄存|取件|卡片|卡号|银行卡|储物柜|保管|保险箱|保险柜|门卡|信封|家庭|亲属|亲友|个人|家中|家里|家人|家用)/;
+const namedValue=/(?:代号|别名|小名|绰号|称呼|落款|签名|标记|标识|记号|暗号|暗记|标注|备注|提示|验证词|编号|识别词|标签|字样|备忘|写(?:上|着|的|了|为|成|作)|记(?:着|的|下|成|为|作)|填(?:上|着|的|了|为|成)|另存|贴(?:着|纸|了)|藏在|放在|收在|存放|存着|叫作|名字|取名|命名|[：:=])/;
+function hasPrivateValue(s){
+ const i=s.search(sensitiveSubject);
+ return i>=0&&namedValue.test(s.slice(i));
+}
+function privateClause(text){
+ return compact(text).split(/[,。;!?]/u).some(s=>privateRecord.test(s)||protectedRecord.test(s)||
+   hasPrivateValue(s)||
+   /(?:个人|家用|家庭|私人|家中|私藏|私下|备用).{0,6}(?:卡片|卡号|手账|账|清单|票据|密码|信物|凭据|凭条|药|病|卡|诊|信封|钥匙|收据)/.test(s)||
+   /(?:私密|内部|私用|自用|备用|保管|核验|通行|身份|开门|取物|取件|取货|领取|寄存|保险|联络|接头|门禁)(?:用的|的)?(?:提示|短语|短句|名字|称呼|代称|识别|备注|代号|暗语|口号|数字|标记|编号|代码|词|码(?:为|是|[:=]|[a-z\d]))/.test(s));
+}
+function asideSentence(text){
+ const s=compact(text).replace(/^[\p{P}\p{S}]+/gu,"");
+ return /^(?:另记|附记|题外|顺手记|随手记|顺便记|个人备忘|私下|另附|提醒自己)/.test(s)||
+   privateField.test(s)||/(?:暗号|口令|密码|密钥|验证码(?![为是:=]?\d)|身份证|私密|隐私|私人备注|紧急联系人|别.{0,12}共享)/.test(s);
+}
+// A one-line side note often has no recognizable sensitive words. Compare
+// detached paragraphs *before* punctuation splitting or any model call.
+// Keep independent substantive events and short, anchored follow-ups.
+function detached(lines,overlap){
+ const withheld=new Set();
+ if(lines.length<2)return withheld;
+ // A ledger entry or the location of a financial record can be longer
+ // than the event it accompanies. Recognize both value-first and field-
+ // first annotations before choosing the reference paragraph.
+ const rows=[];
+ for(const line of lines){
+  const raw=compact(line[0]);
+  const ledger=/(?:记账|入账|收支|收款|记款|开支|开销|花销|支出|家用|零钱|零用|零花|储蓄|存钱|借钱|欠钱|还钱|存款|账|(?<!手)帐|房租|租金|费单|票据|缴费|水费|电费|燃气费|生活费|伙食费|菜钱|饭钱|药钱|医疗费|垫付|还贷|报销|保险金|工资|利息|借贷|流水单|汇款|转账|汇入|余额|押金)/.test(raw);
+  const annotation=/(?:页|册|簿|本子|手帐|台账|本里|夹着|背面|封底|封面|那一栏|栏里|那一格|记[了着在下得作的]|(?:卡|单|凭条)上|写[在着了下]|另存|存放|贴在|夹在|留存|贴纸|标签|备注|标识)/.test(raw);
+  // Only a standalone entry can be removed wholesale. It still participates
+  // in the length comparison so blocking it cannot promote a different aside.
+  if(!/[,。;!?].+/u.test(raw)&&((ledger&&annotation)||
+    /(?:本子|本上|簿|册|本里|手账|手帐|封皮|夹层|笔记本|纸本|簿子|册子|收据|活页|夹子|备忘录).{0,18}(?:页|栏).{0,6}(?:记|写|贴|填|录|存)/.test(raw)))
+   withheld.add(line.index);
+  const text=line[0].split(/[，,。;；!?！？]/u)
+    .filter(s=>!asideSentence(s)&&!sensitive(s)&&!heading(s)).join("");
+  rows.push({start:line.index,text,size:compact(text).replace(/[\p{P}\p{S}]/gu,"").length});
+ }
+ if(rows.length<2)return withheld;
+ const main=rows.reduce((a,b)=>b.size>a.size?b:a);
+ for(const row of rows){
+  if(row.size>20||row.size*1.25>main.size||main.size<16||row===main)continue;
+  if(/(?:复测|复验|验收|更正|勘误|复发|回滚|未解决|仍未|尚未|失败|报错|故障|修复|停用|恢复正常|取消|作废|补齐|退回|失效|依旧|还没|仍然|没能)/.test(row.text))continue;
+  if(!overlap(row.text,main.text).length)withheld.add(row.start);
+ }
+ return withheld;
+}
+// Preserve the offsets on either side of a parenthetical field and
+// emit a real barrier. No joining the two halves for model or provider.
+// If the removed text could change the claim, withhold the entire line.
+function* inlineNotes(line){
+ const raw=line[0],intervals=[];
+ const annotation=/（[^（）\n]+）|\([^()\n]+\)|【[^【】\n]+】|\[[^[\]\n]+\]|［[^［］\n]+］|——[^—\n]+——|—[^—\n]+—/gu;
+ for(const m of raw.matchAll(annotation)){
+  const t=compact(m[0].replace(/^[（(【\[［—]+|[）)】\]］—]+$/gu,""));
+  if(!sensitive(t)&&!asideSentence(t)&&!office(t)&&
+     !/^(?:顺带|对了|提醒|此外|顺手|顺便|别忘|记一下|另外|插一句|题外话)/u.test(t))continue;
+  if(dependent.test(t)||/未|不|没|仍|只|部分|而非|尚|暂|例外|除外|除了|更正|重新|却|取消|失败|退回|待定/.test(t)){
+   yield null;return;
+  }
+  intervals.push([m.index,m.index+m[0].length]);
+ }
+ let start=0;
+ for(const [a,b] of intervals){
+  if(a>start)yield {0:raw.slice(start,a),index:line.index+start};
+  yield null;
+  start=b;
+ }
+ if(start<raw.length)yield {0:raw.slice(start),index:line.index+start};
+}
+module.exports={compact,denied,heading,sensitive,office,entangled,asideSentence,detached,inlineNotes};

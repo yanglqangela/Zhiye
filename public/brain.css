@@ -16,7 +16,17 @@
 .brainSheet .brainRow{margin:14px 0}
 .brainSheet .brainCheck,.brainQuote{display:flex;gap:12px;align-items:baseline;background:var(--wf-subtle);padding:14px 18px;border-radius:var(--wf-radius);margin:12px 0}
 .brainSheet .brainCheck input{flex:none;width:16px;height:16px;accent-color:var(--wf-accent);margin:0;padding:0}
-.brainSheet .brainFlag{font-size:14px;color:var(--wf-accent)}
+.brainSheet .brainFlag{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--wf-accent)}
+.brainSheet .brainFlag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.brainSheet .brainOption{padding:16px 18px;margin:12px 0;border:1px solid var(--wf-border);border-radius:var(--wf-radius);background:var(--wf-subtle)}
+.brainSheet .brainOption h3{font-size:17px;margin:0 0 5px}
+.brainSheet .brainOption p{font-size:14px}
+.brainSheet .brainOption .brainRow{margin:8px 0;gap:4px 14px}
+.brainSheet .brainKeyHint{font-size:13px;color:var(--wf-muted);border-top:1px solid var(--wf-border);padding-top:12px}
+.brainSheet #apiHost,.brainSheet #apiTestResult{display:block;margin:6px 0;overflow-wrap:anywhere}
+.brainSheet input:focus-visible,.brainSheet select:focus-visible{outline:2px solid var(--wf-accent);outline-offset:2px}
+.brainSheet button:disabled{opacity:.55;cursor:progress}
+@media(max-width:440px){.brainSheet .brainOption{padding:12px}.brainSheet input,.brainSheet select{font-size:16px}}
 .brainQuote{display:block}.brainQuote blockquote{margin:9px 0;font-size:16px;white-space:pre-wrap}
 .brainQuote .brainRow{margin:7px 0 0}
 .brainSheet .localMatch{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

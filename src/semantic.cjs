@@ -36,7 +36,12 @@ function pieces(n,starts){
  if(!n||D.restrictedNote(n)||n.sample||n.tags?.includes("私密草稿"))return [];
  // A redacted qualification can invalidate every earlier success claim.
  if(n.text.split(/[。！？!?;；\r\n]/u).some(p=>privacy.entangled(p)))return [];
- const parts=L.chunks(n,D.semanticUnits(n)).filter(p=>p.text.length>=3&&D.safe(p.text)&&!E.personal(p.text));
+ // An attributed example can contain a fully formed result. Treat the
+ // quotation and its context as one item, even across punctuation.
+ if(/(?:示例|范例|样例|样句|例文|仿写|照抄|摘抄|引用|引语|复述|台词|剧本里|练习|(?:判断|模拟|测试|填空|选择|阅读|练习|改错|造句|听力)题|出题|题干|试题|演示用|朗读|跟读|照读|照念|试音|试读|念(?:了|出|一遍|两遍|三遍)|录音测试|录音样本|模拟(?:场景|案例|演练)|假想|编造|杜撰|训练材料|演示文稿|虚构(?!值)|教学用|并非实情|没有实际发生)/.test(n.text)&&
+    /[“”「」『』"：:]|示例|范例|样句|练习用|编造|杜撰/.test(n.text))return [];
+ const parts=L.chunks(n,D.semanticUnits(n)).filter(p=>p.text.length>=3&&D.safe(p.text)&&!E.personal(p.text)&&
+   !/^(?:顺带一提|说个题外话|换个话题|插一句|另说一句|另外一件事|无关紧要|顺便说|还有一件事|再记一笔|说点别的|顺手一记|别的事|补记[:：])/.test(p.text));
  const result=parts.filter(p=>!starts||starts.some(a=>a>=p.start&&a<p.end))
    .map(p=>({...p,id:n.id,label:""}));
  // Score the relative length of each candidate inside its own paragraph.
@@ -51,16 +56,75 @@ function pieces(n,starts){
  return result;
 }
 const desc=k=>(a,b)=>b[k]-a[k];
-const eligible=(a,b)=>a.id!==b.id&&canonical(a.text)!==canonical(b.text);
-async function index(history,{cache=new Map(),valid=()=>true}={}){
+const nearKey=text=>canonical(text).replace(/^(?:补充一下|简单记一下|说起来|我想起来了|对了|顺便|顺手|另外|补充|补记|还有|还有个事|还有件事|再说|题外|说个事|想起来了|记一下)/,"");
+const eligible=(a,b)=>a.id!==b.id&&nearKey(a.text)!==nearKey(b.text);
+// The small models screen a single save. A match score is not proof of
+// resolution. Require a unique event, agreement on the relation and two
+// independently verifiable, intact statements for a local shortcut.
+function screen(pool,n,byNote,external,debug){
+ const ordered=[...pool].sort(desc("score"));
+ const lead=ordered[0];
+ if(!lead)return {top3:[],edges:[],results:[],review:[]};
+ const plausible=ordered.filter(c=>c.sim>=.54||c.judge.match>=.32||
+   c.words.length>=2||c.words.some(w=>/^\d{3,}$/.test(w)));
+ const {a,b,o,judge}=lead;
+ const whole=byNote.get(n.id).length===1&&byNote.get(o.id).length===1&&
+   a.text===n.text.trim()&&b.text===o.text.trim();
+ const clear=whole&&lead.sim>=.74&&judge.match>=.84&&
+   (!ordered[1]||lead.score-ordered[1].score>.12)&&anchors(a.text,b.text)>=2;
+ let verdict,edge;
+ if(clear&&compatible(a.text,b.text)){
+  const job=D.pair(n,o,a,b),local=R.verdict(job,n,o);
+  const k=classes.indexOf(local.relation)-1;
+  if(k>=0&&judge.global[k]>=.87&&judge.detail[k]>=.80&&
+    (k!==0||R.uncertain.test(a.text)||E.continuedUse(a.text))&&
+    !differentScope(n,a,b.text)&&!differentScope(o,b,a.text)){
+   const accepted=R.edgeFrom(job,local,"织页 · 本机轻量核对");
+   if(accepted&&D.recordedPair(accepted,n,o)){verdict=local;edge=accepted}
+  }
+ }
+ // A second sentence can contain the result even if the anchor is weak.
+ const context=byNote.get(n.id).length>1||ordered.some(c=>byNote.get(c.o.id).length>1);
+ if(!external&&!edge&&(plausible.length||context))return null;
+ // These offsets identify potential evidence only. The provider path
+ // independently applies its more restrictive disclosure rules.
+ const review=external&&!edge?plausible.filter(c=>compatible(c.a.text,c.b.text)&&
+   (c.words.length||c.sim>=.66&&c.judge.match>.65)&&
+   Math.min(c.a.salience,c.b.salience)>=.52).slice(0,3).map(c=>({
+    id:c.o.id,left:[c.a.start,c.a.end],right:[c.b.start,c.b.end]
+   })):[];
+ const selected=ordered.slice(0,edge?1:3);
+ const results=selected.map(c=>{
+  const decision=verdict||{relation:"none",left:"",right:"",
+   reason:review.length?"需要进一步核对原句。":"本机初筛未发现有依据的关联。"};
+  if(!debug)return decision;
+  return {a:excerpt(c.a),b:excerpt(c.b),o:{id:c.o.id},sim:c.sim,judge:c.judge,
+   type:c.judge.global,kind:decision.relation,words:c.words,verdict:decision,stage:"light"};
+ });
+ return {top3:selected.map(c=>c.o.id),edges:edge?[edge]:[],results,review,stage:"light"};
+}
+function compatible(l,r){
+ return D.sameScope(l,r)&&!R.areaMismatch(l,r)&&!opposed(l,r)&&
+   !conflictingCodes(l,r)&&!distinctSubjects(l,r)&&!disclaimed(l,r)&&!disclaimed(r,l)&&
+   !nameCollision(l,r)&&!conflictingNames(l,r)&&!state.symptomOnly(l,r);
+}
+async function index(history,{cache=new Map(),valid=()=>true,externalReview=false}={}){
  const historyParts=new Map(history.map(n=>[n.id,pieces(n)]));
- const chunks=[...historyParts.values()].flat();
+ // Recurring isolated boilerplate in otherwise different records is a
+ // poor identity anchor. It may still qualify an adjacent passage.
+ const frequency=new Map();
+ for(const parts of historyParts.values()){
+  for(const key of new Set(parts.map(p=>nearKey(p.text))))
+   frequency.set(key,(frequency.get(key)||0)+1);
+ }
+ const boilerplate=p=>p.text.length<=24&&frequency.get(nearKey(p.text))>=2;
+ const chunks=[...historyParts.values()].flatMap(parts=>parts.filter(p=>parts.length===1||!boilerplate(p)));
  const docs=new Map(history.map(n=>[n.id,n]));
  const lex=bm.buildIndex(chunks);
- await net.embed(chunks,cache,valid);
+ await net.embed([...historyParts.values()].flat(),cache,valid);
  async function search(n,starts,debug=false){
   const current=pieces(n);
-  const left=starts?current.filter(p=>starts.some(a=>a>=p.start&&a<p.end)):current;
+  const left=current.filter(p=>(current.length===1||!boilerplate(p))&&(!starts||starts.some(a=>a>=p.start&&a<p.end)));
   if(!left.length||!chunks.length)return {top3:[],edges:[],results:[]};
   await net.embed(current,cache,valid);
   const pairs=new Map(),copies=new Set();
@@ -84,19 +148,53 @@ async function index(history,{cache=new Map(),valid=()=>true}={}){
   if(!valid())throw Error("权限已变化");
   const byNote=new Map([[n.id,current]]);
   for(const c of pool)byNote.set(c.o.id,historyParts.get(c.o.id));
+  await rerank(pool);
+  if(!valid())throw Error("权限已变化");
+  const light=screen(pool,n,byNote,externalReview,debug);
+  if(light)return light;
   await passages.extend(pool,n,byNote,cache,valid);
   if(!valid())throw Error("权限已变化");
-  await rerank(pool);
+  if(pool.some(c=>c.a.joint||c.b.joint))await rerank(pool);
   pool.sort(desc("score"));
-  const top=pool.slice(0,3),edges=[],results=[];
+  // Do not fill three slots at all costs. Reject ungrounded matches
+  // before the more expensive identity check. A different passage of
+  // the same new note can still have its own well-supported target.
+  const top=pool.filter((c,i)=>!i||c.sim>=.52&&(c.judge.match>=.07||c.sim>=.70)&&
+   !(Math.min(c.a.text.length,c.b.text.length)<7&&c.words.length<2&&c.judge.match<.72)).slice(0,3);
+  const edges=[],results=[];
   if(!valid())throw Error("权限已变化");
   const pairsToCheck=top.map(({a,b})=>[b.text,a.text]);
+  // After weak matches are pruned, a solitary directional reading can
+  // overstate identity. Compare both orders together so both readings
+  // share the quantization range, without adding unrelated candidates.
+  const symmetric=top.length===1&&pool.length>1;
+  if(symmetric)pairsToCheck.push([top[0].a.text,top[0].b.text]);
   const entailments=await net.entail(pairsToCheck);
+  if(symmetric){
+   const {match,identity}=entailments[1];
+   top[0].reverse={match,identity};
+  }
   if(!valid())throw Error("权限已变化");
   for(const [i,c] of top.entries()){
    c.nli=entailments[i];
    categorize(c);
   }
+  // Identity is symmetric, the direction of a resolution is not. Only use
+  // the reversed reading for object identity, never for the relation type.
+  // Restrict the extra pass to a leading candidate with independent support.
+  const leader=top[0];
+  const close=top.filter(c=>leader.score-c.score<.05&&c.sim>=.60&&c.nli.match>=.4&&
+    c.nli.identity>=.18&&Math.min(c.a.text.length,c.b.text.length)>=6);
+  const reverseChecks=close.filter(c=>!c.reverse&&(c.nli.identity<.92||c.judge.match<.65));
+  if(reverseChecks.length){
+   const readings=await net.entail(reverseChecks.map(c=>[c.a.text,c.b.text]));
+   if(!valid())throw Error("权限已变化");
+   for(const [i,c] of reverseChecks.entries()){
+    const {match,identity}=readings[i];
+    c.reverse={match,identity};
+   }
+  }
+  await checkEventFocus(close,cache,valid);
   // A full sentence can overemphasize its opening success. Read the
   // final observation against the original goal in isolation as well.
   // It can only veto a completion, never create an edge or add text.
@@ -118,14 +216,23 @@ async function index(history,{cache=new Map(),valid=()=>true}={}){
     // log space so that one enthusiastic reader cannot erase a denial.
     const {global,detail}=review[i];
     const pending=Math.pow(global[0]*detail[0],.3)*Math.pow(q,.4);
-    c.unfinished=pending>.63;
+    // A free-standing aside at the end is not a counter-observation.
+    // Preserve explicit failures even when the isolated tail lacks a subject.
+    const last=checks[i].last;
+    const extra=read[i].match<.20&&!D.overlap(last,c.b.text).length&&
+      /^(?:顺带|还(?:多|添|抽|长|顺便|帮)|另外|接着|随后)/.test(last)&&
+      !state.failed(last)&&!D.adverse(last)&&!/(?:但|卡|仍|没|未|其他|另一|无法|不能)/.test(last);
+    c.unfinished=pending>.63&&!extra;
+    c.lastObservation=read[i];
    }
   }
   for(const c of top){
    const {a,b,o}=c;
    const job=D.pair(n,o,a,b);
    const verdict=decide(c,n,o,job,top[0].score-c.score,c.score-(pool[1]?.score??0));
-   if(debug)results.push({...c,verdict});
+   // Diagnostics need source coordinates, never the whole history record
+   // (including its withheld paragraphs) or reusable embeddings.
+   if(debug)results.push({...c,o:{id:o.id},a:excerpt(a),b:excerpt(b),verdict});
    else results.push(verdict);
    const edge=R.edgeFrom(job,verdict,model);
    if(edge&&D.recordedPair(edge,n,o))edges.push(edge);
@@ -133,6 +240,39 @@ async function index(history,{cache=new Map(),valid=()=>true}={}){
   return {top3:top.map(c=>c.o.id),edges,results};
  }
  return search;
+}
+function excerpt({id,start,end,text,block,salience,joint}){
+ return {id,start,end,text,block,salience,joint};
+}
+// A shared opening can be a place/person/project instead of the event.
+// Compare the residual statements independently. Never quote the residual,
+// use it as positive evidence, or compare across an excluded boundary.
+async function checkEventFocus(pool,cache,valid){
+ const pending=[];
+ const body=s=>s.normalize("NFKC").toLowerCase().replace(/^[\s\p{P}]+/gu,"").replace(/[\s\p{P}]+$/gu,"");
+ for(const c of pool){
+  const l=body(c.a.text),r=body(c.b.text);
+  let common=0;
+  while(common<l.length&&l[common]===r[common])common++;
+  if(common<2||common>=Math.min(l.length,r.length)-3)continue;
+  const rest=s=>s.slice(common).replace(/^[的在把给又也\s,，:：]+/u,"");
+  const x=rest(l),y=rest(r);
+  if(x.length<4||y.length<4||!D.safe(x)||!D.safe(y))continue;
+  // Compare semantics without allowing a high retrieval score for a
+  // proper name to hide two different predicates.
+  pending.push({c,x:{text:x},y:{text:y},single:!/[。;；!,，?]/.test(l),
+    shortPrior:!/[。;；!,，?]/.test(r)});
+ }
+ if(!pending.length)return;
+ const rows=pending.flatMap(({x,y})=>[x,y]);
+ await net.embed(rows,cache,valid);
+ if(!valid())throw Error("权限已变化");
+ const readings=await net.judge(pending.map(({x,y})=>[y.text,x.text]));
+ if(!valid())throw Error("权限已变化");
+ for(const [i,{c,x,y,single,shortPrior}] of pending.entries()){
+  c.focus={sim:net.cosine(x.vec,y.vec),match:readings[i].match,
+    shared:anchors(x.text,y.text),single,shortPrior};
+ }
 }
 // A shared place, person or action is weak support. Check for a contradictory
 // modifier on the same noun before counting any overlapping anchors.
@@ -181,6 +321,66 @@ function conflictingCodes(l,r){
  const a=codes(l),b=codes(r);
  return a.size&&b.size&&![...a].some(v=>b.has(v));
 }
+// Compare ordinal and named identities by role, apart from mutable counts.
+function distinctSubjects(a,b){
+ const ids=text=>{
+  const out=new Map(),t=D.compareText(text);
+  const add=(key,value)=>{
+   if(!out.has(key))out.set(key,new Set());
+   out.get(key).add(value);
+  };
+  for(const [_,id,noun] of t.matchAll(/(?:第)?([a-z]|\d{1,5}|[甲乙丙丁一二三四五六七八九十]+)(?:号|座)?(楼|栋|厅|食堂|餐厅|宿舍|站台|校区|车间|机房|展厅|车库|机柜|窗口|车道|库区|教室|号线|号机|分店|场馆|柜台|仓库|单元|病区|厂区)/gu))
+   add(noun,D.compareText(id+"个"));
+  for(const [_,title] of t.matchAll(/《([^》]{2,40})》/gu))add("title",title);
+  for(const [_,modifier,noun] of t.matchAll(/([东南西北]|[红绿蓝黄黑白青紫橙灰粉]色?)(?:边|侧|面的|区的|的)?([一-鿿]{2})/gu))
+   add("modifier:"+noun,modifier[0]);
+  return out;
+ };
+ const left=ids(a),right=ids(b);
+ return [...left].some(([key,set])=>right.has(key)&&![...set].some(v=>right.get(key).has(v)));
+}
+function disclaimed(a,b){
+ // Including the other subject after an explicit exclusion increases
+ // vector similarity. A negated reference cannot establish identity.
+ return a.split(/[，,。；;!?！？]/u).some(s=>
+   /(?:(?<!是)不是|并非|不属|不涉及|不包括|不算|不含|无关|没关系|别(?:跟|和|算|混)|不相干|不要混|两回事|另一(?:个|处|家|台|座|栋)|隔壁|相邻)/.test(s)&&
+   (D.overlap(s,b).length>0||/隔壁|相邻|另(?:一家|一处|一座)/.test(s))&&
+   !/(?:不是|并非).{0,6}(?:故障|问题|原因|没|不|坏|错|出在)/.test(s));
+}
+function conflictingNames(l,r){
+ // Compare the name at the same slot immediately before a shared
+ // category. Do not interpret deictics or actions as proper names.
+ const stem=t=>t.replace(/^(?:听说|刚才|昨天|最近|今天|上次|现在|我在|我去|去过|我们|我家|我把|我给|到了|去|给|在|从|把)/u,"");
+ const a=stem(l),b=stem(r);
+ const name=t=>/^[一-鿿]{2}$/u.test(t)&&!/[我的那这同老新旧因让从给换已修了试又到要每先开原后前把个一上在下]/.test(t);
+ return name(a.slice(0,2))&&name(b.slice(0,2))&&a.slice(0,2)!==b.slice(0,2)&&
+   a.slice(2,4)===b.slice(2,4)&&/^[一-鿿]{2}$/.test(a.slice(2,4))&&
+   !a.includes(b.slice(0,2))&&!b.includes(a.slice(0,2));
+}
+// Detect near-identical entity names before interpreting a nearly identical
+// failure report. Different modifiers of the same role are not aliases.
+function nameCollision(a,b){
+ const lead=s=>s.normalize("NFKC").replace(/^(?:(?:我|我们)?(?:昨天|今天|今天早上|上周|刚才|这次|之前|刚刚|以前|刚)?(?:去了|在|把|给|帮|从|替|到|去|对)?[「“《]?)/u,"");
+ const l=lead(a),r=lead(b);
+ // A common place before two named organizations does not make their
+ // equipment interchangeable. A short form of the same name is allowed.
+ const organization=s=>s.match(/^([一-鿿]{2,6}?)(剧团|社团|乐团|协会|俱乐部|公司|合作社|学校|中心|书院|车队|球队|舞团|乐队|社|团)(?!区|会|群|保|交|圆|体|结|购)/u);
+ const xOrg=organization(l),yOrg=organization(r);
+ if(xOrg&&yOrg&&xOrg[1]!==yOrg[1]&&xOrg[1].slice(0,2)===yOrg[1].slice(0,2)&&
+    !l.includes(yOrg[0])&&!r.includes(xOrg[0]))return true;
+ let prefix=0;
+ while(prefix<l.length&&l[prefix]===r[prefix])prefix++;
+ if(prefix>3||![l,r].every(t=>/^[一-鿿]$/u.test(t[prefix]||"")))return false;
+ const modifiers=/了|我|你|的|把|用|给|去|换|在|地|有|看|说|要|做|才|会|得|已|开|那|这|上|下|老|旧|新|养|等|们|还|又|正|前|后|今|昨|只|过|来|着|试|刚|想|改|需|借/;
+ if(modifiers.test(l[prefix]+r[prefix]))return false;
+ const x=l.slice(prefix+1),y=r.slice(prefix+1);
+ let rest=0;
+ while(rest<x.length&&x[rest]===y[rest]&&/^[一-鿿]$/u.test(x[rest]))rest++;
+ if(rest<2||prefix+rest<3)return false;
+ const shared=x.slice(0,rest);
+ if(/^(?:时候|一直|已经|开始|今天|最近|每次|重新|原来|还是)/.test(shared))return false;
+ return /(?:站|社|馆|场|店|部|院|厅|队|组|厂|坊|所|园|楼|班|区|号|室|校|团|台|街|村|城|路|巷|铺|行|局|仓|库|营|桥|港|码头|大厦|书屋|协会|学校|小学|中心|公司|基地|公寓|酒店|餐厅|剧场|平台)/.test(shared);
+}
 // Do not fill gaps left by withheld recipient or handover clauses.
 // Inspect only the local omission, never pass it to a model.
 function missingEvidence(note,p,previous){
@@ -189,6 +389,13 @@ function missingEvidence(note,p,previous){
  const clips=[start,end].filter(t=>t&&(!D.safe(t)||privacy.office(t)));
  return clips.some(t=>/收件人|收货人|联系人|接手|接替|转交|移交|退下|撤掉|撤下|停用|退出/.test(t)||
   (!previous&&/交给|交由|接任/.test(t)&&(state.exit.test(p.text)||/退出|不再/.test(p.text))));
+}
+// The next sentence can narrow applicability without being safe to append.
+// It may disqualify a match, but cannot supply a missing identity or result.
+function differentScope(note,p,other){
+ const next=note.text.slice(p.end,p.end+120).split(/[。;；！？!?\r\n]/u)[0];
+ if(!/(?:不(?:通用|适用于|互认|共用)|仅(?:限于|适用于|针对)|只(?:适用|对.{1,10}生效)|与.{1,10}无关)/.test(next))return false;
+ return !D.overlap(next,other).length;
 }
 function decide(c,n,o,job,gap,margin){
  const {a,b,sim,kind,type,words,judge}=c,l=a.text,r=b.text;
@@ -199,22 +406,71 @@ function decide(c,n,o,job,gap,margin){
  // For scope comparison only, discard the verb leading into a venue
  // and normalize location synonyms. Evidence always uses source offsets.
  const scope=t=>t.replace(/^(?:我|他|她)?[\p{Script=Han}]{0,2}?(?:现在|以前|平时)?去(?=[\p{Script=Han}]{2,5}中心)/u,"").replace(/楼顶/g,"屋顶");
- if(!D.sameScope(l,r)||R.areaMismatch(scope(l),scope(r))||state.symptomOnly(l,r)||opposed(l,r))
+ if(!D.sameScope(l,r)||R.areaMismatch(scope(l),scope(r))||state.symptomOnly(l,r)||opposed(l,r)||
+   differentScope(n,a,r)||differentScope(o,b,l))
   return none("两段所说的对象或场景不同。");
+ const independent=anchors(l,r),confidence=Math.max(...type),k=type.indexOf(confidence);
+ const clearLead=gap===0&&margin>.08&&judge.match>.55&&Math.min(l.length,r.length)>=10;
+ const reciprocal=clearLead&&c.reverse&&c.reverse.identity>.70&&c.reverse.match>.78&&
+   sim>.67&&c.nli.match>.55&&independent>=1&&confidence>.83&&c.primary[k]>.60;
  // No lexical override for a contradictory identity reading.
- if(conflictingCodes(l,r)||c.nli.identity<.35||c.nli.match<.28)
+ if(conflictingCodes(l,r)||distinctSubjects(l,r)||disclaimed(l,r)||disclaimed(r,l)||nameCollision(l,r)||
+   (c.nli.identity<.95&&conflictingNames(l,r))||(!reciprocal&&c.nli.identity<.35)||c.nli.match<.28)
    return none("事项或编号不一致，相似的描述不足以建立关联。");
  if((kind!=="topic"||c.nli.effect[0]<.6)&&(missingEvidence(n,a,false)||missingEvidence(o,b,true)))
    return none("证明交接或完成所需的内容已隔离，不能仅凭残句连线。");
  const prior=R.verdict(job,n,o);
  const supported=prior.relation==="solves"||prior.relation==="replaces";
  const ticket=words.length>=2&&words.some(w=>/^\d{3,}$/.test(w));
- const confidence=Math.max(...type);
  // Require both an absolute match and an independent signal. A large
  // margin alone can occur when every other record is irrelevant.
- const independent=anchors(l,r);
- if(c.nli.identity<.72&&(independent<2||sim<.70||c.nli.match<.8))
+ const alignedReading=clearLead&&c.reverse&&c.nli.identity>=.63&&c.nli.match>.70&&
+   judge.match>.80&&independent>=2&&confidence>.90&&c.primary[k]>.8&&
+   (c.reverse.match>.50||c.nli.match>.9);
+ if(!reciprocal&&!alignedReading&&c.nli.identity<.72&&(independent<2||sim<.70||c.nli.match<.8))
    return none("现有线索还不足以确认是同一对象。");
+ if(kind==="topic"&&judge.match<.50&&(sim<.7&&c.primary[0]<.9||!independent)&&!supported&&!ticket)
+   return none("虽有相同线索，事项复核未能确认是在跟进同一件事。");
+ if(!ticket&&!supported&&kind==="topic"&&
+    (words.length<=1&&independent<2&&sim<.70&&c.nli.identity<.92||
+     Math.min(l.length,r.length)<8&&independent<2||
+     Math.max(l.length,r.length)<17&&independent<2&&judge.match<.8))
+   return none("孤立短句不足以证明事项相同。");
+ // A small lead or a second choice is weak evidence when the object
+ // check disagrees. Do not convert a score for the relation into a match.
+ if(!ticket&&((gap>0&&sim<.72&&(!supported||judge.match<.5))||
+    (margin<.05&&c.nli.identity<.90&&!supported)||
+    (sim<.78&&c.nli.identity<.60&&c.primary[k]<.70&&!supported)))
+   return none("候选的对象仍然有歧义，无法确认目标。");
+ if(kind==="topic"&&!ticket&&!supported&&sim<.73&&
+    (c.nli.identity<.65||c.nli.match<.78||judge.match<.5&&c.nli.identity<.96||c.primary[0]<.08)&&
+    !R.uncertain.test(l)&&!E.continuedUse(l))
+   return none("两种判读对是否在跟进同一事项存在分歧。");
+ if(c.focus&&!ticket){
+  const {single,shortPrior,sim:residual,match,shared}=c.focus;
+  const unsupported=match<.4&&residual<.62||residual<.49||sim-residual>.22;
+  const continuation=/仍|依然|还没|照旧|没变|复现|复发|商量|讨论|待定|继续|照常|没能|再次|复测|复查|仍旧|打算|试行|试用/.test(l);
+  // When the name is gone, a strong *semantic* match between the
+  // remaining predicates can confirm a paraphrase without a literal anchor.
+  const paraphrased=gap===0&&margin>.12&&match>.87&&residual>.65&&
+    c.nli.identity>.93&&c.nli.match>.93&&judge.match>.90&&confidence>.80;
+  if(!paraphrased&&((kind==="topic"&&single&&!continuation&&
+        (shortPrior||!shared||match<.60||residual<.62))||
+    (!shared&&single&&unsupported)||
+    (!shared&&shortPrior&&c.nli.identity<.99&&!supported&&
+       (residual<.65||match<.72||sim-residual>.1))||
+    (!shared&&unsupported&&judge.match<.75&&!supported)||
+    (kind==="topic"&&single&&match<.45&&residual<.60&&!continuation)||
+    (shared<=1&&unsupported&&match<.35&&c.primary[k]<.5&&!supported)))
+   return none("去掉共同的背景后，无法确认是在跟进同一事项。");
+ }
+ if(c.reverse&&kind!=="topic"&&!ticket&&c.nli.identity<.9&&
+    (c.reverse.identity<.18&&c.reverse.match<.25&&independent<2||
+      c.nli.identity<.60&&c.reverse.identity<.35&&c.reverse.match<.5||
+      !/[，,。;；!?！？].+/.test(l)&&c.reverse.identity<.65))
+   return none("对调记录复核后，对象仍有歧义。");
+ if(gap>0&&c.nli.identity<.97&&!ticket&&independent<3)
+   return none("有更匹配的记录，缺乏独立证据支持第二个目标。");
  const paraphrase=gap===0&&margin>.07&&sim>=.545&&judge.match>.76&&
   c.nli.match>.74&&confidence>.7&&Math.min(l.length,r.length)>=7&&
   (!words.length||independent>1||sim>=.7||c.nli.identity>.85&&judge.match>.91);
@@ -224,7 +480,6 @@ function decide(c,n,o,job,gap,margin){
  const verified=(ticket&&prior.relation!=="none"||supported&&sim>=.68)&&words.length>=2;
  // A long paraphrase can be rejected by lexical reranking even when
  // its meaning and the result are unambiguous to both inference heads.
- const k=type.indexOf(confidence);
  const matched=gap===0&&sim>=.60&&(sim>=.67||judge.match>.68||independent>=2)&&Math.min(l.length,r.length)>=10&&
    Math.min(c.nli.prior,c.nli.current)>.91&&Math.min(c.nli.effect[k],c.nli.previous[k])>.76;
  const semantic=c.nli.match>=.72&&sim>=.575&&
@@ -232,8 +487,8 @@ function decide(c,n,o,job,gap,margin){
    (c.nli.identity>.8||independent>=2||sim>.685||judge.match>.78);
  if(!independent&&!words.length&&sim<.67&&(judge.match<.75||c.nli.match<.92)&&!verified)
    return none("没有共同对象，语义与事项复核未形成一致判断。");
- if(independent<2&&sim<.69&&c.nli.current<.8&&!verified)return none("两段可能只是提及同类事物。");
- if(gap>.045&&!verified||!semantic&&!paraphrase&&!aligned&&!verified&&!matched||c.nli.match<.5&&!verified)
+ if(independent<2&&sim<.69&&c.nli.current<.8&&!verified&&!reciprocal)return none("两段可能只是提及同类事物。");
+ if(gap>.045&&!verified||!semantic&&!paraphrase&&!aligned&&!verified&&!matched&&!reciprocal&&!alignedReading||c.nli.match<.5&&!verified)
   return none("尚无足够证据证明两段说的是同一件事。");
  // A newly withheld qualification in the same sentence can reverse any
  // apparent result. Never infer completion from the remaining fragment.
@@ -269,13 +524,16 @@ function decide(c,n,o,job,gap,margin){
  if(prior.relation==="topic"&&state.exit.test(r)&&!state.exit.test(l)&&
     c.nli.match>.8&&c.primary[0]>c.primary[1]&&c.primary[0]>.5&&independent>=2)
    return topic("旧记录已写明变化，新记录没有提供反向变化的依据。");
- const reason=state.contra(l,n.text.slice(a.end,a.end+160));
  // If the text itself contains the earlier question and an answer, only
  // the remaining claim is uncertain. Never drop an explicit later reversal.
  const verifiedChange=kind!=="topic"&&confidence>.86&&c.nli.match>.86;
+ // "又修了漏水的管子" describes another intervention. Only normalize
+ // the modifier of an action, leaving every subsequent observation intact.
+ const evidence=verifiedChange?l.replace(/又(?=(?:换|修|补|处理)(?:了|好).{1,6}的)/g,""):l;
+ const reason=state.contra(evidence,n.text.slice(a.end,a.end+160));
  const tested=verifiedChange&&kind==="solves"&&c.primary[1]>.55&&
    /(?:实测|测试|试了|试过|连试).{0,6}(?:[两三四五六七八九十0-9]+[轮次遍趟回]|正常|通过)/.test(l);
- if(reason&&!(tested&&reason.startsWith("同一事项")&&!D.adverse(l)))return topic(reason);
+ if(reason&&!(tested&&reason.startsWith("同一事项")&&!D.adverse(evidence)))return topic(reason);
  const continuation=n.text.slice(a.end,a.end+160).split(/[。！？!?；;\r\n]/u)[0];
  if(!/[。！？!?；;]$/.test(l)&&/^[，,]/.test(continuation)&&
     /(?:没|未|尚|只|但是|不过|仍|还得|不行|无法|失败)/.test(continuation))
@@ -287,8 +545,12 @@ function decide(c,n,o,job,gap,margin){
  const futureWork=appointment||/(?:明天|下周|下个?月|周[一二三四五六日天]|改天)(?:到时|才|再|会|来|去|帮|开始).{0,6}(?:修|送|处理|补|装|查|改|测)/.test(l);
  const authorization=verifiedChange&&kind==="solves"&&/人选|找个|找位|找人|约到|确定|定下|能否|能不能/.test(r);
  let claim=confirmed||authorization?l.replace(/答应了?/g,""):l;
+ // A completed pilot is history when both semantic readings agree on
+ // replacement and the text separately confirms adoption after the pilot.
+ if(verifiedChange&&kind==="replaces"&&state.exit.test(l))
+  claim=claim.replace(/试(?:行|点)(?:过|结束)?后(?=.{0,6}正式)/g,"");
  if(a.joint&&verifiedChange&&/[?？].{5,}[。！!]$/.test(claim))claim=claim.replace(/[?？]/g,"");
- if(now&&old&&now[1]<old[0]||futureWork||R.uncertain.test(claim)||
+ if(now&&old&&now[1]<old[0]||futureWork||R.uncertain.test(claim)||/破例|仅此一次|就这一次|只此一回/.test(l)||
     E.adjacent(n,job.left,D.overlap,"current",D.compareText)||E.adjacent(o,job.right,D.overlap,"prior",D.compareText))
   return topic("记录包含计划、时间冲突或未完成的条件。");
  // A partial result is still a topical link, even if the pair classifier
@@ -309,30 +571,45 @@ function decide(c,n,o,job,gap,margin){
  // of a new rule is still a contradiction.
  const adverse=jointConclusion&&kind==="replaces"?
    observations.some(s=>D.adverse(s)&&!(s.includes("作废")&&anchors(s,r)>0&&
-     !/新|本次|这次|刚刚|现在/.test(s)&&!D.adverse(s.replace(/作废/g,"")))):D.adverse(l);
- if(adverse||D.incompatibleResult(l,r.replace(/楼顶/g,"屋顶"),{},{},jointConclusion?kind:undefined)||E.continuedUse(l)||residual||partialPeriod||
+     !/新|本次|这次|刚刚|现在/.test(s)&&!D.adverse(s.replace(/作废/g,"")))):D.adverse(evidence);
+ const reference=r.replace(/楼顶/g,"屋顶");
+ // Preservation of content after a save/restart is the requested result
+ // for a loss bug. It does not imply continued use of a former process.
+ const retainedData=verifiedChange&&kind==="solves"&&/(?:清空|消失|丢|重置|不见|没了|保不住|覆盖|不保存)/.test(r)&&
+    /(?:保留|还在|仍在|没丢|保持)/.test(l)&&!/(?:原办法|旧版|原流程|旧系统|两种|并用|依然使用)/.test(l);
+ if(adverse||D.incompatibleResult(l,reference,{},{},verifiedChange?kind:undefined)||(!retainedData&&E.continuedUse(l))||residual||partialPeriod||
     (parallel&&kind!=="solves"))
   return topic("记录还有未完成的部分，或原来的做法还在继续。");
  if(c.unfinished&&!supported){
-   if(c.nli.effect[0]>.20||c.primary[0]>.25||c.judge.match<.70)
+   if(c.nli.effect[0]>.20||c.primary[0]>.25||c.judge.match<.70||c.lastObservation.match>.6)
     return topic("最后一处观察未能证实原目标全部达成。");
    return none("整体判断与最后一处观察有分歧。");
  }
  if(verified&&prior.relation==="topic")return {...prior,model};
+ // Distinguish documenting a symptom from changing it. The last action
+ // must also read as a continuation, not a result, in the entailment model.
+ if(kind==="solves"&&c.lastObservation?.effect[0]>.8&&c.lastObservation.previous[0]>.7&&
+    /拍(?:了|下)|录(?:了|下)|截(?:了|图)|留(?:了|下)|记(?:了|下)/.test(l)&&
+    /照片|视频|近照|截图|放大图|发给|给.{1,10}看/.test(l)&&!supported)
+   return topic("新记录补充了问题的线索，还不能确认问题已经解决。");
  if(supported&&(prior.relation===kind||verified&&kind==="topic"&&
      (ticket||/复测|验证|重试|测试|每次|验收|实测|抽查/.test(l))))return {...prior,model};
  if(confirmed&&c.judge.global[1]>.85&&independent>=2&&
     !/未能|不知道|没能|未解决|不清|还没|稍后|下次|再查|等候|尚无|拒绝|无法/.test(l)&&
     (kind==="solves"||c.judge.detail[1]>.3&&/能|确实|查到|查明/.test(l)))
   return show("solves","旧记录里的疑问已有具体答复，请核对答复是否完整。");
- if(kind==="topic"&&confidence<.82&&c.primary[0]<.1)return none("两次复核对是否完成仍有分歧。");
- if(kind==="topic"&&(confidence>.68||matched))return topic("两段谈到同一事项，尚不能确认实际结果。");
+ if(kind==="topic"&&confidence<.82&&c.primary[0]<.1&&!/(?:仍然|依然|依旧|还没|尚未|另一|剩余)/.test(l))return none("两次复核对是否完成仍有分歧。");
+ const consistent=gap===0&&margin>.12&&sim>.7&&judge.match>.8&&c.nli.match>.92&&c.nli.identity>.9;
+ if(kind==="topic"&&(confidence>.68||matched||consistent&&c.primary[0]>.85))
+   return topic("两段谈到同一事项，尚不能确认实际结果。");
  if(!E.covers(l,r)&&confidence<.66)return none("尚未核对实际覆盖范围。");
  // A high pooled score must not override a direct rejection by the
  // NLI model and independently trained whole-pair judgement.
+ if(!supported&&c.primary[k]<.15&&c.primary[0]>.80&&confidence<.93)
+   return none("整段判读仍指向跟进，缺少足够证据支持状态改变。");
  if(c.nli.effect[k]<.33&&c.judge.global[k]<.40)return none("结果与进度的复核存在分歧。");
  const consensusType=c.primary.indexOf(Math.max(...c.primary))===k;
- const agreement=matched||consensusType&&c.nli.current>.95&&c.judge.match>.74&&c.nli.effect[k]>.70||
+ const agreement=matched||consistent&&c.primary[k]>.8||consensusType&&c.nli.current>.95&&c.judge.match>.74&&c.nli.effect[k]>.70||
    c.nli.effect[k]>.94&&c.nli.previous[k]>.5&&c.judge.match>.85&&independent>=2;
  // Type probabilities are conditional on matching. Discount strong claims
  // when the independent judge doubts the match AND favors no change.

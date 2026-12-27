@@ -155,16 +155,38 @@ function aside(value,context){
  return !/(?:字段|界面|按钮|页面|表单|数据|系统|流程|入口|重复|故障|失效|失败|错误|异常|校验|无法|报错|导出|导入)/.test(value)||
    /^(?:另外|另记|顺便|题外|附记|随手记|备忘|提醒自己|私人)/.test(value);
 }
+function* ledgerLines(text){
+ let section=false;
+ // An explicit spaced divider is a boundary, including for the lexical
+ // fallback. Keep UTF-16 coordinates and never split a URL, path or ratio.
+ const lines=[];
+ for(const row of text.matchAll(/[^\r\n\u2028\u2029]+/gu)){
+  const value=row[0];
+  if(unsafe.test(value)||/^\s*#+/.test(value)){lines.push(row);continue}
+  let start=0;
+  for(const sep of value.matchAll(/[ \t]+[/／|｜][ \t]+/gu)){
+   const before=value.slice(start,sep.index),after=value.slice(sep.index+sep[0].length);
+   if(before.length<5||after.length<5||!/\p{Script=Han}/u.test(before)||!/\p{Script=Han}/u.test(after))continue;
+   lines.push({0:before,index:row.index+start});start=sep.index+sep[0].length;
+  }
+  lines.push({0:value.slice(start),index:row.index+start});
+ }
+ const detached=privacy.detached(lines,overlap);
+ for(const line of lines){
+  const title=folded(line[0]);
+  if(privateHeading.test(title)||privacy.heading(title))section=true;
+  else if(section&&/^#{1,5}[^#]/.test(title))section=false;
+  if(section||detached.has(line.index))yield null;
+  else yield* privacy.inlineNotes(line);
+ }
+}
 function ledger(n,semantic=false){
  const text=n?.text||"",units=[];
  const denied=!text||restrictedNote(n)||injected.test(text)||injected.test(folded(text));
  if(denied)return {units,skipped:!!text,incomplete:false,trimmed:false};
- let section=false,block=0,skipped=false,incomplete=false,trimmed=false;
- for(const line of text.matchAll(/[^\r\n\u2028\u2029]+/gu)){
-  const title=folded(line[0]);
-  if(privateHeading.test(title)||privacy.heading(title))section=true;
-  else if(section&&/^#{1,5}[^#]/.test(title))section=false;
-  if(section){skipped=true;block++;continue}
+ let block=0,skipped=false,incomplete=false,trimmed=false;
+ for(const line of ledgerLines(text)){
+  if(!line){skipped=true;block++;continue}
   for(const sentence of line[0].matchAll(/[^。！？!?;；]+[。！？!?;；]?/gu)){
   const para=sentence[0];
   if(privacy.entangled(para)){
@@ -173,6 +195,11 @@ function ledger(n,semantic=false){
    const last=units.at(-1);
    if(last&&last.block===block&&!E.independent(last.text,para))last.amended=true;
    skipped=true;incomplete=true;block++;continue;
+  }
+  if(privacy.asideSentence(para)){
+   const last=units.at(-1);
+   if(last&&last.block===block&&/^(?:但|更正|实际|勘误|上句|撤回|然而|仍未|尚未)/.test(para))last.amended=true;
+   skipped=true;block++;continue;
   }
   // Administrative training attendance can precede an unrelated real event.
   // Only mask this label for the example detector. The whole admin clause
@@ -331,10 +358,23 @@ function hints(n){
 // A second, strictly local document view recovers paraphrases and shifts
 // across clause boundaries. Scores are NOT an eligibility check.
 const tokens=t=>fold(t).match(/[\u3400-\u9fff]|[a-z]+|\d+/gu)||[];
+// This secondary lexical ranking can use non-quotable context (e.g. the
+// subject of a question), but never detached paragraphs or private values.
+function rankingTerms(n){
+ const keep=[];
+ for(const line of ledgerLines(n.text||"")){
+  if(!line)continue;
+  for(const [s] of line[0].matchAll(/[^。！？!?;；]+[。！？!?;；]?/gu)){
+   if(!privacy.asideSentence(s)&&!privacy.sensitive(s)&&!unsafe.test(folded(s))&&
+      !/(?:电话|邮箱|联系人|收件人|手机号|地址)(?:是|为|叫|[:=])|@/.test(folded(s)))keep.push(s);
+  }
+ }
+ return tokens(keep.join(" "));
+}
 function index(existing){
  const allowed=existing.filter(n=>!restrictedNote(n)&&!injected.test(n.text));
  const idx=bm.buildIndex(allowed.flatMap(hints));
- idx.local=bm.buildIndex(allowed.map(n=>({label:"",text:tokens(n.text).join(" "),n})));
+ idx.local=bm.buildIndex(allowed.map(n=>({label:"",text:rankingTerms(n).join(" "),n})));
  return idx;
 }
 // Comparison only. Keep the original UTF-16 slices, epochs and record ids.
@@ -473,7 +513,7 @@ function rank(idx,incoming,changed){
  const ranking=[],seen=new Set();
  const anchors=new Map();
  for(const row of rows)if(!anchors.has(row.id))anchors.set(row.id,row);
- const query=[...new Set(tokens(incoming.text||""))].join(" ");
+ const query=[...new Set(rankingTerms(incoming))].join(" ");
  if(!restrictedNote(incoming)&&!injected.test(incoming.text||""))for(const {chunk,score} of bm.search(idx.local,query,idx.local.chunks.length)){
   const id=chunk.n.id,anchor=anchors.get(id);
   if(copy(chunk.n))continue;
@@ -687,16 +727,23 @@ function incompatibleResult(x,y,e,prev,localOutcome){
  const tail=x.slice(extent).split(/[,，。；;\n]/)[0];
  const result=x.slice(0,extent)+tail,parts=result.split(/[，,；;。\n]/).filter(Boolean);
  let actual=parts.at(-1)||result;
+ const observation=actual;
  if(parts.length>1&&/^(?:复测|实测|检查|验收|核对|测试|复核|已全部|现已)/.test(actual)&&!componentNames(actual).length)actual=parts.at(-2)+"，"+actual;
  // In a lock or door retest, "opens and closes normally" describes
  // an action. Preserve an explicit electrical switch as a component.
- const action=localOutcome==="solves"&&/锁|门|窗/.test(y)&&!y.includes("开关")?
-  actual.replace(/^(复测|测试|检查|实测)开关(?=正常|顺畅|自如)/,"$1启闭"):actual;
+ // Power and batteries used in the intervention are not the object of
+ // the test. Keep component checks on the actual observation.
+ const measured=localOutcome==="solves"&&actual!==observation&&
+   /(?:接|换|修|更换|补|装|重插|调整).{0,6}(?:电源|电池|供电)/.test(parts.at(-2))?
+   observation:actual;
+ const action=localOutcome==="solves"&&/锁|门|窗|柜|箱|抽屉|盖/.test(y)&&!y.includes("开关")?
+  measured.replace(/开关(?=了|自如|顺畅|正常|灵活|顺利|[一二两三四五六七八九十\d]+次|都|再|没有|没再|不再)/g,"启闭"):measured;
  const target=componentNames(y),last=componentNames(action);
  // A new device in a verified change of practice can be the
  // replacement itself. Still reject contradictions between named parts.
  if(!(localOutcome==="replaces"&&!target.length)&&last.length&&!target.some(p=>last.includes(p))&&
    !last.some(part=>y.includes(part))&&
+   !(localOutcome==="solves"&&!target.length&&last.every(p=>p.endsWith("灯")&&/灯/.test(y))&&/整排|全都|全部/.test(actual))&&
    !(/屋面/.test(y)&&last.includes("屋顶"))&&!(last.includes("读卡器")&&target.includes("北门")))return true;
  if(/(?:未再|不再|再无|没有再|再未)/.test(actual)&&!adverse(actual))return false;
  if(/重复|重复生成|多开|多打|重发|多出/.test(prev.state||y)&&!/(?:分别|各自|不同|逐一|每人)/.test(actual)&&
@@ -705,7 +752,11 @@ function incompatibleResult(x,y,e,prev,localOutcome){
  // repeated count of faults, losses or duplicates is still disqualifying.
  const requested=localOutcome==="solves"&&!adverse(y)&&
    !/失败|重复|反复|多[打开印出发扣]|少[打开印出发]|只[有剩]|仅剩|丢|缺|漏|退回|错误|故障/.test(y);
- if(!requested&&repeatsQuantity(prev.state||y,e.state||actual)&&!/(?:未再|没再|没有|不再|毫无|完全没有|不曾)/.test(actual)&&!/(?:各自|分别|不同|每次|每单)/.test(actual))return true;
+ // In a verified retirement, the unchanged quantity can name the old
+ // practice being withdrawn. It isn't a measurement of residual failures.
+ const withdrawn=localOutcome==="replaces"&&/(?:停[用播发办收印]|取消|废止|撤下|淘汰|废除|作废|取代|替代|废弃)/.test(actual)&&
+   !/(?:未|没|暂缓|打算|准备|不再|推迟).{0,5}(?:停|取消|废|撤|淘汰|取代|替代)/.test(actual);
+ if(!requested&&!withdrawn&&repeatsQuantity(prev.state||y,e.state||actual)&&!/(?:未再|没再|没有|不再|毫无|完全没有|不曾)/.test(actual)&&!/(?:各自|分别|不同|每次|每单)/.test(actual))return true;
  if(/(?:仍|还|尚)?(?:在等|尚待|有待|待|等待|未经|未做|未作|没做|没有做)(?:待|再|下一步|实际|现场|进一步)?(?:验证|复测|测试|确认|验收|核实)/.test(actual))return true;
  if(/(?:尚未|仍未|还没|没有|未能).{0,6}(?:修|调|恢复|解决|好|生效)/.test(x.slice(0,origin))&&
     /(?:从|通过|切到|换|转到).{0,10}(?:入口|通道|路径|方式|窗口|按钮|菜单)/.test(actual)&&!actual.includes(prev.issue))return true;

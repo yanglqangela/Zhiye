@@ -113,7 +113,7 @@ function service({read,write}){
  }
  function stop(c){
   if(!c)return;
-  c.key="";c.auto=false;c.preview=null;c.proofs.clear();c.retry.clear();
+  c.vectors?.clear();c.key="";c.auto=false;c.preview=null;c.proofs.clear();c.retry.clear();
   sessions.delete(c.owner);
   for(const ac of c.calls)ac.abort();
   for(let i=queue.length-1;i>=0;i--)if(queue[i].c===c)queue.splice(i,1);
@@ -129,6 +129,7 @@ function service({read,write}){
  function close(){for(const owner of localScopes.keys())cancelLocal(owner);clearInterval(expiry);for(const c of sessions.values())stop(c)}
  function rotate(c,auto){
   for(const ac of c.calls)ac.abort();
+  c.vectors?.clear();c.vectors=new Map();
   c.auto=auto;c.preview=null;c.proofs.clear();c.retry.clear();c.grant=uid();c.calls=new Set();
   for(let i=queue.length-1;i>=0;i--)if(queue[i].c===c)queue.splice(i,1);
   for(const [k,v] of runs)if(v.c===c)runs.delete(k);
@@ -143,7 +144,7 @@ function service({read,write}){
  }
  function view(owner,generation,s){
   const c=sessions.get(owner),own=fresh(c)&&c.generation===generation;
-  return {localAuto:s.insights?.localAuto===true,configured:!!own,auto:!!own&&c.auto,paused:!!own&&c.paused,
+  return {localAuto:s.insights?.localAuto===true,configured:!!own,auto:!!own&&c.auto,review:!!own&&c.auto&&!!c.review,paused:!!own&&c.paused,
    provider:own?c.provider:"",model:own?c.model:"",grant:own?c.grant:"",
    policyEpoch:s.insights?.policyEpoch||"",providers:transport.providers,excluded:s.insights?.excluded||[],edges:activeEdges(s)};
  }
@@ -271,6 +272,9 @@ function service({read,write}){
   }
   if(!c)return;
   if(!fresh(c)){stop(c);return}
+  if(c.review&&retired.size&&invalidateVectors){
+   c.vectors.clear();c.vectors=new Map();
+  }
   for(const id of retired){
    runs.delete(keyOf(owner,id));c.retry.delete(id);
    if(c.preview?.parts.some(p=>p.id===id))c.preview=null;
@@ -330,7 +334,42 @@ function service({read,write}){
   const {c,grant,id,starts}=task,owner=c.owner;
   const state=read(owner),n=find(state,id);
   // Retry uses exactly the immutable original excerpts, never a new search.
-  const jobs=task.jobs||(starts?.length===0?[]:D.plan(D.index(docs(state).filter(d=>d.id!==n.id)),n,starts?new Set(starts):null).requests);
+  let jobs=task.jobs;
+  if(!jobs){
+   const history=docs(state).filter(d=>d.id!==id);
+   let review;
+   if(c.review){
+    // The local index and the external disclosure planner are independent.
+    // Only uncertain candidates that BOTH permit can leave the device.
+    const cache=c.vectors,valid=()=>eligible(task)&&c.vectors===cache;
+    let result;
+    try{
+     const search=await require("./semantic.cjs").index(history,{cache,valid,externalReview:true});
+     if(valid())result=await search(n,starts);
+    }catch{
+     status(task,valid()?"本机初筛不可用，未向 API 发送任何原文。":"资料已变化，本次未发送。",false,true);return;
+    }
+    if(!valid()){status(task,"资料已变化，本次未发送。",false,true);return}
+    if(result.edges.length){
+     let added=0;
+     persist(owner,(l,latest)=>{
+      if(!valid())return;
+      for(const edge of result.edges)if(!blocked(latest,edge)&&validEdge(latest,edge)){
+       l.edges.push(edge);added++;
+      }
+     });
+     status(task,"本机已核对，新增 "+added+" 条关联。没有调用 API。",false,true);
+     return;
+    }
+    review=result.review||[];
+    if(!review.length){status(task,"本机未发现需要复核的关联，未调用 API。",false,true);return}
+   }
+   jobs=starts?.length===0?[]:D.plan(D.index(history),n,starts?new Set(starts):null).requests;
+   if(review){
+    const within=(p,range)=>p.start>=range[0]&&p.start+p.text.length<=range[1];
+    jobs=jobs.filter(j=>review.some(r=>r.id===j.right.id&&within(j.left,r.left)&&within(j.right,r.right)));
+   }
+  }
   task.jobs=jobs.filter(j=>{
    const prior=state.insights?.seen.find(x=>x.key===pair(j));
    return (!prior||task.retry&&prior.count<3&&!prior.finished)&&!blocked(state,j)&&intact(c,state,j);
@@ -479,11 +518,25 @@ function service({read,write}){
     restricted:D.restrictedNote(n),sensitive:D.privateSkip(n),result:status?.version===v?{...status,retry:!!(own&&status.retry&&c.retry.get(n.id)?.grant===c.grant)}:null};
   }
   requireThat(own&&a.grant===c.grant,"会话或设置已变化，请重新核对本库权限。");
+  if(op==="testConnection"){
+   requireThat(a.confirm===true,"请确认测试可能计费。");
+   const grant=c.grant;
+   let result;
+   try{
+    result=await invoke(c,grant,[{role:"system",content:'只返回 JSON 对象 {"ok":true}。'},{role:"user",content:"测试连接"}],[],true);
+   }catch(err){fail((err.local||problems[err.message]||problems.network)+"。未发送笔记内容。")}
+   checkContext(c,grant);
+   requireThat(result.ok===true&&Object.keys(result).length===1,"收到回复，但模型未按约定返回 JSON。");
+   return done();
+  }
   if(op==="allow"){
-   requireThat(!s.insights?.localAuto,"请先关闭本机自动关联。");
-   cancelLocal(owner);
+   requireThat(a.mode===undefined||a.mode==="review"||a.mode==="external","请选择复核方式。");
+   const review=a.mode==="review";
+   requireThat(!s.insights?.localAuto||review&&a.switchLocal===true,"请先关闭本机自动关联。");
    requireThat(a.confirm===true&&a.provider===c.provider&&a.model===c.model,"请先确认服务商和费用。");
-   rotate(c,true);c.paused=false;return done();
+   if(s.insights?.localAuto)persist(owner,l=>{l.localAuto=false});
+   cancelLocal(owner);
+   rotate(c,true);c.review=review;c.paused=false;return done();
   }
   if(op==="retry"||op==="analyze"){
    const n=find(s,a.note);

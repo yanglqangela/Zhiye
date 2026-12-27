@@ -59,3 +59,82 @@ test("站内入口留在主窗口，切换页面前保护草稿",()=>{
  assert.equal(host.match(/new Window\(/g)?.length,1);
  assert.match(host,/core\.NewWindowRequested[^]+?e\.Handled=true;[^]+?core\.Navigate\(uri\)/);
 });
+
+function studioContext(pathname="/studio"){
+ const ctx=vm.createContext({
+  FolioAppearance:{choices:{}},location:{pathname,hash:"#records"},
+  document:{addEventListener(){},createElement(){return {}}},
+  window:{addEventListener(){},scrollTo(){}},clearTimeout,crypto:require("node:crypto"),
+  box:{close(){}},access:{locked:false},$:()=>null,all:()=>[],
+  db:{id:"own",notes:{m:[],q:[],folders:[]},works:[],graph:{nodes:[],edges:[]},drafts:[],targets:{}}
+ });
+ for(const file of ["space.js","capture.js"])
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname,"../public",file),"utf8"),ctx,{filename:file});
+ ctx.run=code=>vm.runInContext(code,ctx);
+ ctx.run("draw=()=>{}");
+ return ctx;
+}
+
+test("回看按本机创建日跨年、去重，跳过未来日期，能找回七天前的上一次记录",()=>{
+ const ui=studioContext(),now=new Date(2026,0,2,0,1);
+ const notes=[new Date(2025,11,31,23,59),new Date(2026,0,2,0,0),now,new Date(2026,0,3)].map(d=>({timestamp:d.getTime()}));
+ const review=ui.weeklyReview([...notes,{updated:+now}],now);
+ assert.equal(review.active,2);
+ assert.equal(review.previous,"2025-12-31");
+ assert.equal(review.days.at(-1).count,2);
+ assert.equal(review.days[0].key,"2025-12-27");
+ assert.equal(ui.weeklyReview([{timestamp:+new Date(2024,1,29)}],now).previous,"2024-02-29");
+ assert.equal(ui.weekMarkup(now),"");
+});
+
+test("记录分批展示，全量查找标题、标签与长文尾部，跳过内部字段",()=>{
+ const ui=studioContext(),rows=Array.from({length:1000},(_,id)=>({id,tags:["学习"],title:"PAGE "+id,text:"日记",requestId:"not-indexed"}));
+ rows.at(-1).text="长文".repeat(13000)+"远处的钟声";
+ const q=rows.filter(n=>ui.matchesNote(n,"钟声"));
+ assert.equal(q.length,1);
+ assert(ui.matchesNote(q[0],"page 999"));assert(ui.matchesNote(q[0],"学习"));
+ assert(!ui.matchesNote(q[0],"not-indexed"));
+ const excerpt=ui.notePreview(q[0],"钟声");
+ assert(excerpt.includes("钟声")&&excerpt.length<250);
+ let rendered=0,more;
+ const host={children:[],insertAdjacentHTML(){},append(b){more=b;b.remove=()=>{more=null}}};
+ ui.showBatch(host,rows,()=>{rendered++;return "x"},"");
+ assert.equal(rendered,20);
+ while(more)more.onclick();
+ assert.equal(rendered,1000);
+});
+
+test("引用新写先存当前草稿，只建立手动引用并继承排除，失效版本或原稿冲突不切换",async()=>{
+ const ui=studioContext(),ref=JSON.stringify(["n42","v1"]);
+ ui.db.notes.m.push({id:"42",text:"原文不复制",tags:["保密"]});
+ ui.db.targets.n42="v1";ui.db.analysisExcluded=["42"];
+ ui.run('loadDocument();recordText="未提交的想法";persist=async()=>false');
+ await ui.changeFile("followNote",ref);
+ assert.equal(ui.run("recordText"),"未提交的想法");
+ ui.run('persist=async kind=>{savedKind=kind;return true}');
+ await assert.rejects(ui.changeFile("followNote",JSON.stringify(["n42","old"])),/已变化/);
+ ui.db.drafts.push({note:"42"});
+ await assert.rejects(ui.changeFile("followNote",ref),/修改草稿/);
+ assert.equal(ui.run("recordText"),"未提交的想法");
+ ui.db.drafts=[];
+ await ui.changeFile("followNote",ref);
+ assert.equal(ui.savedKind,"draft");
+ assert.equal(ui.run("recordText+tagText+writing.title+writing.source"),"");
+ assert.equal(ui.run("writing.note"),null);
+ assert.equal(ui.run("writing.noAnalysis"),true);
+ assert.equal(ui.run("chosen.join()"),"n42");
+ assert.equal(ui.run('writing.proof.n42'),"v1");
+ assert.equal(ui.db.notes.m[0].text,"原文不复制");
+});
+
+test("示例不允许引用新写，空库助手不推荐不存在的内容",async()=>{
+ const ui=studioContext("/explore");
+ await ui.changeFile("followNote","invalid");
+ assert.equal(ui.run("writing"),null);
+ const live=studioContext(),now=new Date(2026,0,5);
+ assert.equal(live.assistantStarters(now).length,0);
+ live.db.notes.m.push({timestamp:+now});
+ assert.deepEqual([...live.assistantStarters(now)],["本月我记录了什么？"]);
+ live.db.notes.m.push({timestamp:+new Date(2025,11,31)});
+ assert.equal(live.assistantStarters(now).length,2);
+});

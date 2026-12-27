@@ -20,7 +20,7 @@ async function check(name,history,rows){
   for(const c of out.results){
    const wanted=targets.get(c.o.id)||"none";
    if(c.verdict.relation===wanted)continue;
-   errors.push([wanted,c.verdict.relation,c.kind,c.sim.toFixed(2),c.p.map(x=>x.toFixed(2)).join(","),c.words.length,c.a.text,c.b.text,c.verdict.reason]);
+   errors.push([wanted,c.verdict.relation,c.kind,c.sim.toFixed(2),c.type.map(x=>x.toFixed(2)).join(","),c.words.length,c.a.text,c.b.text,c.verdict.reason]);
   }
  }
  console.log(name,{positive,hits,linked,correct,empty,wrong,actual,found,success});

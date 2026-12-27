@@ -729,4 +729,12 @@ window.onpageshow = (e) => {
     if(location.pathname!=="/studio")history.replaceState(null,"","/studio#records");
     await studio();
   } else await visit();
-})().catch((e) => (root.textContent = e.message));
+})().catch((e) => {
+  if (access.locked) return;
+  const offline=e instanceof TypeError;
+  root.className="startupIssue";
+  root.innerHTML='<section><h1>'+(offline?"暂时连不上本机服务":"页面未能打开")+
+    '</h1><p>'+(offline?"请确认织页仍在运行，再重新连接。":h(e.message))+
+    '</p><button type="button" class="black">重新尝试</button></section>';
+  root.querySelector("button").onclick=()=>location.reload();
+});

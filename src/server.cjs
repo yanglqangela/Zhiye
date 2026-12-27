@@ -538,7 +538,7 @@ handle=async (req, res) => {
         check(a.generation===generation,"当前会话已变化",403);
         const versioned=["localMode","localRun","detail","preview","answer","retry","analyze","exclude","allow"].includes(a.op);
         if(versioned)check(a.rev===get(me)?.rev,"其他窗口已修改资料，请刷新后重新核对。",409);
-        if(a.op==="localRun" || (a.op==="localMode"&&a.enabled)){
+        if(a.op==="localRun" || (a.op==="localMode"&&a.enabled) || (a.op==="allow"&&a.mode==="review")){
           check((await models.action("status")).phase==="ready","请先下载本机语义模型。",409);
           auth();
         }

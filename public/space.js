@@ -17,6 +17,7 @@ let page = "records",
   chosen = [],
   currentSource = [],
   searchText = "",
+  historyDay = "",
   demoTheme=sandbox?FolioAppearance.preview:undefined,
   agentText = "";
 const projectLabels = {
@@ -300,7 +301,7 @@ function draw() {
   target.className = page;
   if (page === "records") records(target);
   if (page === "works") works(target);
-  if (page === "profile") profilePage(target);
+  if (page === "profile") {profilePage(target);if(!sandbox)brainProfileStatus()}
   if (page === "graph") mount(target);
   if (page === "agent") agentPage(target);
   root.querySelector(".rail .active")?.setAttribute("aria-current","page");
@@ -321,9 +322,153 @@ function syncPreviewLinks(){
 }
 function dateLabel(t) {
   return t
-    ? new Date(t).toLocaleDateString("zh-CN", { month: "long", day: "numeric" })
+    ? new Date(t).toLocaleDateString("zh-CN", {year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:"numeric", month:"long", day:"numeric"})
     : "日期未知";
 }
+// Creation dates use the writer's local calendar, including DST and year boundaries.
+function calendarDay(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return "";
+  const pad = x => String(x).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+}
+function weeklyReview(notes, now) {
+  const today = calendarDay(now), counts = new Map();
+  let previous = "";
+  for (const note of notes) {
+    const key = calendarDay(note.timestamp);
+    if (!key || key > today) continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (key < today && key > previous) previous = key;
+  }
+  const days = Array.from({length:7}, (_,i) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate()+i-6, 12);
+    const key = calendarDay(date);
+    return {key, label:i===6?"今天":"周"+"日一二三四五六"[date.getDay()], count:counts.get(key)||0};
+  });
+  return {days,previous,active:days.filter(d=>d.count).length};
+}
+function weekMarkup(now) {
+  if (!db.notes.m.length) return "";
+  const {days,previous,active} = weeklyReview(db.notes.m, now);
+  return '<section class="weekReview" aria-label="近七天记录">'+
+    '<div class="weekSummary"><strong>近 7 天写了 '+active+' 天</strong><span>共 '+db.notes.m.length+' 条记录</span></div>'+
+    '<div class="weekDays">'+days.map(d=>
+      '<button type="button" data-day="'+d.key+'" aria-label="'+d.key+' 新建 '+d.count+' 条" aria-pressed="'+(historyDay===d.key)+'"'+
+      (d.count?'':' disabled')+'><span>'+d.label+'</span><b>'+(d.count||'·')+'</b></button>').join("")+
+    '</div>'+(previous?'<button type="button" class="revisit" data-day="'+previous+'">回看上次 ↗</button>':'')+'</section>';
+}
+
+const newestFirst = (a,b) => (b.updated||b.timestamp||0)-(a.updated||a.timestamp||0);
+function matchesNote(n, query) {
+  return !query || [n.title,n.folder,...n.tags,n.source,n.text].some(v=>v?.toLowerCase().includes(query));
+}
+// Render only the visible batch. Later matches stay searchable without mounting
+// every excerpt, image, or file row on each keystroke.
+function showBatch(host, rows, render, empty, size=20) {
+  let offset = 0;
+  host.innerHTML = rows.length ? "" : empty;
+  function append() {
+    const chunk = rows.slice(offset,offset+size);
+    const start = host.children.length;
+    offset += chunk.length;
+    host.insertAdjacentHTML("beforeend",chunk.map(render).join(""));
+    if (start) {
+      const row=host.children[start];
+      (row.matches("button")?row:row.querySelector("button"))?.focus({preventScroll:true});
+    }
+    if (offset>=rows.length) return;
+    const more = document.createElement("button");
+    more.type="button"; more.className="loadMore";
+    more.textContent="显示更多 · 还有 "+(rows.length-offset)+" 条";
+    more.onclick=()=>{more.remove();append()};
+    host.append(more);
+  }
+  if(rows.length) append();
+}
+function notePreview(n, query) {
+  const content = query && n.source?.toLowerCase().includes(query) && !n.text?.toLowerCase().includes(query) ? n.source : n.text || n.source || "";
+  const at = query ? content.toLowerCase().indexOf(query) : -1;
+  const start = Math.max(0,at-48);
+  const end = start+240;
+  return (start?"…":"")+content.slice(start,end)+(end<content.length?"…":"");
+}
+function bindHistory() {
+  const sorted = db.notes.m.slice().sort(newestFirst), targets = db.targets;
+  const search = $("#historySearch"), day = $("#historyDay"), host = $("#past");
+  function past() {
+    const query = searchText.trim().toLowerCase();
+    const rows = sorted.filter(n=>(!historyDay||calendarDay(n.timestamp)===historyDay)&&matchesNote(n,query));
+    $("#historyCount").textContent = (historyDay?"当天新建":query?"找到":"最近记录")+" · "+rows.length;
+    $("#resetHistory").hidden = !(searchText||historyDay);
+    for(const b of all(".weekDays [data-day]")) b.setAttribute("aria-pressed",String(b.dataset.day===historyDay));
+    showBatch(host, rows, n=>
+      '<div class="history"><div class="flex historyTop"><small>' +
+      (n.id===recentSave?'<span class="savedFlag">✓ 已保存</span>':'')+
+      (historyDay?"创建于 "+dateLabel(n.timestamp):dateLabel(n.updated||n.timestamp))+
+      '</small>' + (sandbox?'':'<div class="entryActions">'+btn("editNote","编辑","","n"+n.id)+
+        followButton("n"+n.id,targets)+'</div>')+'</div>'+
+      (n.image?btn("original",recordPicture(n),"historyImage","n"+n.id):"")+
+      btn("original",(n.title?"<strong>"+h(n.title)+"</strong>":"")+h(notePreview(n,query)),"excerpt","n"+n.id)+
+      '<div class="flex">'+chips(n.tags.join(","))+btn("locate","图谱 ↗","","n"+n.id)+"</div></div>",
+      '<p class="nothing">'+(query||historyDay?"没有匹配的记录。试试换一天或清除筛选。":"写下第一条想法，保存后就能在这里找到。")+'</p>');
+  }
+  search.oninput=e=>{searchText=e.target.value;past()};
+  day.onchange=()=>{historyDay=day.value;past()};
+  $("#resetHistory").onclick=()=>{searchText=search.value=historyDay=day.value="";past();search.focus()};
+  const bar=$(".weekReview");
+  if(bar)bar.onclick=e=>{
+    const key=e.target.closest("[data-day]")?.dataset.day;
+    if(!key)return;
+    searchText=search.value="";
+    historyDay=day.value=historyDay===key&&!e.target.closest(".revisit")?"":key;
+    past();
+    $("#historyCount").focus({preventScroll:true});
+    $("#historyCount").scrollIntoView({block:"start"});
+  };
+  past();
+}
+
+function openFinder() {
+  popup("搜索所有内容",
+    '<input type="search" id="global" aria-label="全局搜索" placeholder="记录、标签、作品、回答或技术栈"><div id="found"></div>');
+  const field=$("#global"), found=$("#found");
+  const nodes=new Map(db.graph.nodes.map(n=>[n.id,n]));
+  const notes=new Map(db.notes.m.map(n=>["n"+n.id,n]));
+  const works=new Map(db.works.map(w=>["w"+w.id,w]));
+  for(const x of db.notes.q) {
+    const id="q"+x.id;
+    if(x.done&&!nodes.has(id))nodes.set(id,{id,title:x.title,summary:x.answer});
+  }
+  const items=[...nodes.values()];
+  const recent=items.filter(n=>notes.has(n.id)||works.has(n.id))
+    .sort((a,b)=>newestFirst(notes.get(a.id)||works.get(a.id),notes.get(b.id)||works.get(b.id))).slice(0,5);
+  const render=n=>{
+    const type=notes.has(n.id)?"记录":works.has(n.id)?"作品":n.type==="topic"?"主题":"回答";
+    const note=notes.get(n.id);
+    return btn("source",'<small>'+type+'</small>'+h(n.title)+(note&&field.value.trim()?'<span>'+
+      h(notePreview(note,field.value.trim().toLowerCase()).slice(0,105))+'</span>':""),"source",n.id);
+  };
+  function update(){
+    const q=field.value.trim().toLowerCase();
+    // Only search fields meant for reading. Never index request ids, tokens or internal flags.
+    const matches=q?items.filter(n=>{
+      if(notes.has(n.id))return matchesNote(notes.get(n.id),q);
+      const work=works.get(n.id);
+      return [n.title,n.summary,work?.category,work?.year].some(v=>String(v||"").toLowerCase().includes(q));
+    }):recent;
+    showBatch(found,matches,render,q?"<p>没有匹配结果</p>":"<p>保存记录后就能在这里搜索。</p>");
+  }
+  field.oninput=update;
+  field.onkeydown=e=>{
+    if(e.key==="Enter"&&!e.isComposing&&field.value.trim()){
+      e.preventDefault();found.querySelector(".source")?.click();
+    }
+  };
+  update();field.focus();
+}
+
 function records(el) {
   const now=new Date(),hr=now.getHours();
   const entryDate=now.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
@@ -333,16 +478,16 @@ function records(el) {
     "，" +
     h(db.name || "创作者") +
     "</span></h1>" +
-    stats() +
+    (sandbox?stats():weekMarkup(now)) +
     '<div class="recordgrid"><div>' +
     (sandbox
       ? '<div class="demoIntro"><strong>这里是只读示例</strong><p>进入自己的空间就能直接写，示例不会放进你的记录。</p><a class="black" href="/studio#records">开始记录 ↗</a></div>'
       : captureMarkup(false)) +
-    '<div class="flex"><h2>最近记录</h2>' +
+    '<div class="flex historyHeading"><h2 id="historyCount" aria-live="polite" tabindex="-1">最近记录</h2>' +
     (sandbox ? "" : '<div class="subLinks"><a href="/materials">素材与分类 ↗</a><a href="/materials#backup">备份</a></div>') +
-    '</div><input id="historySearch" placeholder="搜索记录名、正文或标签" value="' +
-    h(searchText) +
-    '"><div id="past"></div></div><section>'+(sandbox?"":fileShelf(false))+'<div class="flex"><h2>近期作品</h2>' +
+    '</div><div class="historyFilters"><input type="search" id="historySearch" aria-label="搜索记录" placeholder="搜索正文、标题或标签" value="'+h(searchText)+'">'+
+    '<input type="date" id="historyDay" aria-label="按创建日期筛选" value="'+h(historyDay)+'">'+
+    '<button type="button" id="resetHistory" hidden>清除筛选</button></div><div id="past"></div></div><section>'+(sandbox?"":fileShelf(false))+'<div class="flex"><h2>近期作品</h2>' +
     btn("nav", "全部 →", "", "works") +
     "</div>" +
     (db.works
@@ -366,37 +511,7 @@ function records(el) {
       )
       .join("") || btn("new", "＋ 添加第一件作品", "recent")) +
     "</section></div>";
-  function past() {
-    $("#past").innerHTML =
-      db.notes.m
-        .slice()
-        .sort((a,b)=>(b.updated||b.timestamp||0)-(a.updated||a.timestamp||0))
-        .filter((n) =>
-          [n.title,n.text, n.source, n.folder, ...n.tags]
-            .join(" ")
-            .toLowerCase()
-            .includes(searchText.toLowerCase()),
-        )
-        .map(
-          (n) =>
-            '<div class="history"><div class="flex historyTop"><small>' +
-            (n.id===recentSave?'<span class="savedFlag">✓ 已保存</span>':'')+
-            dateLabel(n.updated||n.timestamp) +
-            '</small>' + (sandbox?'':btn("editNote","编辑","","n"+n.id))+'</div>' +
-            (n.image?btn("original",recordPicture(n),"historyImage","n"+n.id):"") +
-            btn("original", (n.title?"<strong>"+h(n.title)+"</strong>":"")+h(n.text || n.source), "excerpt", "n" + n.id) +
-            '<div class="flex">' +
-            chips(n.tags.join(",")) +
-            btn("locate", "图谱 ↗", "", "n" + n.id) +
-            "</div></div>",
-        )
-        .join("") || '<p class="nothing">'+(searchText?'没有匹配的记录。'+btn("clearHistory","清空搜索"):'写下第一条想法，保存后就能在这里找到。')+'</p>';
-  }
-  past();
-  $("#historySearch").oninput = (e) => {
-    searchText = e.target.value;
-    past();
-  };
+  bindHistory();
   if (sandbox) return;
   bindCapture();
 }
@@ -404,7 +519,7 @@ function works(el) {
   el.innerHTML =
     '<div class="flex"><h1>我的作品</h1>' +
     (sandbox ? "" : btn("new", "＋ 添加作品", "black")) +
-    '</div><p class="hint">精选只影响排序。取消精选仍公开，隐藏作品请点「撤下」。</p><div class="subLinks workLinks">'+
+    '</div><p class="hint">'+(sandbox?"这里是示例作品，可以查看项目和背后的记录。":db.local?"这里的作品仅自己可见。设置本机口令后，可以选择要展出的作品。":db.works.some(w=>w.live)?"精选只影响排序。取消精选仍公开，隐藏作品请点「撤下」。":"添加作品后可以先存为私密草稿，再决定是否展出。")+'</p><div class="subLinks workLinks">'+
     btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览公开主页 ↗</a>':btn("profile","编辑个人资料")+(db.local?btn("bind","设置登录后开通展厅")+btn("emptyGallery","私览主页"):db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works">预览公开主页</a>':btn("emptyGallery","私览主页")))+
     '<a href="/showcase">浏览展厅 ↗</a></div>' +
     db.works
@@ -443,7 +558,7 @@ function works(el) {
       )
       .join("") +
     (!db.works.length
-      ? '<p class="empty">只需标题和简介，就能展出你的第一个项目。</p>'
+      ? '<p class="empty">写个标题和简介，就能保存第一件作品。也可以选几条记录，留住创作过程。</p>'
       : "");
 }
 function profilePage(el) {
@@ -458,10 +573,10 @@ function profilePage(el) {
     '<div class="byline">'+avatar()+'<div><h2>'+h(db.name||"未设置昵称")+'</h2><p>'+h(db.bio||"写下你的创作方向，或为主页挑选一张封面。")+'</p>'+chips(db.skills||"")+
     ((db.sites||[]).length?'<nav class="publicSites">'+db.sites.map(u=>'<a target="_blank" rel="noopener noreferrer" href="'+h(u)+'">'+h(u)+' ↗</a>').join("")+'</nav>':'')+
     '</div></div></section>'+
-    (sandbox?"":'<div class="settingsGroup">'+
+    (sandbox?"":stats()+'<div class="settingsGroup">'+
        section("展示与隐私",db.local?"本机空间尚未开通展厅":!db.publicFields?"旧版资料和个人链接已转为私密，请重新选择可公开的字段。":!works.length?"没有展出作品，个人资料暂停公开。":publicLabels.length?"已公开："+publicLabels.join("、"):"个人资料均为私密，仅展示已展出作品",btn("profile","管理可见范围")+visit)+
        section("代表作",works.length+" 件展出 · "+works.filter(w=>w.featured).length+" 件精选。取消精选仍公开。",works.length?btn("nav","管理与撤展","","works")+btn("curate","编排代表作")+btn("share","分享展厅","black"):btn("nav","管理作品 →","","works"))+
-       section("AI 与隐私","默认仅在本机检索。按需配置模型，分开授权提问与自动关联。",btn("brainSettings","模型与授权 →"))+
+       section("AI 与隐私",'<span id="profileModelState">默认在本机处理，外发需单独授权</span>',btn("brainSettings","自动关联")+btn("brainApi","大模型 API","black"))+
        section("外观与数据",FolioAppearance.choices[document.documentElement.dataset.theme]+" · 正式记录和问题可备份",btn("themes","切换外观")+'<a href="/materials#backup">备份与恢复 ↗</a>')+
        section("账号",db.local?"仅凭本浏览器 Cookie 访问，请在清除前设置登录。":"登录信息仅在本机使用",db.local?btn("bind","设置本机口令"):btn("logout","退出登录"))+
        '</div>')+
@@ -613,7 +728,7 @@ function openOriginal(id) {
         : btn("connect", "手动引用", "", id) +
           (w
             ? btn("edit", "编辑作品", "", w.id)
-            : (id.startsWith("n") ? btn("editNote","编辑记录","",id):"")+'<a href="/'+(id.startsWith("n")?"materials":"questions")+'#' + id.slice(1) + '">'+(id.startsWith("n")?"素材详情":"问题与引用")+' ↗</a>')) +
+            : (id.startsWith("n") ? btn("editNote","编辑记录","",id)+followButton(id):"")+'<a href="/'+(id.startsWith("n")?"materials":"questions")+'#' + id.slice(1) + '">'+(id.startsWith("n")?"素材详情":"问题与引用")+' ↗</a>')) +
       "</div><h3>关联内容 · " +
       relatedNodes(id).length +
       "</h3>" +
@@ -728,19 +843,26 @@ function replyText(m) {
     (m.unknown ? "<small>"+m.unknown+" 项缺少日期，未纳入本次统计。</small>" : "")+
     (m.total ? '<details class="inlineSources"><summary>查看全部 '+m.total+' 条来源</summary>'+sourceRows(m.sources)+'</details>' : "");
 }
+function assistantStarters(now=new Date()) {
+  if(chat.at(-1)?.sources.length)return ["用这些材料整理一段项目介绍","继续查看刚才的出处"];
+  if(scope)return scope.focus?.startsWith("w")
+    ? ["哪些笔记支撑了这个项目？","回顾范围内的全部内容"]
+    : ["回顾范围内的全部内容"];
+  const prompts=[];
+  const month=delta=>new Date(now.getFullYear(),now.getMonth()+delta,1).getTime();
+  const [previous,current,next]=[-1,0,1].map(month);
+  const has=(start,end)=>db.notes.m.some(n=>n.timestamp>=start&&n.timestamp<end);
+  if(sandbox&&db.graph.nodes.some(n=>n.type==="topic"&&n.title==="SQLite"))prompts.push("上个月我为什么选择 SQLite？");
+  if(has(current,next))prompts.push("本月我记录了什么？");
+  if(has(previous,current))prompts.push("我上个月学过什么？");
+  if(db.works.length)prompts.push("有哪些作品？");
+  return prompts;
+}
 function agentPage(el) {
-  const last = chat.at(-1),
-    topic = db.graph.nodes.find(
-      (n) => n.type === "topic" && n.title === "SQLite",
-    );
-  const prompts = last?.sources.length
-    ? ["用这些材料整理一段项目介绍", "继续查看刚才的出处"]
-    : [
-        ...(topic ? ["上个月我为什么选择 SQLite？"] : []),
-        ...(scope?.focus?.startsWith("w") ? ["哪些笔记支撑了这个项目？"] : []),
-        "我上个月学过什么？",
-        "有哪些作品？",
-      ];
+  const last = chat.at(-1), prompts=assistantStarters();
+  const welcome=!db.notes.m.length&&!db.works.length&&!db.notes.q.length
+    ? "先保存一条记录，就可以在这里按关键词找回原文。"+btn("nav","去记录 →","","records")
+    : "用关键词查找原文，或从图谱选一条记录，回顾相关内容。";
   el.innerHTML =
     '<div class="conversation"><div class="flex"><h1>问问你的第二大脑</h1>' +
     (sandbox ? "" : btn("preferences", h(db.agent?.name || "助手设置"))) +
@@ -781,7 +903,7 @@ function agentPage(el) {
       )
       .join("") +
     (!chat.length
-      ? '<div class="welcome">从一个问题开始，回到当时的选择。</div>'
+      ? '<div class="welcome">'+welcome+'</div>'
       : "") +
     '</div><div class="compose"><div class="tools">' +
     (sandbox?"":btn("brainPreview","预览并问模型 ↗","brainAsk"))+prompts.map((t) => btn("prompt", t)).join("") +
@@ -917,41 +1039,7 @@ async function spaceAction(a, id) {
       box.close();
       break;
     case "search":
-      popup(
-        "搜索所有内容",
-        '<input id="global" placeholder="作品、笔记、回答或技术栈"><div id="found"></div>',
-      );
-      $("#global").oninput = (e) => {
-        let q = e.target.value.trim().toLowerCase();
-        $("#found").innerHTML =
-          [
-            ...db.graph.nodes,
-            ...db.notes.q
-              .filter((x) => x.done&&!nodeFor("q" + x.id))
-              .map((x) => ({
-                title: x.title,
-                id: "q" + x.id,
-                summary: x.answer,
-              })),
-          ]
-            .filter((n) =>
-              [
-                n.title,
-                n.summary,
-                JSON.stringify(
-                  n.type === "work"
-                    ? db.works.find((w) => "w" + w.id === n.id)
-                    : db.notes.m.find((m) => "n" + m.id === n.id),
-                ),
-              ]
-                .join(" ")
-                .toLowerCase()
-                .includes(q),
-            )
-            .map((n) => btn("source", h(n.title), "source", n.id))
-            .join("") || "<p>没有匹配结果</p>";
-      };
-      $("#global").focus();
+      openFinder();
       break;
     case "react": {
       let stat = id
@@ -994,7 +1082,7 @@ async function spaceAction(a, id) {
     case "record":await saveCapture();break;
     case "editNote":await editRecord(id);break;
     case "bind":if(await persist("draft"))bindPersonal();break;
-    case "clearHistory": searchText="";draw();break;
+    case "followNote":await changeFile("followNote",id);break;
     case "pick":
       pick();
       break;

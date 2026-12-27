@@ -254,3 +254,65 @@
  .desk:has(#screen.graph) .toolbar:has(.startWriting) .demoState {white-space:normal}
  .desk:has(.demoState) .wf-graph:not(.fg-immersive) .fg-tools {min-width:0}
 }
+
+/* A calendar of authored records. Never show a title outside the current space. */
+.weekReview {
+  display:flex;align-items:center;gap:clamp(12px,3vw,40px);
+  margin:18px 0 24px;padding:13px 20px;background:var(--wf-surface);
+  border:1px solid var(--wf-border);border-radius:var(--wf-radius);box-shadow:var(--panel-shadow);
+}
+.weekSummary {display:grid;gap:5px;white-space:nowrap}
+.weekSummary strong {font-size:15px;font-weight:600}
+.weekSummary span,.weekDays span,.editingLabel,.writeStart .docbar {font-size:13px;color:var(--wf-muted)}
+.weekDays {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex:1;gap:4px}
+.weekDays button {
+  display:grid;place-items:center;gap:3px;min-height:54px;padding:4px 0;
+  border-radius:min(10px,var(--wf-radius));font-variant-numeric:tabular-nums;
+}
+.weekDays button:not(:disabled) b {color:var(--wf-accent)}
+.weekDays button:disabled {cursor:default;color:var(--wf-muted);opacity:.78}
+.weekDays button:enabled:hover,.weekDays button[aria-pressed=true],.starters button:hover,
+.starters button[aria-pressed=true] {background:var(--wf-selected);color:var(--wf-accent)}
+.weekDays button[aria-pressed=true] {box-shadow:inset 0 -2px var(--wf-accent)}
+.weekReview .revisit,.historyFilters button,.loadMore,#afterSave button {
+  min-height:34px;color:var(--wf-accent);font-size:14px;white-space:nowrap;
+}
+.weekReview .revisit:hover,#afterSave button:hover,.historyFilters button:hover,.loadMore:hover {text-decoration:underline}
+.docbar,.historyHeading,.historyTop,.historyFilters,.entryActions,.starters,#afterSave {flex-wrap:wrap}
+.entryActions,.starters,.historyFilters,#afterSave {display:flex;align-items:center;gap:12px}
+.starters {margin:0 0 10px;gap:6px}
+.starters button {font-size:13px;min-height:32px;background:var(--wf-subtle);padding:4px 11px;border-radius:min(9px,var(--wf-radius))}
+#afterSave {margin:-8px 0 14px;column-gap:18px;row-gap:2px}
+#afterSave > button:first-child {font-weight:600}
+#afterSave small {width:100%;font-size:13px;color:var(--wf-muted)}
+#afterSave small button {margin-left:6px;font-size:inherit}
+#historyCount {scroll-margin-top:75px}
+.historyFilters {margin:12px 0 6px;gap:8px}
+.historyFilters input {margin:0;min-width:0;width:auto}
+#historySearch {flex:2 1 155px}
+#historyDay {flex:1 1 132px;font-size:14px;padding:10px;background:var(--wf-surface)}
+#found .source {display:block;overflow-wrap:anywhere;line-height:1.65}
+#found .source small {color:var(--wf-accent);margin-right:10px}
+#found .source span {display:block;margin-top:3px}
+.loadMore {display:block;margin:10px auto 0}
+.startupIssue {max-width:540px;margin:15vh auto;padding:22px;overflow-wrap:anywhere}
+.startupIssue h1 {font-size:24px}
+.startupIssue p {color:var(--wf-muted);line-height:1.8}
+@media(max-width:900px){
+  .weekReview {display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 12px;margin:12px 0 18px}
+  .weekSummary {display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .weekDays {grid-area:2/1/3/3;gap:2px}
+  .weekReview .revisit {grid-area:1/2/2/3}
+  .weekSummary strong,.weekReview .revisit {font-size:13px}
+  .weekDays button {min-height:46px}
+  .weekDays span,.weekSummary span {font-size:12px}
+}
+@media(max-width:520px){
+  .weekReview {gap:3px}
+  .weekSummary {gap:4px}
+  .historyFilters input {font-size:14px;padding:10px}
+  #afterSave {column-gap:12px;margin-top:0}
+  #afterSave button,.entryActions button {font-size:13px}
+  .editingLabel {order:2;width:100%}
+  .starters button {padding-inline:8px}
+}
