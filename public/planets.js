@@ -262,7 +262,7 @@ const starF=modeGL+`
  }`;
 export function createSky(scene,total,initial='azure'){
  const group=new T.Group(),clock={value:0};
- group.name="织页 · 星图";scene.add(group);
+ group.name="线索 · 星图";scene.add(group);
  const edition={value:0},uniforms={clock,edition};
  let profile;
  const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({

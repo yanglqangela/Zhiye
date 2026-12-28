@@ -267,10 +267,10 @@ function draw() {
   }
   const dest = location.hash.slice(1);
   page = pages.includes(dest) || dest==="profile" ? dest : "records";
-  document.title="织页 · "+(page==="profile"?"个人中心":page==="graph"?"知识星图":names3[pages.indexOf(page)]);
+  document.title="线索 · "+(page==="profile"?"个人中心":page==="graph"?"知识星图":names3[pages.indexOf(page)]);
   root.className = "workspace";
   root.innerHTML =
-    '<aside class="rail"><a class="wordmark" href="/"><i></i>织页</a><div role="navigation" aria-label="工作区">' +
+    '<aside class="rail"><a class="wordmark" href="/">'+brandLabel()+'</a><div role="navigation" aria-label="工作区">' +
     pages
       .map((v, i) =>
         btn("nav", icon(i===3?4:i) + names3[i], page === v ? "active" : "", v),

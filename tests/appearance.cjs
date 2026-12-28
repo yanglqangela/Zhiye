@@ -2,6 +2,59 @@
 const {test}=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const source=fs.readFileSync(path.resolve(__dirname,"../public/appearance.js"),"utf8");
+test("线索的桌面图标在所有尺寸保留圆角、银色回环和蓝点",async t=>{
+ const tmp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"xiansuo-icon-"));
+ const file=path.join(tmp,"Xiansuo.ico");
+ t.after(()=>{if(fs.existsSync(file))fs.unlinkSync(file);fs.rmdirSync(tmp)});
+ await require("../packaging/windows/icon.cjs")(tmp,path.resolve(__dirname,"../node_modules"));
+ const bytes=fs.readFileSync(file);
+ const sizes=[16,20,24,28,32,36,40,48,60,64,72,80,96,128,256];
+ assert.equal(bytes.readUInt16LE(2),1);
+ assert.equal(bytes.readUInt16LE(4),sizes.length);
+ let offset=6+16*sizes.length;
+ for(const [i,n] of sizes.entries()){
+  const p=6+16*i;
+  assert.equal(bytes[p]||256,n);
+  assert.equal(bytes[p+1]||256,n);
+  assert.equal(bytes.readUInt32LE(p+12),offset);
+  const end=offset+bytes.readUInt32LE(p+8);
+  const {data,info}=await require("sharp")(bytes.subarray(offset,end)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.deepEqual([info.width,info.height,data[3]],[n,n,0]);
+  let dot=false,loop=false;
+  for(let j=0;j<data.length;j+=4){
+   if(data[j+3]<180)continue;
+   if(data[j+2]-data[j]>50 && (j/4)%n>n*.79)dot=true;
+   if(data[j]>200 && data[j+1]>200 && data[j+2]>200)loop=true;
+  }
+  assert(dot&&loop,"missing mark at "+n+" px");
+  offset=end;
+ }
+ assert.equal(offset,bytes.length);
+});
+test("离线作品展自带线索标识和标签页图标，不回连本机",async()=>{
+ const read=f=>fs.readFileSync(path.join(__dirname,"../public",f),"utf8");
+ const g={id:"gallery-test",name:"",works:[],skills:[],theme:"azure"};
+ let output;
+ const ctx=vm.createContext({
+  document:{querySelector:()=>null,addEventListener(){},createElement:()=>({click(){}})},
+  window:{},access:{epoch:0,requireActive(){}},setInterval(){},setTimeout(){},
+  URL:{createObjectURL:blob=>{output=blob;return "blob:test"}},Blob,
+  FolioAppearance:render("/studio","","azure").appearance,chips:()=>"",
+  fetch:async url=>{
+   if(url==="/session")return new Promise(()=>{});
+   assert.match(url,/^\/(xiansuo\.svg|[a-z-]+\.css)$/);
+   return {ok:true,text:async()=>read(url.slice(1))};
+  },g
+ });
+ vm.runInContext(read("main.js"),ctx);
+ await vm.runInContext("db=g;api=async()=>({...g});exportFile(g)",ctx);
+ const html=await output.text();
+ assert.match(html,/<title>线索 · 作品展<\/title>/);
+ assert.doesNotMatch(html,/织页|(?:src|href)="\/xiansuo\.svg"/);
+ const images=Array.from(html.matchAll(/(?:href|src)="data:image\/svg\+xml;charset=utf-8,([^"]+)"/g));
+ assert.equal(images.length,2);
+ for(const image of images)assert.equal(decodeURIComponent(image[1]),read("xiansuo.svg"));
+});
 function render(pathname,search,pref){
  const faces=[],writes=[];
  const document={documentElement:{dataset:{}},fonts:{add:f=>faces.push(f)},addEventListener(){}};

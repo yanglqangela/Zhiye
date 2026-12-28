@@ -51,7 +51,7 @@ function begin(){
   })
   process.once('SIGINT',()=>service.close())
   service.once('error',()=>{fail('未能取得本目录控制权。');process.emit('SIGINT')})
-  service.listen(pipe,()=>{message('织页 · 本机工作区已就绪。');show()})
+  service.listen(pipe,()=>{message('线索 · 本机工作区已就绪。');show()})
  },75)
  timer.unref()
 }
@@ -62,13 +62,13 @@ c.setTimeout(3000,()=>c.destroy(new Error('timeout'))).setEncoding('utf8')
 c.on('data',s=>reply+=s)
 c.once('end',()=>{
  if(reply==='ready')show()
- else if(reply==='stopping')message('已通知织页 完成写入并退出。')
+ else if(reply==='stopping')message('已通知线索完成写入并退出。')
  else fail('本目录实例未就绪，请稍后再试。')
 })
 c.once('error',e=>{
  if(!connected&&e.code==='ENOENT'){
   if(mode==='open'||mode==='preview')return begin()
-  if(mode==='stop')return message('织页 已停止。')
+  if(mode==='stop')return message('线索已停止。')
  }
- fail('未能确认本目录的织页 实例。')
+ fail('未能确认本目录的线索实例。')
 })

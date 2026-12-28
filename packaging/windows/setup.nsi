@@ -18,30 +18,31 @@ ManifestDPIAware true
 !include x64.nsh
 !include WinVer.nsh
 !include FileFunc.nsh
+!include Win\COM.nsh
 Var Portable
 !include "${WORK}\size.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
-!define VERSION "0.5.0"
-Name "织页 ${EDITION}"
-OutFile "${WORK}\Zhiye-${FLAVOR}-${VERSION}-x64.exe"
+!define VERSION "0.5.1"
+Name "线索 ${EDITION}"
+OutFile "${WORK}\Xiansuo-${FLAVOR}-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Zhiye"
-BrandingText "织页   ZHIYE   /   ${VERSION}"
+BrandingText "线索   XIANSUO   /   ${VERSION}"
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "织页"
-VIAddVersionKey "FileDescription" "织页 ${EDITION} · Windows 安装程序"
+VIAddVersionKey "ProductName" "线索"
+VIAddVersionKey "FileDescription" "线索 ${EDITION} · Windows 安装程序"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
-!define MUI_ICON "${WORK}\Zhiye.ico"
-!define MUI_UNICON "${WORK}\Zhiye.ico"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\app\Zhiye.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "打开织页"
-!define MUI_FINISHPAGE_TITLE "织页${EDITION}已安装"
-!define MUI_FINISHPAGE_TEXT "从桌面或开始菜单打开织页，直接输入就能开始。停笔后自动保存草稿，按 Ctrl + Enter 保存记录。$\r$\n$\r$\n${WELCOME}"
+VIAddVersionKey "LegalCopyright" "线索"
+!define MUI_ICON "${WORK}\Xiansuo.ico"
+!define MUI_UNICON "${WORK}\Xiansuo.ico"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\app\Xiansuo.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "打开线索"
+!define MUI_FINISHPAGE_TITLE "线索${EDITION}已安装"
+!define MUI_FINISHPAGE_TEXT "从桌面或开始菜单打开线索，直接输入就能开始。停笔后自动保存草稿，按 Ctrl + Enter 保存记录。$\r$\n$\r$\n${WELCOME}"
 !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "准备就绪"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "卸载将移除织页和内置模型。你的笔记和备份将保留在 $INSTDIR\data。"
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "卸载将移除线索和内置模型。你的笔记和备份将保留在 $INSTDIR\data。"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "SimpChinese"
@@ -53,28 +54,75 @@ VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
 !macroend
 
 !macro StopInstalled
-  IfFileExists "$INSTDIR\app\Zhiye.exe" 0 stopped
+  ; Both generations use the same local service and single-instance mutex.
+  StrCpy $1 "$INSTDIR\app\Xiansuo.exe"
+  ${IfNot} ${FileExists} "$1"
+    StrCpy $1 "$INSTDIR\app\Zhiye.exe"
+  ${EndIf}
+  IfFileExists "$1" 0 stopped
   ClearErrors
-  ExecWait '"$INSTDIR\app\Zhiye.exe" --stop' $0
+  ExecWait '"$1" --stop' $0
   ${If} ${Errors}
   ${OrIf} $0 != 0
-    !insertmacro Fail "请保存编辑内容并关闭织页窗口，然后重试。"
+    !insertmacro Fail "请保存编辑内容并关闭线索窗口，然后重试。"
   ${EndIf}
   Sleep 450
   stopped:
 !macroend
 
+; Inspect the stored target without launching or resolving a user shortcut.
+; Never remove an unrelated link just because it has the same display name.
+!macro RemoveOwnedLink FILE EXE
+  ${If} ${FileExists} "${FILE}"
+    !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
+    ${If} $0 P<> 0
+      ${IUnknown::QueryInterface} $0 '("${IID_IPersistFile}",.r1)'
+      ${If} $1 P<> 0
+        ${IPersistFile::Load} $1 '("${FILE}",${STGM_READ}).r2'
+        ${If} $2 = 0
+          ${IShellLink::GetPath} $0 '(.r3,${NSIS_MAX_STRLEN},0,4).r2'
+          ${If} $2 = 0
+          ${AndIf} $3 == "$INSTDIR\app\${EXE}"
+            Delete "${FILE}"
+          ${EndIf}
+        ${EndIf}
+        ${IUnknown::Release} $1 ""
+      ${EndIf}
+      ${IUnknown::Release} $0 ""
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro WriteAppLink DIR
+  !insertmacro RemoveOwnedLink "${DIR}\线索.lnk" "Xiansuo.exe"
+  StrCpy $4 "${DIR}\线索.lnk"
+  ${If} ${FileExists} "$4"
+    StrCpy $4 "${DIR}\线索 (Xiansuo).lnk"
+    !insertmacro RemoveOwnedLink "${DIR}\线索 (Xiansuo).lnk" "Xiansuo.exe"
+  ${EndIf}
+  ${IfNot} ${FileExists} "$4"
+    CreateShortcut "$4" "$INSTDIR\app\Xiansuo.exe"
+  ${EndIf}
+  !insertmacro RemoveOwnedLink "${DIR}\织页.lnk" "Zhiye.exe"
+!macroend
+
+!macro RemoveAppLinks DIR
+  !insertmacro RemoveOwnedLink "${DIR}\线索.lnk" "Xiansuo.exe"
+  !insertmacro RemoveOwnedLink "${DIR}\线索 (Xiansuo).lnk" "Xiansuo.exe"
+  !insertmacro RemoveOwnedLink "${DIR}\织页.lnk" "Zhiye.exe"
+!macroend
+
 Function .onInit
   ${IfNot} ${RunningX64}
   ${OrIfNot} ${AtLeastWin10}
-    !insertmacro Fail "织页需要 Windows 10 或更新版本的 64 位系统。"
+    !insertmacro Fail "线索需要 Windows 10 或更新版本的 64 位系统。"
   ${EndIf}
   SetShellVarContext current
   SetRegView 64
   System::Call 'kernel32::CreateMutexW(p 0,i 0,w "Local\ZhiyeSetup")p.r0 ?e'
   Pop $1
   ${If} $1 = 183
-    !insertmacro Fail "织页安装程序已在运行。"
+    !insertmacro Fail "线索安装程序已在运行。"
   ${EndIf}
   StrCpy $Portable 0
   ${GetParameters} $R0
@@ -104,21 +152,21 @@ Function .onInit
   System::Call 'kernel32::SetEnvironmentVariableW(w "NODE_PATH",p 0)'
 FunctionEnd
 
-Section "织页"
+Section "线索"
   ; Check in a disposable directory before stopping the current app or changing its files.
   DetailPrint "正在检查 Microsoft Edge WebView2 运行时…"
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
-  File "${PAYLOAD}\Zhiye.exe"
+  File "${PAYLOAD}\Xiansuo.exe"
   File "${PAYLOAD}\Microsoft.Web.WebView2.Core.dll"
   File "${PAYLOAD}\Microsoft.Web.WebView2.WinForms.dll"
   File "${PAYLOAD}\WebView2Loader.dll"
   ClearErrors
-  ExecWait '"$PLUGINSDIR\Zhiye.exe" --check-runtime' $0
+  ExecWait '"$PLUGINSDIR\Xiansuo.exe" --check-runtime' $0
   ${If} ${Errors}
     !insertmacro Fail "无法检查运行环境。请确认安装包完整后再试。"
   ${ElseIf} $0 != 0
-    MessageBox MB_ICONEXCLAMATION|MB_YESNO "织页需要 Microsoft Edge WebView2 运行时。是否打开微软官方下载页？$\r$\n$\r$\n安装常青版运行时后，请重新打开织页安装包。现有程序和笔记未更改。" /SD IDNO IDNO +2
+    MessageBox MB_ICONEXCLAMATION|MB_YESNO "线索需要 Microsoft Edge WebView2 运行时。是否打开微软官方下载页？$\r$\n$\r$\n安装常青版运行时后，请重新打开线索安装包。现有程序和笔记未更改。" /SD IDNO IDNO +2
     ExecShell "open" "https://developer.microsoft.com/microsoft-edge/webview2/"
     SetErrorLevel 1
     Abort
@@ -158,10 +206,10 @@ Section "织页"
     FileWrite $0 "Zhiye portable installation"
     FileClose $0
   ${Else}
-  WriteRegStr HKCU "${KEY}" "DisplayName" "织页 ZHIYE · ${EDITION}"
+  WriteRegStr HKCU "${KEY}" "DisplayName" "线索 · ${EDITION}"
   WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\app\Zhiye.exe,0"
+  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\app\Xiansuo.exe,0"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegStr HKCU "${KEY}" "URLInfoAbout" "https://github.com/yanglqangela/Zhiye"
@@ -194,11 +242,12 @@ Section "织页"
     ${EndIf}
   ${EndIf}
   ${If} $Portable = 1
-    CreateShortcut "$INSTDIR\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+    !insertmacro WriteAppLink "$INSTDIR"
   ${Else}
-    CreateShortcut "$SMPROGRAMS\织页.lnk" "$INSTDIR\app\Zhiye.exe"
-    CreateShortcut "$DESKTOP\织页.lnk" "$INSTDIR\app\Zhiye.exe"
+    !insertmacro WriteAppLink "$SMPROGRAMS"
+    !insertmacro WriteAppLink "$DESKTOP"
   ${EndIf}
+  Delete "$INSTDIR\app\Zhiye.exe"
 SectionEnd
 
 Section "Uninstall"
@@ -215,11 +264,11 @@ Section "Uninstall"
   ${EndIf}
   !insertmacro StopInstalled
   ${If} $Portable = 1
-    Delete "$INSTDIR\织页.lnk"
+    !insertmacro RemoveAppLinks "$INSTDIR"
     Delete "$INSTDIR\Zhiye.portable"
   ${Else}
-    Delete "$SMPROGRAMS\织页.lnk"
-    Delete "$DESKTOP\织页.lnk"
+    !insertmacro RemoveAppLinks "$SMPROGRAMS"
+    !insertmacro RemoveAppLinks "$DESKTOP"
     DeleteRegKey HKCU "${KEY}"
   ${EndIf}
   Delete "$INSTDIR\app\models\lite"

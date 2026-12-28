@@ -32,10 +32,10 @@ async function build() {
   const read=file=>fs.readFileSync(path.join(root,file),"utf8");
   const version=read("packaging/windows/setup.nsi").match(/^!define VERSION "(\d+\.\d+\.\d+)"/m)?.[1];
   assert(version,"Missing Windows release version");
-  assert(read("packaging/windows/Zhiye.cs").includes('AssemblyVersion("'+version+'.0")'),"Desktop version mismatch");
+  assert(read("packaging/windows/Xiansuo.cs").includes('AssemblyVersion("'+version+'.0")'),"Desktop version mismatch");
   assert(read("packaging/windows/desktop.manifest").includes('assemblyIdentity version="'+version+'.0"'),"Manifest version mismatch");
   for(const name of ["Lite","Offline"]){
-    assert(read("README.md").includes("/releases/download/v"+version+"/Zhiye-"+name+"-"+version+"-x64.exe"),
+    assert(read("README.md").includes("/releases/download/v"+version+"/Xiansuo-"+name+"-"+version+"-x64.exe"),
       "README download does not match the "+name+" installer");
   }
   // Only tracked application files, verified artifacts and Windows dependencies.

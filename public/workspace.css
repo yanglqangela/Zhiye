@@ -12,9 +12,6 @@ html[data-theme=azure]{
 }
 html[data-theme=azure] :is(.writeStart,.workspace) .zIcon{stroke-width:1.75}
 html[data-theme=azure] :is(.writeStart h1,#screen h1){letter-spacing:-.035em}
-html[data-theme=azure] :is(.rail .wordmark i,main .brand:before){
-  background-color:var(--wf-accent-fill);box-shadow:-3px 3px 0 #cddaff;border-radius:7px
-}
 html[data-theme=azure] .rail{border-color:var(--wf-border)}
 html[data-theme=azure] .workspace .rail button.active{color:var(--wf-accent)}
 html[data-theme=azure] .toolbar .globalSearch{box-shadow:0 1px 3px #141b3205}
@@ -294,6 +291,7 @@ html:is([data-theme=iris],[data-theme=graphite]) .dayBook .weekReview{border:0}
  .captureHead .folderPick #folderChoice{max-width:100%}
  .captureHead .folderPick{max-width:34%}
  .writeStart header .brand{gap:6px;font-size:18px}
+ .writeStart header .brand .appMark{width:24px;height:24px}
  .writeStart .writeTitle{gap:8px}
  .writeStart .writeTitle h1{font-size:21px}
  .capture .starters button .zIcon,.docbar .firstNote svg,.secureLocal svg{display:none}

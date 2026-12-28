@@ -254,9 +254,10 @@ const names = {
 function render() {
   if (view === "work" && !Q()) view = "notes";
   const questions=view==="work"||view==="questions"||(view==="search"&&questionEntry);
-  document.title=questions?"织页 · Agent · 问题与引用":"织页 · 记录 · 素材与分类";
+  document.title=questions?"线索 · 助手 · 问题与引用":"线索 · 记录 · 素材与分类";
   rail.innerHTML =
-    '<nav class="primaryNav">'+[["records","记录"],["works","作品"],["graph","图谱"],["agent","Agent"]]
+    '<a class="brand" href="/studio#records"><img class="appMark" src="/xiansuo.svg" alt="" width="28" height="28">线索</a>'+
+    '<nav class="primaryNav">'+[["records","记录"],["works","作品"],["graph","图谱"],["agent","助手"]]
     .map(([k,t])=>'<a href="/studio#'+k+'" '+(k===(questions?"agent":"records")?'aria-current="page"':'')+'>'+t+'</a>').join("")+
     '</nav><nav class="secondaryNav">'+
     (questions?b("questions","历史问题"):b("notes","全部素材")+b("inbox","收件箱")+b("data","备份与恢复"))+
@@ -895,7 +896,7 @@ function markdown() {
       "\n\n";
   }
   download(
-    "织页-" +
+    "线索-" +
       q.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, "").slice(0, 40) +
       ".md",
     text,
@@ -1112,7 +1113,7 @@ function action(a, id) {
       let packet;
       try{packet=request("/mine");if(packet.id!==owner.id||packet.generation!==access.generation)throw Error()}catch{access.shield();break}
       download(
-        "织页备份-" + Date.now() + ".json",
+        "线索备份-" + Date.now() + ".json",
         JSON.stringify(packet.notes, null, 2),
         "application/json",
       );

@@ -6,7 +6,7 @@ const state=require("./event-state.cjs"),L=require("./local-evidence.cjs"),bm=re
 const net=require("./encoder.cjs"),privacy=require("./disclosure.cjs");
 const canonical=s=>D.canonical(s).replace(/[\s\p{P}]/gu,"");
 const classes=["none","topic","solves","replaces"];
-const model="织页 · 跨句证据与语义复核";
+const model="线索 · 跨句证据与语义复核";
 const passages=require("./passages.cjs");
 const probability=s=>{
  const largest=Math.max(...s),raw=s.map(x=>Math.exp(x-largest)),sum=raw.reduce((a,b)=>a+b);
@@ -79,7 +79,7 @@ function screen(pool,n,byNote,external,debug){
   if(k>=0&&judge.global[k]>=.87&&judge.detail[k]>=.80&&
     (k!==0||R.uncertain.test(a.text)||E.continuedUse(a.text))&&
     !differentScope(n,a,b.text)&&!differentScope(o,b,a.text)){
-   const accepted=R.edgeFrom(job,local,"织页 · 本机轻量核对");
+   const accepted=R.edgeFrom(job,local,"线索 · 本机轻量核对");
    if(accepted&&D.recordedPair(accepted,n,o)){verdict=local;edge=accepted}
   }
  }

@@ -31,6 +31,6 @@ if(require.main===module){
   const client=net.connect(endpoint,()=>client.write("stop "+hash))
   client.setTimeout(2500,()=>client.destroy(Error("没有响应")))
   client.on("error",()=>{console.error("本目录没有可停止的运行实例。");process.exitCode=1})
-  client.once("data",d=>{if(d.toString()==="closed")console.log("本目录织页已收到停止请求。")})
+  client.once("data",d=>{if(d.toString()==="closed")console.log("本目录线索已收到停止请求。")})
 }
 module.exports={claim,openScreen}

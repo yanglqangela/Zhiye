@@ -15,13 +15,14 @@ const staticFiles = new Set([
   "scene.js", "planets.js", "vendor/three.core.js", "vendor/3d-force-graph.min.js",
   "folio-graph.css", "main.css", "galleryNavigation.js", "helper.js", "helper.css",
   "notes.js", "notes.css", "base.css", "0.jpg", "1.jpg", "2.jpg", "3.jpg",
-  "workspace.css", "icons.js", "paper.webp",
+  "workspace.css", "icons.js", "paper.webp", "xiansuo.svg",
 ]);
 const types = {
   css: "text/css; charset=utf-8",
   js: "application/javascript; charset=utf-8",
   jpg: "image/jpeg",
   webp: "image/webp",
+  svg: "image/svg+xml",
 };
 async function serveStatic(req, res, file) {
   const full = join(assets, file);
@@ -254,10 +255,7 @@ handle=async (req, res) => {
       const active=()=>local?localOwner()===me:!!me&&sessions.get(cookie)===sess&&sess.expires>Date.now();
       const auth = () => check(me&&active(), "请重新验证当前空间", 401);
       if (req.method === "GET") {
-        if (path === "/favicon.ico") {
-          res.statusCode = 204;
-          return res.end();
-        }
+        if (path === "/favicon.ico") return await serveStatic(req, res, "xiansuo.svg");
         if (path === "/session") {
           if(!me && !capability)setDevice(res,key());
           return send({id:me,local,generation});

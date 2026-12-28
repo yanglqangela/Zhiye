@@ -55,7 +55,7 @@ test("站内入口留在主窗口，切换页面前保护草稿",()=>{
  assert.doesNotMatch(workspace,/href="\/(?:relations|u\/)[^>]*target="_blank"/);
  assert.doesNotMatch(file("public/helper.js"),/window\.open\(/);
  assert.match(workspace,/case "nav":[^:]+persist\("draft"\)[^:]+route\(id\)/);
- const host=file("packaging/windows/Zhiye.cs");
+ const host=file("packaging/windows/Xiansuo.cs");
  assert.equal(host.match(/new Window\(/g)?.length,1);
  assert.match(host,/core\.NewWindowRequested[^]+?e\.Handled=true;[^]+?core\.Navigate\(uri\)/);
 });

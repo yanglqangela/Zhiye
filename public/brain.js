@@ -209,8 +209,8 @@ async function brainAction(a,id){
  if(a==="brainRefresh")return brainRecord();
  if(a==="brainLocal"||a==="brainRunLocal"){
   const run=a==="brainRunLocal";
-  if ((run || !s.localAuto) && typeof ZhiyeModels!=="undefined") {
-    if (!await ZhiyeModels.ensure() || !live()) return;
+  if ((run || !s.localAuto) && typeof XiansuoModels!=="undefined") {
+    if (!await XiansuoModels.ensure() || !live()) return;
   }
   const updated=run?await action("localRun",{note:s.note,version:s.version,confirm:true}):await action("localMode",{enabled:!s.localAuto,confirm:true});
   if(!updated)return;
@@ -286,7 +286,7 @@ async function brainAction(a,id){
   if(!confirm((review?"本机初筛后，仅发送需要复核的原句。":"仅用关键词初筛，所有合格候选都可能外发。")+
    (s.localAuto?"当前本机自动关联将关闭，暂停复核后不会自动恢复。":"")+
    "\n\n接收方为 "+s.providers[s.provider].name+" / "+s.model+"。每次正式保存最多发送 3 对原句，每端最多 220 字。服务商可能计费并留存片段，发送后无法撤回。请排除私密记录。确认开启？"))return;
-  if(review&&typeof ZhiyeModels!=="undefined"&&(!await ZhiyeModels.ensure()||!live()||!box.open||brainSheet!==entry))return;
+  if(review&&typeof XiansuoModels!=="undefined"&&(!await XiansuoModels.ensure()||!live()||!box.open||brainSheet!==entry))return;
   result=await action("allow",{confirm:true,mode:review?"review":"external",switchLocal:s.localAuto,provider:s.provider,model:s.model});
  }else if(a==="brainPause"){
   const now=await action("state");if(!now)return;

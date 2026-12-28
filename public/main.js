@@ -19,7 +19,11 @@ const btn = (a, t, cl = "", id = "") =>
   '">' +
   t +
   "</button>";
-const mark = '<a class="brand" href="/">织页<span>ZHIYE</span></a>';
+const brandIcon = "/xiansuo.svg";
+function brandLabel(src = brandIcon) {
+  return '<img class="appMark" alt="" width="28" height="28" src="' + h(src) + '">线索';
+}
+const mark = '<a class="brand" href="/">' + brandLabel() + '</a>';
 let me, db, gallery, selection, localMode=false;
 async function api(path,data){
   const changing=["login","register","logout","bind"].includes(path);
@@ -147,9 +151,9 @@ function browse() {
   });
 }
 browse();
-function readonly(g, src) {
+function readonly(g, src, logo) {
   return (
-    '<header><strong class="brand">织页<span>ZHIYE</span></strong><small>作品展　 /　 ' +
+    '<header><strong class="brand">' + brandLabel(logo) + '</strong><small>作品展　 /　 ' +
     String(g.works.length).padStart(2, "0") +
     "</small></header>" +
     plate(g, src)
@@ -177,6 +181,9 @@ async function exportFile(g) {
       }),
     );
   }
+  const iconResponse = await fetch(brandIcon);
+  if (!iconResponse.ok) throw Error("无法读取应用图标，请重新打开线索后导出。");
+  const logo = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(await iconResponse.text());
   const css = (
     await Promise.all(
       ["main.css", "folio-themes.css", "space.css", "finish.css"].map(async (f) => {
@@ -189,11 +196,11 @@ async function exportFile(g) {
     '<!doctype html><html lang="zh-CN" data-theme="' +
     h(g.theme || "azure") +
     '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>' +
-    h(g.name || "织页") +
-    " · 作品展</title><style>" +
+    h(g.name || "线索") +
+    ' · 作品展</title><link rel="icon" href="' + h(logo) + '"><style>' +
     FolioAppearance.galleryStyles(css,g.theme) + FolioAppearance.exportFont(g.theme) +
     '</style><body><main'+(singleTextWork(g)?' class="single-text-work"':"")+'>' +
-    readonly(g, (x) => map.get(x)) +
+    readonly(g, (x) => map.get(x), logo) +
     "</main><script>(" +
     browse.toString() +
     ")()</script></body></html>";
@@ -728,7 +735,7 @@ window.onpageshow = (e) => {
   me=session.id;localMode=session.local;
   if (location.pathname === "/explore") return studio();
   if (["/","/studio","/index.html"].includes(location.pathname)) {
-    document.title="织页 · 记录";
+    document.title="线索 · 记录";
     if(!me){firstRecord();if(legacyTarget())auth(false);return}
     access.bind(session);
     if(legacyTarget())return location.replace(legacyTarget());
@@ -740,7 +747,7 @@ window.onpageshow = (e) => {
   const offline=e instanceof TypeError;
   root.className="startupIssue";
   root.innerHTML='<section><h1>'+(offline?"暂时连不上本机服务":"页面未能打开")+
-    '</h1><p>'+(offline?"请确认织页仍在运行，再重新连接。":h(e.message))+
+    '</h1><p>'+(offline?"请确认线索仍在运行，再重新连接。":h(e.message))+
     '</p><button type="button" class="black">重新尝试</button></section>';
   root.querySelector("button").onclick=()=>location.reload();
 });

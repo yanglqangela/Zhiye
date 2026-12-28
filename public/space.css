@@ -254,13 +254,6 @@ pre {
   font-weight: 700;
   padding-left: 14px;
 }
-.wordmark i {
-  width: 23px;
-  height: 23px;
-  border: 6px solid var(--wf-accent);
-  border-radius: 50%;
-  display: block;
-}
 .rail button {
   display: flex;
   align-items: center;

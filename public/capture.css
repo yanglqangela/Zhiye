@@ -3,7 +3,6 @@
 .writeStart header {height:88px;padding:0;border-bottom:1px solid var(--wf-border);display:flex;align-items:center;justify-content:space-between}
 .writeStart header nav {display:flex;align-items:center;gap:26px;font-size:15px}
 .writeStart .brand {font-size:23px;letter-spacing:-.035em}
-.writeStart .brand:before {content:"";display:inline-block;width:22px;height:22px;border:6px solid var(--wf-accent);border-radius:50%;box-sizing:border-box;margin:0 11px -3px 0}
 .writeStart .existingLogin {font-weight:600}
 .join {border:1px solid var(--wf-border);border-radius:8px;padding:6px 16px}
 .startGrid {display:grid;grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);gap:6%;margin-top:clamp(34px,6vh,74px)}
@@ -61,8 +60,6 @@
  .writeStart header {height:64px}
  .writeStart header nav {font-size:13px;gap:14px}
  .writeStart .brand {font-size:18px}
- .writeStart .brand:before {width:18px;height:18px;border-width:5px;margin-right:8px}
- .writeStart .brand span {display:none}
  .writeStart .join {padding:4px 10px}
  .startGrid {display:block;margin-top:28px}
  .writeTitle {margin-bottom:16px}
@@ -213,7 +210,6 @@
 @media(max-width:360px){
  .writeStart header nav {gap:9px;font-size:13px}
  .writeStart header .brand {font-size:19px}
- .writeStart header .brand:before {margin-right:6px}
  .docbar button,.privacy,.subLinks a {font-size:12px}
  .privacy svg {display:none}
  .docbar {gap:7px}

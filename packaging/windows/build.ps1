@@ -42,7 +42,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Failed to stage application' }
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
 & $MakeNSIS /INPUTCHARSET UTF8 /V3 /DLITE "/DWORK=$work" "/DPAYLOAD=$payload" packaging/windows/setup.nsi
 if ($LASTEXITCODE -ne 0) { throw 'Lite installer compilation failed' }
-$packages = @(Get-ChildItem -LiteralPath $work -File -Filter 'Zhiye-*-x64.exe')
+$packages = @(Get-ChildItem -LiteralPath $work -File -Filter 'Xiansuo-*-x64.exe')
 if ($packages.Count -ne 2) { throw 'Expected both Windows installers' }
 foreach ($exe in $packages) {
 $hash = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()

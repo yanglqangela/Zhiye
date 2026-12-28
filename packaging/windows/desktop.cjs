@@ -31,14 +31,14 @@ async function compile({work,stage,deps,source}){
   run(csc,["/nologo","/codepage:65001","/target:winexe","/platform:x64","/optimize+",
     "/reference:System.Windows.Forms.dll","/reference:System.Drawing.dll",
     ...bindings.map(f=>"/reference:"+path.join(stage,f)),
-    "/win32icon:"+path.join(work,"Zhiye.ico"),"/win32manifest:"+path.join(__dirname,"desktop.manifest"),
-    ...(source?["/define:SOURCE_TREE"]:[]),"/out:"+path.join(stage,"Zhiye.exe"),path.join(__dirname,"Zhiye.cs")]);
+    "/win32icon:"+path.join(work,"Xiansuo.ico"),"/win32manifest:"+path.join(__dirname,"desktop.manifest"),
+    ...(source?["/define:SOURCE_TREE"]:[]),"/out:"+path.join(stage,"Xiansuo.exe"),path.join(__dirname,"Xiansuo.cs")]);
   if(source)fs.writeFileSync(path.join(stage,"node.path"),process.execPath,"utf8");
 }
 module.exports={compile};
 if(require.main===module)(async()=>{
   const stage=path.join(root,".cache","desktop"),work=path.join(root,".cache","desktop-build");
-  const exe=path.join(stage,"Zhiye.exe");
+  const exe=path.join(stage,"Xiansuo.exe");
   if(!fs.existsSync(exe)&&process.argv.includes("--stop")){
     run(process.execPath,[path.join(root,"launcher.cjs"),"stop"]);
     return;

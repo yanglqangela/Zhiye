@@ -34,14 +34,7 @@ body dialog :is(input,textarea,select):not([type=checkbox],[type=radio],[type=fi
 body dialog :is(h2,h3){letter-spacing:-.015em;line-height:1.45}
 body dialog :is(small,p){line-height:1.76}
 body .brand,.writeStart header .brand,.rail .wordmark{display:inline-flex;align-items:center;gap:10px;letter-spacing:.015em;font-weight:750;color:var(--wf-text);font-size:21px}
-body .brand span{font:650 11px var(--wf-font);letter-spacing:.16em;color:var(--wf-muted);margin:3px 0 0 -3px}
-body .brand:before,.writeStart header .brand:before,.rail .wordmark i{
- content:"";width:26px;height:29px;flex:none;margin:0;border:none;border-radius:8px 4px 8px 4px;
- background:linear-gradient(var(--wf-on-accent) 0 0) 6px 9px/14px 2px no-repeat,
- linear-gradient(var(--wf-on-accent) 0 0) 6px 15px/9px 2px no-repeat,var(--wf-accent-fill);
- transform:skewY(-6deg);box-shadow:-4px 3px 0 color-mix(in srgb,var(--wf-accent) 20%,transparent)
-}
-html[data-theme=graphite] .brand:before,html[data-theme=graphite] .rail .wordmark i{background-color:var(--wf-accent)}
+body :is(.brand,.wordmark) .appMark{display:block;flex:none;width:28px;height:28px;margin:0;border-radius:26%;box-shadow:0 0 0 1px #929cac36;object-fit:contain}
 main:not(.workspace)>header{border-bottom-color:var(--wf-border);min-height:68px}
 main:not(.workspace)>header nav{font-size:14px;font-weight:550}
 main:not(.workspace)>header nav :is(button:not(.black),a:not(.black)):hover{color:var(--wf-accent)}
@@ -154,6 +147,8 @@ body main .intro p{line-height:1.82}
 /* Knowledge collection, materials and questions */
 body.legacy{background-color:var(--wf-bg)}
 .legacy #rail{border-color:var(--wf-border);background:var(--wf-surface)}
+.legacy #rail .brand{margin-right:12px;white-space:nowrap;font-size:19px}
+@media(max-width:960px){.legacy #rail .brand{display:none}}
 .legacy #rail .primaryNav a{font-size:14px;font-weight:550}
 .legacy #rail .secondaryNav button{border-radius:9px}
 .legacy #rail .secondaryNav button:hover{background:var(--wf-selected);color:var(--wf-accent)}
@@ -188,7 +183,7 @@ body.legacy{background-color:var(--wf-bg)}
  .brainSheet .brainQuote{padding:11px}
 }
 @media(max-width:620px){
- .writeStart .brand span,.capture .writeActions kbd{display:none}
+ .capture .writeActions kbd{display:none}
  .writeStart header .brand{font-size:18px}
  .writeStart .writeTitle{margin-bottom:14px}
  .writeStart .capture .captureHead{padding-bottom:8px}
@@ -293,9 +288,6 @@ html[data-theme=graphite] .wf-graph .fg-head{border-bottom:1px solid var(--map-r
 /* 素白 · keep the persisted azure ID for existing libraries and links. */
 html[data-theme=azure] :is(.rail,.legacy #rail){background:#fff;border-color:var(--wf-border)}
 html[data-theme=azure] .rail .wordmark{letter-spacing:.04em;font-weight:650}
-html[data-theme=azure] .rail .wordmark i,html[data-theme=azure] main .brand:before{
- border-radius:6px;transform:none;box-shadow:none
-}
 html[data-theme=azure] .rail button.active:after{display:none}
 html[data-theme=azure] :is(.rail button,.legacy #rail .primaryNav a){border-radius:8px}
 html[data-theme=azure] :is(.rail button.active,.legacy #rail a[aria-current=page]){
@@ -391,8 +383,8 @@ html[data-theme=classic] :is(.wordmark,.brand,.intro h1,.writeTitle h1,
 }
 html[data-theme=classic] :is(.wordmark,.brand,.recordgrid h2,.emptyRecent h2,dialog>h2,.records .metric b){font-size:24px}
 html[data-theme=classic] :is(.intro h1,.writeTitle h1,#screen:not(.graph) h1){font-size:36px;line-height:1.35}
-html[data-theme=classic] main .brand:before,html[data-theme=classic] .writeTitle small:before,
-html[data-theme=classic] :is(.rail .wordmark i,.records .metric svg,
+html[data-theme=classic] .writeTitle small:before,
+html[data-theme=classic] :is(.records .metric svg,
  .rail button[data-action=nav] svg,.toolbar .globalSearch svg,.themeDisc){
  display:inline-block;flex:none;width:24px;height:24px;padding:0;box-shadow:none;
  margin:0;border:0;border-radius:0;transform:none;
@@ -400,7 +392,6 @@ html[data-theme=classic] :is(.rail .wordmark i,.records .metric svg,
  image-rendering:pixelated
 }
 html[data-theme=classic] :is(.rail button[data-action=nav],.records .metric,.toolbar .globalSearch) svg > *{display:none}
-html[data-theme=classic] .rail .wordmark i,html[data-theme=classic] main .brand:before{--sprite:62.5%;width:32px;height:32px}
 html[data-theme=classic] :is(.rail [data-id=works],.records .metric:nth-child(2)){--sprite:12.5%}
 html[data-theme=classic] .records .metric:nth-child(3){--sprite:25%}
 html[data-theme=classic] .rail [data-id=graph]{--sprite:37.5%}
@@ -627,7 +618,6 @@ html[data-theme=iris] .workspace .rail{
 html[data-theme=iris] .rail .wordmark{
  color:#fffbef;letter-spacing:.045em;font-weight:680
 }
-html[data-theme=iris] .rail .wordmark i{background-color:#fff3d9;border-radius:50%;background-size:85%}
 html[data-theme=iris] .rail .foot{border-color:#ffffff29}
 html[data-theme=iris] .rail button{color:#c9dfda;border-radius:12px}
 html[data-theme=iris] .rail button:not(.active):hover{color:white;background:#215157}

@@ -57,7 +57,7 @@ function localSandbox(t) {
 test("静态资源按版本重验证，页面、接口和私密图片禁止缓存",async t=>{
  const base=await localSandbox(t).start();
  for(const [file,type] of [["brain.js","application/javascript"],["main.css","text/css"],["0.jpg","image/jpeg"],["vendor/three.core.js","application/javascript"],
-   ["icons.js","application/javascript"],["workspace.css","text/css"],["paper.webp","image/webp"]]){
+   ["icons.js","application/javascript"],["workspace.css","text/css"],["paper.webp","image/webp"],["xiansuo.svg","image/svg+xml"]]){
   const first=await fetch(base+"/"+file);
   assert.equal(first.status,200);
   assert.equal(first.headers.get("cache-control"),"private, no-cache");
@@ -73,6 +73,9 @@ test("静态资源按版本重验证，页面、接口和私密图片禁止缓�
   assert.equal(stale.status,200);
   await stale.arrayBuffer();
  }
+ const favicon=await fetch(base+"/favicon.ico");
+ assert.equal(favicon.headers.get("content-type"),"image/svg+xml");
+ assert.equal(await favicon.text(),fs.readFileSync(path.join(__dirname,"../public/xiansuo.svg"),"utf8"));
  const session=await fetch(base+"/session");
  const cookie=session.headers.get("set-cookie").split(";")[0];
  const image=fs.readFileSync(path.join(__dirname,"../public/0.jpg"),"base64");

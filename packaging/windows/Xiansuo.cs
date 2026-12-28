@@ -9,11 +9,11 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("织页")]
-[assembly: AssemblyProduct("织页 ZHIYE")]
-[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyTitle("线索")]
+[assembly: AssemblyProduct("线索")]
+[assembly: AssemblyVersion("0.5.1.0")]
 
-internal static class Zhiye {
+internal static class Xiansuo {
     static readonly string Bin = AppDomain.CurrentDomain.BaseDirectory;
 #if SOURCE_TREE
     static readonly string Home = Path.GetFullPath(Path.Combine(Bin, @"..\.."));
@@ -76,10 +76,10 @@ internal static class Zhiye {
     internal static void Report(Exception e) {
         Result=1;
         string detail=e is WebView2RuntimeNotFoundException
-            ? "请安装 Microsoft Edge WebView2 运行时，再次打开织页。"
+            ? "请安装 Microsoft Edge WebView2 运行时，再次打开线索。"
             : e.Message;
         if(Checking)Console.Error.WriteLine(detail);
-        else MessageBox.Show(detail,"织页",MessageBoxButtons.OK,MessageBoxIcon.Error);
+        else MessageBox.Show(detail,"线索",MessageBoxButtons.OK,MessageBoxIcon.Error);
     }
 
     static bool Acquire(Mutex gate,int ms) {
@@ -142,7 +142,7 @@ internal sealed class Window : Form {
     readonly Stopwatch elapsed=Stopwatch.StartNew();
 
     internal Window(){
-        Text="织页";
+        Text="线索";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         AutoScaleMode=AutoScaleMode.Dpi;
@@ -153,19 +153,19 @@ internal sealed class Window : Form {
         }
         MinimumSize=new Size(Math.Min(780,screen.Width),Math.Min(520,screen.Height));
         BackColor=Color.FromArgb(245,247,251);
-        var opening=new Label {Text="织页   ·   正在打开本机空间",Dock=DockStyle.Fill,
+        var opening=new Label {Text="线索   ·   正在打开本机空间",Dock=DockStyle.Fill,
             TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.FromArgb(48,89,235),
             Font=new Font("Microsoft YaHei UI",13)};
         Controls.Add(view);Controls.Add(opening);
         view.Dock=DockStyle.Fill;
         view.DefaultBackgroundColor=BackColor;
         opening.BringToFront();
-        if(Zhiye.Checking){ShowInTaskbar=false;Opacity=0;}
+        if(Xiansuo.Checking){ShowInTaskbar=false;Opacity=0;}
         Shown+=async delegate {
             try {
-                await Zhiye.Prepare();
+                await Xiansuo.Prepare();
                 if(IsDisposed)return;
-                await view.EnsureCoreWebView2Async(Zhiye.Environment2);
+                await view.EnsureCoreWebView2Async(Xiansuo.Environment2);
                 if(IsDisposed)return;
                 var core=view.CoreWebView2;
                 core.Settings.IsStatusBarEnabled=false;
@@ -210,22 +210,23 @@ internal sealed class Window : Form {
                     if(IsDisposed)return;
                     if(!e.IsSuccess){
                         if(e.WebErrorStatus!=CoreWebView2WebErrorStatus.OperationCanceled && !loaded)
-                            Fail(new Exception("无法加载织页。请确认本机服务已就绪。"));
+                            Fail(new Exception("无法加载线索。请确认本机服务已就绪。"));
                         return;
                     }
                     loaded=true;
                     opening.Visible=false;
                     view.Focus();
-                    if(Zhiye.Checking){
+                    if(Xiansuo.Checking){
                         try{
-                            if(Zhiye.CheckDemo){
+                            if(Xiansuo.CheckDemo){
                                 await CheckWorkspace(core);
                                 allowClose=true;
                                 Close();
                                 return;
                             }
-                            await Expect(core,"location.pathname==='/studio' && location.hash==='#records' && " +
-                                "typeof ZhiyeModels!=='undefined' && document.querySelector('main #quick') && " +
+                            await Expect(core,"document.title.startsWith('线索') && document.querySelector('.appMark')?.naturalWidth>0 && " +
+                                "location.pathname==='/studio' && location.hash==='#records' && " +
+                                "typeof XiansuoModels!=='undefined' && document.querySelector('main #quick') && " +
                                 "document.querySelector('#focusWriting .zIcon') && document.querySelector('[data-action=record]')",
                                 "记录编辑器与保存按钮");
                             if(await core.ExecuteScriptAsync("!!document.querySelector('main.writeStart')")=="true"){
@@ -234,24 +235,24 @@ internal sealed class Window : Form {
                                     "Array.from(document.styleSheets).some(s=>s.href?.endsWith('/workspace.css'))",
                                     "空白编辑器、封面和样式");
                             }
-                            Console.WriteLine("Desktop records view ready, port "+Zhiye.Port);
+                            Console.WriteLine("Desktop records view ready, port "+Xiansuo.Port);
                             allowClose=true;
                             Close();
                         }catch(Exception error){Fail(error);}
                     }
                 };
-                core.Navigate(Zhiye.CheckDemo?Zhiye.Origin+"/explore?theme=azure#profile":Zhiye.Landing);
+                core.Navigate(Xiansuo.CheckDemo?Xiansuo.Origin+"/explore?theme=azure#profile":Xiansuo.Landing);
             }catch(Exception error){if(!IsDisposed)Fail(error);}
         };
         timer.Interval=200;
         timer.Tick+=delegate{
-            if(Zhiye.Quit.WaitOne(0)){Close();return;}
-            if(Zhiye.Restore.WaitOne(0)){
+            if(Xiansuo.Quit.WaitOne(0)){Close();return;}
+            if(Xiansuo.Restore.WaitOne(0)){
                 if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
                 Show();Activate();BringToFront();
             }
             if(!loaded && elapsed.Elapsed.TotalSeconds>40)
-                Fail(new Exception("织页启动超时，请重新打开。"));
+                Fail(new Exception("线索启动超时，请重新打开。"));
         };
         timer.Start();
     }
@@ -271,7 +272,8 @@ internal sealed class Window : Form {
     async Task CheckWorkspace(CoreWebView2 core){
         const string visible="document.documentElement.scrollWidth<=innerWidth+1";
         const string navigation="document.querySelectorAll('.rail [data-action=nav]').length===4 && !document.querySelector('[data-id=relations], a[href*=relations]')";
-        await Expect(core,"document.querySelector('.profile .centerPiece') && "+navigation+" && "+visible,"作品列表");
+        await Expect(core,"document.querySelector('.wordmark')?.textContent==='线索' && document.querySelector('.wordmark .appMark')?.naturalWidth>0 && " +
+            "document.querySelector('.profile .centerPiece') && "+navigation+" && "+visible,"应用标识和作品列表");
         await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=works]').click()");
         await Expect(core,"document.querySelector('#screen.works') && "+navigation,"切换作品");
         await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=graph]').click()");
@@ -285,7 +287,7 @@ internal sealed class Window : Form {
     static bool IsLocal(string value) {
         Uri u;
         return Uri.TryCreate(value,UriKind.Absolute,out u) && u.UserInfo=="" &&
-               u.GetLeftPart(UriPartial.Authority)==Zhiye.Origin;
+               u.GetLeftPart(UriPartial.Authority)==Xiansuo.Origin;
     }
 
     static void External(string value){
@@ -299,7 +301,7 @@ internal sealed class Window : Form {
     void Fail(Exception error) {
         if(IsDisposed)return;
         timer.Stop();
-        Zhiye.Report(error);
+        Xiansuo.Report(error);
         allowClose=true;
         Close();
     }
@@ -310,7 +312,7 @@ internal sealed class Window : Form {
         const string test="(typeof uncommitted==='function' && !!uncommitted()) || (typeof dirty!=='undefined' && !!dirty)";
         try{if(await view.CoreWebView2.ExecuteScriptAsync(test)=="false")return true;}
         catch(Exception){ }
-        return MessageBox.Show(this,"可能还有未保存的内容。确认放弃并关闭？","织页",
+        return MessageBox.Show(this,"可能还有未保存的内容。确认放弃并关闭？","线索",
           MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
     }
 

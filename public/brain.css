@@ -50,7 +50,7 @@
 }
 @media(max-width:360px){
  .capture>.flex{flex-wrap:wrap;row-gap:3px}.capture .writeActions{margin-left:auto}
- .writeStart .brand:before{display:none}.writeStart header .brand{font-size:18px}
+ .writeStart header .brand{font-size:18px}
  .workspace .toolbar .secureLocal{font-size:12px}
  .recordgrid .capture #quick{min-height:68px}
  .fileTabs{gap:9px}.wf-graph .fg-tools{width:calc(100% - 98px)}

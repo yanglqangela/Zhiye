@@ -1,6 +1,6 @@
 "use strict";
 // Only a local control message is sent here. Downloading requires a separate click.
-const ZhiyeModels=(()=>{
+const XiansuoModels=(()=>{
   let pending;
   async function call(action){
     const response=await fetch("/model-assets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action})});
@@ -13,7 +13,7 @@ const ZhiyeModels=(()=>{
       const dialog=document.createElement("dialog");
       dialog.id="modelInstaller";
       dialog.setAttribute("aria-labelledby","modelTitle");
-      dialog.innerHTML='<div class="mi-heading"><span>织页 · 本机自动关联</span><strong>3 个模型</strong></div>'+
+      dialog.innerHTML='<div class="mi-heading"><span>线索 · 本机自动关联</span><strong>3 个模型</strong></div>'+
         '<h2 id="modelTitle">给笔记装上本机语义模型</h2>'+
         '<p>从 GitHub 下载一次，之后可以离线使用。下载时只请求模型文件，不会上传笔记。开启 API 复核后，疑难片段会按授权交给服务商。</p>'+
         '<div class="mi-meter"><div><b></b><span></span></div><progress aria-label="模型下载进度"></progress></div>'+
@@ -51,7 +51,7 @@ const ZhiyeModels=(()=>{
         }catch{
           if(done||ticket!==serial)return;
           start.disabled=false;start.textContent="重新检查";
-          info.textContent="未能连接本机服务，请确认织页仍在运行。";
+          info.textContent="未能连接本机服务，请确认线索仍在运行。";
           state={phase:"unknown"};
         }
       }

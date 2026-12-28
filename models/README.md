@@ -1,4 +1,4 @@
-# 织页离线语义模型
+# 线索离线语义模型
 
 当前版本按需加载三个模型，共 215,290,147 字节。请从[models-v2 发布页](https://github.com/yanglqangela/Zhiye/releases/tag/models-v2)下载，或在项目根目录执行 `gh release download models-v2 --repo yanglqangela/Zhiye --pattern "*.onnx" --dir models`。词表和校验清单随源码提供。若从八模型版升级，三个同名文件可原样复用。
 
@@ -35,7 +35,7 @@ python scripts/merge-entailment.py scratch/identity/identity.onnx scratch/entail
 
 进展与选段模型的训练数据有 3,209 个事项对和 975 个选段边界。事项是否相同和条件关系用不同输出，只有标注为相关的训练对参与类别学习。边界任务的输入是对端原文和两句按原序排列的候选，标注来自已发布的主文及旁事范围。处理真实笔记时，这个模型只看到原本就可由本机分析的相邻段。推断不需要题库。
 
-新模型的 nli 目录应放置上述固定版本的 config.json、vocab.txt 和 pytorch_model.bin。源权重 SHA-256 为 `3ee7de12d0dc27d21a3e4a8713e270fa431102c20d74351b876d76f9c8a30b03`。采用 [Apache 2.0 许可](../docs/Apache-2.0.txt)，来源为 IDEA-CCNL 的 Fengshenbang 团队。织页修改了分类头和最后三层参数，导出为按通道量化的本机推断文件，原始权重无需随应用分发。与 BGE 的词表哈希相同。
+新模型的 nli 目录应放置上述固定版本的 config.json、vocab.txt 和 pytorch_model.bin。源权重 SHA-256 为 `3ee7de12d0dc27d21a3e4a8713e270fa431102c20d74351b876d76f9c8a30b03`。采用 [Apache 2.0 许可](../docs/Apache-2.0.txt)，来源为 IDEA-CCNL 的 Fengshenbang 团队。线索修改了分类头和最后三层参数，导出为按通道量化的本机推断文件，原始权重无需随应用分发。与 BGE 的词表哈希相同。
 
 按每批三对检查，开发验证中的 89 个事项对，浮点模型命中 83 个，分通道缩小范围量化后命中 82 个。21 个边界全部命中，正例只有 1 个。上述为单分支开发验证，无法代表独立盲测的精确率或旁事风险。
 
