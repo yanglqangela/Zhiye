@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("线索")]
 [assembly: AssemblyProduct("线索")]
-[assembly: AssemblyVersion("0.5.1.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
 
 internal static class Xiansuo {
     static readonly string Bin = AppDomain.CurrentDomain.BaseDirectory;
@@ -38,7 +38,7 @@ internal static class Xiansuo {
         var info = new ProcessStartInfo(Node,"launcher.cjs " + command) {
             WorkingDirectory = Home, UseShellExecute = false, CreateNoWindow = true
         };
-        foreach (var key in new[]{"NODE_OPTIONS","NODE_PATH","NODE_COMPILE_CACHE"})
+        foreach (var key in new[]{"NODE_OPTIONS","NODE_PATH","NODE_COMPILE_CACHE","ATELIER_SHARE_ORIGIN"})
             info.EnvironmentVariables.Remove(key);
         info.EnvironmentVariables["ATELIER_NO_BROWSER"]="1";
         return Process.Start(info);
@@ -275,7 +275,9 @@ internal sealed class Window : Form {
         await Expect(core,"document.querySelector('.wordmark')?.textContent==='线索' && document.querySelector('.wordmark .appMark')?.naturalWidth>0 && " +
             "document.querySelector('.profile .centerPiece') && "+navigation+" && "+visible,"应用标识和作品列表");
         await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=works]').click()");
-        await Expect(core,"document.querySelector('#screen.works') && "+navigation,"切换作品");
+        await Expect(core,"document.querySelector('#screen.works .demoExhibit')?.href === 'https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo' && " +
+            "typeof XiansuoSharing?.open==='function' && typeof window.XiansuoExhibition?.mount==='function' && " +
+            "typeof qrcode==='function' && !document.querySelector('#screen .shareOne') && "+navigation,"作品展、二维码和示例只读模式");
         await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=graph]').click()");
         await Expect(core,"document.querySelector('#screen.graph .wf-graph') && "+navigation,"图谱");
         Width=MinimumSize.Width;

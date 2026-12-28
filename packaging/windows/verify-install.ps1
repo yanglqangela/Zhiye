@@ -19,7 +19,7 @@ const db = new (require("node:sqlite").DatabaseSync)(process.argv[1],{readOnly:t
 const assert = require("node:assert/strict");
 try {
   assert.equal(db.prepare("PRAGMA quick_check").get().quick_check,"ok");
-  for (const table of ["users","media","social"])
+  for (const table of ["users","media","social","share_accounts","share_links"])
     assert.equal(db.prepare("SELECT count(*) AS n FROM "+table).get().n,0,table);
 } finally { db.close(); }
 '@

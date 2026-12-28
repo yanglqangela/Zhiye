@@ -16,6 +16,7 @@ const staticFiles = new Set([
   "folio-graph.css", "main.css", "galleryNavigation.js", "helper.js", "helper.css",
   "notes.js", "notes.css", "base.css", "0.jpg", "1.jpg", "2.jpg", "3.jpg",
   "workspace.css", "icons.js", "paper.webp", "xiansuo.svg",
+  "sharing.js", "sharing.css", "vendor/qrcode.js", "exhibition.js", "exhibition.css",
 ]);
 const types = {
   css: "text/css; charset=utf-8",
@@ -46,7 +47,7 @@ const port = Number(process.env.ATELIER_PORT || 4493),
   origin = "http://" + host;
 async function start(){
   if(!Number.isInteger(port)||port<1||port>65535)throw Error("请指定有效的本机端口。");
-  let db,control,handle,insight,stopping=false;
+  let db,control,handle,insight,shares,stopping=false;
   const models=require("./model-assets.cjs").installed();
   const idle=new Set();
   let requests=0,closed=false;
@@ -72,7 +73,7 @@ async function start(){
   });
   function shutdown(){
     if(stopping)return;
-    stopping=true;models.pause();insight?.close();
+    stopping=true;models.pause();insight?.close();shares?.close();
     server.close(()=>{closed=true;finish()});
     for(const socket of idle)socket.destroy();
   }
@@ -214,6 +215,16 @@ const demo = model.demo({
   })),
 });
 const validate = require("./check.cjs");
+// The destination is a deployment setting, never a URL supplied by a workspace,
+// a web request, a shared file or an imported note.
+shares=require("./shares.cjs").createShares({
+  db, origin:process.env.ATELIER_SHARE_ORIGIN||"https://xiansuo-gallery.quainthippo6.chatgpt.site",
+  read(id){
+    const r=get(id);
+    return r && {state:JSON.parse(r.state),rev:r.rev};
+  },
+  project:(state,id)=>pub(state,id)
+});
 const brain=require("./analysis.cjs");
 insight=brain.service({
   read:id=>JSON.parse(get(id).state),
@@ -555,6 +566,16 @@ handle=async (req, res) => {
         return send({});
       }
       check(a.id === me, "当前账号已切换，请刷新", 403);
+      if(path==="/shares"){
+        check(!local && a.generation===generation,"请设置并验证本机口令后再分享。",403);
+        if(["connect","create","update"].includes(a.op)){
+          check(sess?.recovered,"请先在本机验证登录名和口令。",403);
+          check(get(me)?.rev===a.rev,"作品或资料有更新，请刷新后再试。",409);
+        }
+        const value=await shares.handle(a,{owner:me,active});
+        auth();
+        return send(value);
+      }
       if(path==="/brain"){
         check(a.generation===generation,"当前会话已变化",403);
         const versioned=["localMode","localRun","detail","preview","answer","retry","analyze","exclude","allow"].includes(a.op);
@@ -747,7 +768,16 @@ handle=async (req, res) => {
         s.relations = s.relations.filter((p) => p.every((id) => valid.has(id)));
       }
       if(["/relation","/work","/delete"].includes(path))delta=brain.changed(s,JSON.parse(r.state),true);
-      saveState(r, s);
+      // A change in what the author allows to be shared and the resulting
+      // delivery queue entry must commit together, even without a connection.
+      if(["/work","/toggle","/delete","/move","/curate","/profile","/theme"].includes(path)){
+        db.exec("BEGIN IMMEDIATE");
+        try{
+          saveState(r,s);
+          shares.changed(me);
+          db.exec("COMMIT");
+        }catch(e){ db.exec("ROLLBACK");throw e }
+      }else saveState(r, s);
       if(delta)insight.committed(me,generation,delta);
       send({ rev: r.rev + 1,...(path==="/knowledge"?{published:s.notes.q,working:documents.split(s).working}:{}) });
     } catch (e) {

@@ -24,7 +24,7 @@ function brandLabel(src = brandIcon) {
   return '<img class="appMark" alt="" width="28" height="28" src="' + h(src) + '">线索';
 }
 const mark = '<a class="brand" href="/">' + brandLabel() + '</a>';
-let me, db, gallery, selection, localMode=false;
+let me, db, gallery, localMode=false;
 async function api(path,data){
   const changing=["login","register","logout","bind"].includes(path);
   const serial=access.epoch,owner=access.id;
@@ -151,66 +151,100 @@ function browse() {
   });
 }
 browse();
-function readonly(g, src, logo) {
-  return (
-    '<header><strong class="brand">' + brandLabel(logo) + '</strong><small>作品展　 /　 ' +
-    String(g.works.length).padStart(2, "0") +
-    "</small></header>" +
-    plate(g, src)
-  );
+// Compare only the chosen public material. Reactions, unselected works and
+// fields never become part of an export, even if the server grows new fields.
+function checkedExhibition(latest, chosen) {
+  const changed = () => { throw Error("展出内容或公开范围已变化，请重新预览。") };
+  if (!latest?.id || latest.id !== chosen?.id || latest.theme !== chosen.theme ||
+      !["azure","iris","graphite","classic"].includes(latest.theme) ||
+      !Array.isArray(chosen.works) || !chosen.works.length || !Array.isArray(latest.works)) changed();
+  const snapshot = {id:latest.id, theme:latest.theme, title:typeof chosen.title==="string" ? chosen.title.trim() : ""};
+  for (const field of ["name","bio","skills","avatar","banner"]) {
+    const value = chosen[field] ?? "";
+    if (typeof value !== "string" || (value && value !== latest[field])) changed();
+    snapshot[field] = value;
+  }
+  const sites = chosen.sites ?? [];
+  if (!Array.isArray(sites) || !sites.every(url => typeof url==="string" && latest.sites?.includes(url))) changed();
+  snapshot.sites = [...new Set(sites)];
+  function project(work) {
+    if (!work?.id || typeof work.id !== "string") changed();
+    const result = {id:work.id, featured:work.featured===true};
+    for (const key of ["title","description","year","category","cover","role","team","stack","problem","plan",
+        "challenge","result","verification","code","proofLabel","proofUrl","url","repo","demoUrl","docs"]) {
+      if (typeof work[key] === "string" && work[key]) result[key] = work[key];
+    }
+    result.images = (work.images || []).filter(id => typeof id==="string" && id);
+    result.sections = (work.sections || []).filter(s => typeof s?.title==="string" && typeof s.body==="string")
+      .map(({title,body}) => ({title,body}));
+    return result;
+  }
+  const selected = chosen.works.map(project), ids = new Set(selected.map(w => w.id));
+  snapshot.works = latest.works.filter(w => ids.has(w.id)).map(project);
+  if (ids.size !== selected.length || JSON.stringify(snapshot.works) !== JSON.stringify(selected)) changed();
+  return snapshot;
 }
 async function exportFile(g) {
-  const serial=access.epoch;access.requireActive(serial);
-  const map = new Map();
-  for (let x of [
-    g.avatar,
-    g.banner,
-    ...g.works.flatMap((w) => [w.cover, ...w.images]),
-  ].filter(Boolean)) {
-    if (map.has(x)) continue;
-    let r = await fetch(img(g, x));
-    if (!r.ok) throw Error("图片已撤下，请刷新");
-    let blob = await r.blob();
-    map.set(
-      x,
-      await new Promise((resolve, reject) => {
-        let fr = new FileReader();
-        fr.onload = () => resolve(fr.result);
-        fr.onerror = reject;
-        fr.readAsDataURL(blob);
-      }),
-    );
+  const serial = access.epoch;
+  access.requireActive(serial);
+  const path = "gallery/" + db.id;
+  const chosen = checkedExhibition(await api(path), g);
+  const images = [], aliases = new Map();
+  for (const id of [chosen.avatar, chosen.banner, ...chosen.works.flatMap(w => [w.cover, ...w.images])]) {
+    if (!id || aliases.has(id)) continue;
+    if (!/^[a-z0-9-]{1,80}$/i.test(id) || id.startsWith("note-")) throw Error("图片不可用，请重新预览。");
+    const response = await fetch(img(chosen, id), {cache:"no-store", redirect:"error"});
+    if (!response.ok) throw Error("图片已撤下，请重新预览。");
+    const blob = await response.blob();
+    if (blob.type !== "image/jpeg") throw Error("图片格式异常，请重新预览。");
+    const data = await new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(Error("图片读取失败，请重新导出。"));
+      reader.readAsDataURL(blob);
+    });
+    aliases.set(id, String(images.length));
+    images.push(data);
   }
-  const iconResponse = await fetch(brandIcon);
-  if (!iconResponse.ok) throw Error("无法读取应用图标，请重新打开线索后导出。");
-  const logo = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(await iconResponse.text());
-  const css = (
-    await Promise.all(
-      ["main.css", "folio-themes.css", "space.css", "finish.css"].map(async (f) => {
-        let r = await fetch("/" + f);
-        return r.ok ? r.text() : "";
-      }),
-    )
-  ).join("\n");
-  const html =
-    '<!doctype html><html lang="zh-CN" data-theme="' +
-    h(g.theme || "azure") +
-    '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>' +
-    h(g.name || "线索") +
-    ' · 作品展</title><link rel="icon" href="' + h(logo) + '"><style>' +
-    FolioAppearance.galleryStyles(css,g.theme) + FolioAppearance.exportFont(g.theme) +
-    '</style><body><main'+(singleTextWork(g)?' class="single-text-work"':"")+'>' +
-    readonly(g, (x) => map.get(x), logo) +
-    "</main><script>(" +
-    browse.toString() +
-    ")()</script></body></html>";
-  const latest=await api("gallery/"+db.id);
-  latest.works=latest.works.filter(w=>g.works.some(selected=>w.id===selected.id));
-  if(JSON.stringify(latest)!==JSON.stringify(g))throw Error("展出内容或公开范围已变化，请重新预览。");
+  const [icon, css, script] = await Promise.all([brandIcon, "/exhibition.css", "/exhibition.js"].map(async url => {
+    const response = await fetch(url, {redirect:"error"});
+    if (!response.ok) throw Error("展览组件读取失败，请重新打开线索后导出。");
+    return response.text();
+  }));
+  const font = FolioAppearance.exportFont(chosen.theme);
+  if (!icon || !css || !script || /<\/style/i.test(css + font) || /<\/script/i.test(script))
+    throw Error("展览组件不完整，请重新打开线索后导出。");
+  const logo = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(icon);
+  const {id, works, ...profile} = chosen;
+  const data = {
+    gallery:{
+      ...profile, avatar:aliases.get(chosen.avatar), banner:aliases.get(chosen.banner),
+      works:works.map(({id, featured, ...work}, i) => ({
+        ...work, id:String(i), cover:aliases.get(work.cover), images:work.images.map(x => aliases.get(x))
+      }))
+    },
+    images
+  };
+  // Untrusted strings stay inside inert JSON, with HTML delimiters escaped.
+  const json = JSON.stringify(data).replaceAll("<","\\u003c").replaceAll(">","\\u003e").replaceAll("&","\\u0026");
+  const nonce = crypto.randomUUID().replaceAll("-","");
+  const html = '<!doctype html><html lang="zh-CN" data-theme="' + h(chosen.theme) + '"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; base-uri \'none\'; form-action \'none\'; ' +
+    'img-src data:; font-src data:; style-src \'nonce-' + nonce + '\'; script-src \'nonce-' + nonce + '\'">' +
+    '<title>' + h(chosen.title || (chosen.name || "线索") + " · 作品展") + '</title>' +
+    '<link rel="icon" href="' + h(logo) + '"><style nonce="' + nonce + '">body{margin:0}body:has(dialog[open]){overflow:hidden}' +
+    '.xs-exhibition{min-height:100dvh}\n' + css + '\n' + font + '</style></head><body><main></main>' +
+    '<script nonce="' + nonce + '" type="application/json" id="exhibition-data">' + json + '</script>' +
+    '<script nonce="' + nonce + '">' + script + '\n;{const data=JSON.parse(document.getElementById("exhibition-data").textContent);' +
+    'window.XiansuoExhibition.mount(document.querySelector("main"),data.gallery,' +
+    '{image:id=>data.images[id],logo:document.querySelector("link[rel=icon]").href});}</script></body></html>';
+  // The author may have changed visibility while large images were being read.
+  checkedExhibition(await api(path), chosen);
   access.requireActive(serial);
   const a = document.createElement("a");
   a.download = "作品展.html";
-  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  a.href = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
@@ -405,8 +439,11 @@ async function upload(f) {
   return (await send("upload", { image })).mid;
 }
 async function update(path, data) {
+  const sharing=typeof XiansuoSharing==="object" && db && !db.local && ["toggle","delete","work","curate","move","profile"].includes(path);
+  if(sharing && !(await XiansuoSharing.confirmChange(path,data)))throw Error("已取消，内容没有改动。");
   await send(path, data);
   await studio();
+  if(sharing)XiansuoSharing.checkPending();
 }
 const profileFields={name:"昵称",avatar:"头像",bio:"简介",skills:"技能",banner:"封面"};
 const visibleFields=()=>Array.isArray(db.publicFields)?db.publicFields.filter(k=>profileFields[k]):[];
@@ -667,48 +704,9 @@ async function act(a, id) {
       }
       break;
     case "share":
-      gallery = await api("gallery/" + db.id);
-      popup(
-        "选择展出作品",
-        gallery.works.length
-          ? gallery.works
-              .map(
-                (w) =>
-                  '<label><input type="checkbox" value="' +
-                  w.id +
-                  '" checked> ' +
-                  h(w.title) +
-                  "</label>",
-              )
-              .join("") + btn("review", "预览所选", "black")
-          : "请先展出作品。",
-      );
+    case "manageShares":
+      await XiansuoSharing.open(a,id);
       break;
-    case "review":
-      selection = {
-        ...gallery,
-        works: gallery.works.filter((w) =>
-          all("#box input:checked").some((x) => x.value === w.id),
-        ),
-      };
-      if (!selection.works.length) throw Error("请至少选择一件作品");
-      popup(
-        "快照预览",
-        "<p>包含公开资料和所选作品。文件发出后无法远程撤回。本机地址仅限此电脑访问。</p>" +
-          btn("download", "下载独立 HTML", "black") +
-          plate(selection, (x) => img(selection, x)),
-      );
-      box.className = "wide";
-      break;
-    case "download": {
-      const fresh=await api("gallery/"+db.id);
-      const selected=new Set(selection.works.map(w=>w.id));
-      fresh.works=fresh.works.filter(w=>selected.has(w.id));
-      if(JSON.stringify(fresh)!==JSON.stringify(selection))
-        throw Error("展出内容或公开范围已变化，请关闭后重新选择并预览。");
-      await exportFile(fresh);
-      break;
-    }
   }
 }
 document.addEventListener("click", (e) => {

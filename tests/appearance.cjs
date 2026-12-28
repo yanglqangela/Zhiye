@@ -31,29 +31,105 @@ test("线索的桌面图标在所有尺寸保留圆角、银色回环和蓝点",
  }
  assert.equal(offset,bytes.length);
 });
-test("离线作品展自带线索标识和标签页图标，不回连本机",async()=>{
+function offlineExport(chosen, versions=[chosen,chosen]){
  const read=f=>fs.readFileSync(path.join(__dirname,"../public",f),"utf8");
- const g={id:"gallery-test",name:"",works:[],skills:[],theme:"azure"};
- let output;
+ const requests=[],checks=[];
+ let output,filename;
+ class Reader{
+  async readAsDataURL(blob){
+   this.result="data:"+blob.type+";base64,"+Buffer.from(await blob.arrayBuffer()).toString("base64");
+   this.onload();
+  }
+ }
  const ctx=vm.createContext({
-  document:{querySelector:()=>null,addEventListener(){},createElement:()=>({click(){}})},
-  window:{},access:{epoch:0,requireActive(){}},setInterval(){},setTimeout(){},
-  URL:{createObjectURL:blob=>{output=blob;return "blob:test"}},Blob,
-  FolioAppearance:render("/studio","","azure").appearance,chips:()=>"",
+  document:{querySelector:()=>null,addEventListener(){},createElement:()=>({click(){filename=this.download}})},
+  window:{},access:{epoch:0,requireActive(){}},setInterval(){},setTimeout(){},crypto:require("node:crypto"),
+  URL:class extends URL{static createObjectURL(blob){output=blob;return "blob:test"}},Blob,FileReader:Reader,
+  FolioAppearance:render("/studio","","azure").appearance,
   fetch:async url=>{
    if(url==="/session")return new Promise(()=>{});
-   assert.match(url,/^\/(xiansuo\.svg|[a-z-]+\.css)$/);
+   requests.push(url);
+   if(url.startsWith("/public/"))return {ok:true,blob:async()=>new Blob(["image"],{type:"image/jpeg"})};
+   assert.match(url,/^\/(xiansuo\.svg|exhibition\.(css|js))$/);
    return {ok:true,text:async()=>read(url.slice(1))};
-  },g
+  },
+  chosen,revalidate:async path=>{
+   assert.equal(path,"gallery/"+chosen.id);
+   checks.push(path);
+   return versions[checks.length-1];
+  }
  });
  vm.runInContext(read("main.js"),ctx);
- await vm.runInContext("db=g;api=async()=>({...g});exportFile(g)",ctx);
- const html=await output.text();
+ return {checks,requests,downloaded:()=>!!output,run:async()=>{
+  await vm.runInContext("db={id:chosen.id};api=revalidate;exportFile(chosen)",ctx);
+  assert.equal(filename,"作品展.html");
+  return output.text();
+ }};
+}
+test("离线作品展自带展览组件、线索标识与标签页图标，不回连本机",async()=>{
+ const g={id:"gallery-test",name:"",works:[{id:"text-work",title:"我的作品"}],theme:"azure"};
+ const download=offlineExport(g),html=await download.run();
+ assert.equal(download.checks.length,2);
  assert.match(html,/<title>线索 · 作品展<\/title>/);
- assert.doesNotMatch(html,/织页|(?:src|href)="\/xiansuo\.svg"/);
- const images=Array.from(html.matchAll(/(?:href|src)="data:image\/svg\+xml;charset=utf-8,([^"]+)"/g));
- assert.equal(images.length,2);
- for(const image of images)assert.equal(decodeURIComponent(image[1]),read("xiansuo.svg"));
+ assert.match(html,/default-src 'none'/);
+ assert.doesNotMatch(html,/织页|(?:src|href)="\/|SIL OPEN FONT LICENSE|gallery-test|text-work/);
+ const logo=html.match(/href="(data:image\/svg\+xml;charset=utf-8,[^"]+)"/)[1];
+ assert.equal(decodeURIComponent(logo.split(",")[1]),fs.readFileSync(path.join(__dirname,"../public/xiansuo.svg"),"utf8"));
+ const scripts=Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g),m=>m[1]);
+ assert.equal(scripts.length,2);
+ const component=fs.readFileSync(path.join(__dirname,"../public/exhibition.js"),"utf8");
+ assert.ok(scripts[1].startsWith(component));
+ new vm.Script(scripts[1]);
+ let mounted;
+ vm.runInNewContext(scripts[1].slice(component.length),{
+  document:{getElementById:()=>({textContent:scripts[0]}),querySelector:selector=>selector==="main"?"root":{href:logo}},
+  window:{XiansuoExhibition:{mount:(el,model,options)=>{mounted={el,model,options}}}}
+ });
+ assert.equal(mounted.el,"root");
+ assert.equal(mounted.model.works[0].title,"我的作品");
+ assert.equal(mounted.options.logo,logo);
+});
+test("只导出已勾选的公开字段和图片，移除本机标识，特殊字符不会结束脚本",async()=>{
+ const hostile='</title></script><script>bad()</script><!-- & "特殊"';
+ const item={id:"original-work-id",title:hostile,code:hostile,images:["shared-media"],cover:"shared-media",
+  sections:[{title:"公开段落",body:"说明",internal:"SHOULD_NOT_APPEAR"}],
+  likes:{count:42,active:true},privateUrl:"SHOULD_NOT_APPEAR"};
+ const g={id:"local-account-id",theme:"classic",name:"作者",bio:"SHOULD_NOT_APPEAR",avatar:"hidden-avatar",
+  banner:"hidden-banner",skills:"SHOULD_NOT_APPEAR",sites:["https://example.org/a","https://unselected.example/"],
+  works:[item,{id:"hidden-work",title:"SHOULD_NOT_APPEAR",cover:"unselected-image"}]};
+ const selection={...g,title:hostile,bio:"",avatar:"",banner:"",skills:"",sites:g.sites.slice(0,1),works:[item]};
+ const changed={...g,bio:"已修改",works:[{...item,likes:{count:43,active:false}}]};
+ const download=offlineExport(selection,[g,changed]),html=await download.run();
+ assert.equal(download.checks.length,2);
+ assert.deepEqual(download.requests.filter(r=>r.startsWith("/public/")),["/public/local-account-id/shared-media"]);
+ assert.doesNotMatch(html,/SHOULD_NOT_APPEAR|hidden-avatar|hidden-banner|original-work-id|local-account-id|shared-media|unselected|hidden-work|"likes"|<script>bad/);
+ assert.equal((html.match(/<\/script>/gi)||[]).length,2);
+ assert.match(html,/SIL OPEN FONT LICENSE/);
+ const data=JSON.parse(html.match(/id="exhibition-data">([^<]*)<\/script>/)[1]);
+ assert.equal(data.gallery.title,hostile);
+ assert.equal(data.gallery.works[0].code,hostile);
+ assert.deepEqual(data.gallery.works[0].sections,[{title:"公开段落",body:"说明"}]);
+ assert.deepEqual(data.gallery.sites,["https://example.org/a"]);
+ assert.equal(data.images.length,1);
+ assert.equal(data.images[data.gallery.works[0].cover],"data:image/jpeg;base64,aW1hZ2U=");
+});
+test("下载前阻止越权选择、重复作品、撤展及制作中发生的资料变更",async()=>{
+ const work={id:"text-work",title:"示例",description:"原文"};
+ const g={id:"gallery-test",theme:"azure",name:"作者",sites:["https://example.org"],works:[work]};
+ for(const versions of [
+  [{...g,id:"other"}],[{...g,sites:[]}],[{...g,name:""}],[{...g,works:[]}],
+  [g,{...g,works:[]}],[g,{...g,theme:"iris"}],[g,{...g,works:[{...work,description:"改写"}]}]
+ ]){
+  const download=offlineExport(g,versions);
+  await assert.rejects(download.run(),/重新预览/);
+  assert.equal(download.downloaded(),false);
+  if(versions.length===1)assert.equal(download.requests.length,0);
+ }
+ for(const works of [[],[work,work],[{...work,id:"other"}]]){
+  const download=offlineExport({...g,works},[g]);
+  await assert.rejects(download.run(),/重新预览/);
+  assert.equal(download.downloaded(),false);
+ }
 });
 function render(pathname,search,pref){
  const faces=[],writes=[];

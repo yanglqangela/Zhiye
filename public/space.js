@@ -524,10 +524,13 @@ function works(el) {
   const first=!sandbox&&!db.works.length;
   el.innerHTML =
     '<div class="flex"><h1>我的作品</h1>' +
-    (sandbox||first ? "" : btn("new", zIcon("plus",16)+" 添加作品", "black")) +
-    '</div><p class="hint">'+(sandbox?"这里是示例作品，可以查看项目和背后的记录。":db.local?"这里的作品仅自己可见。设置本机口令后，可以选择要展出的作品。":db.works.some(w=>w.live)?"精选只影响排序。取消精选仍公开，隐藏作品请点「撤下」。":"添加作品后可以先存为私密草稿，再决定是否展出。")+'</p><div class="subLinks workLinks">'+
-    btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览公开主页 ↗</a>':btn("profile","编辑个人资料")+(db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works">预览公开主页</a>':btn("emptyGallery","私览主页")))+
-    (first?"":'<a href="/showcase">浏览展厅 ↗</a>')+'</div>' +
+    (sandbox ? '<a class="demoExhibit" href="https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo" target="_blank" rel="noopener noreferrer">体验在线作品展 ↗</a>' : '<div class="collectionActions">'+
+      (db.works.some(w=>w.live)?btn("share", zIcon("share-2",17)+" 分享作品展","shareCollection"):"")+
+      (first?"":btn("new", zIcon("plus",16)+" 添加作品", "black"))+
+      "</div>") +
+    '</div><p class="hint">'+(sandbox?"这里是示例作品，可以查看项目和背后的记录。":db.local?"这里的作品仅自己可见。设置本机口令后，可以选择要展出的作品。":db.works.some(w=>w.live)?"展出后可在本机展厅浏览。只有发布链接，朋友才能在线查看。":"添加作品后可以先存为私密草稿，再决定是否展出。")+'</p><div class="subLinks workLinks">'+
+    btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览本机主页 ↗</a>':btn("profile","编辑个人资料")+(db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works">预览本机主页</a>':btn("emptyGallery","私览主页")))+
+    (sandbox||db.local?"":btn("manageShares","管理分享"))+(first?"":'<a href="/showcase">浏览本机展厅 ↗</a>')+'</div>' +
     db.works
       .map(
         (w) =>
@@ -557,7 +560,7 @@ function works(el) {
           btn("preview", "预览", "", w.id) +
           (sandbox
             ? ""
-            : btn("edit", "编辑", "", w.id) +
+            : (w.live?btn("share", zIcon("share-2",15)+" 分享", "shareOne", w.id):"")+btn("edit", "编辑", "", w.id) +
               (db.local ? btn("bind","设置登录后展出") : btn("toggle", w.live ? "撤下" : "展出", "", w.id)) +
               btn("more", "•••", "", w.id)) +
           "</div></div>",
@@ -573,7 +576,7 @@ function profilePage(el) {
   const works=db.works.filter(w=>w.live).sort((a,b)=>+b.featured-+a.featured);
   const publicLabels=visibleFields().filter(k=>db[k]?.length).map(k=>profileFields[k]);
   if(db.publicSites?.length)publicLabels.push(db.publicSites.length+" 条个人链接");
-  const visit=sandbox?'<a href="/showcase?back=profile">预览展厅</a>':works.length?'<a href="/u/'+h(db.id)+'?back=profile">预览公开主页</a>':btn("emptyGallery","私览主页");
+  const visit=sandbox?'<a href="/showcase?back=profile">预览展厅</a>':works.length?'<a href="/u/'+h(db.id)+'?back=profile">预览本机主页</a>':btn("emptyGallery","私览主页");
   const section=(title,description,controls)=>'<div class="centerRow"><div><h3>'+title+'</h3><small>'+description+'</small></div><div class="tools">'+controls+'</div></div>';
   el.innerHTML='<div class="centerHeader"><h1>'+(sandbox?'示例主页':'个人中心')+'</h1>'+
     (sandbox?visit:btn("profile","编辑个人资料","black"))+'</div>'+
@@ -583,7 +586,8 @@ function profilePage(el) {
     '</div></div></section>'+
     (sandbox?"":stats()+'<div class="settingsGroup">'+
        section("展示与隐私",db.local?"本机空间尚未开通展厅":!db.publicFields?"旧版资料和个人链接已转为私密，请重新选择可公开的字段。":!works.length?"没有展出作品，个人资料暂停公开。":publicLabels.length?"已公开："+publicLabels.join("、"):"个人资料均为私密，仅展示已展出作品",btn("profile","管理可见范围")+visit)+
-       section("代表作",works.length+" 件展出 · "+works.filter(w=>w.featured).length+" 件精选。取消精选仍公开。",works.length?btn("nav","管理与撤展","","works")+btn("curate","编排代表作")+btn("share","分享展厅","black"):btn("nav","管理作品 →","","works"))+
+       section("代表作",works.length+" 件展出 · "+works.filter(w=>w.featured).length+" 件精选。取消精选仍公开。",works.length?btn("nav","管理与撤展","","works")+btn("curate","编排代表作")+btn("share","分享作品展","black"):btn("nav","管理作品","","works"))+
+       (db.local?"":section("在线分享","查看访客统计，更新作品，或撤回已发出的链接。",btn("manageShares","管理分享")))+
        section("AI 与隐私",'<span id="profileModelState">默认在本机处理，外发需单独授权</span>',btn("brainSettings","自动关联")+btn("brainApi","大模型 API","black"))+
        section("外观与数据",FolioAppearance.choices[document.documentElement.dataset.theme]+" · 正式记录和问题可备份",btn("themes","切换外观")+'<a href="/materials#backup">备份与恢复 ↗</a>')+
        section("账号",db.local?"仅凭本浏览器 Cookie 访问，请在清除前设置登录。":"登录信息仅在本机使用",db.local?btn("bind","设置本机口令"):btn("logout","退出登录"))+

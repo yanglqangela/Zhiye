@@ -1,10 +1,12 @@
 # <img src="public/xiansuo.svg" width="40" height="40" align="center" alt=""> 线索
 
-一款保存在本机的 Windows 笔记应用。随手写下想法，引用旧笔记继续写，或在知识图谱里沿着引用回到原文。
+一款把笔记和作品保存在本机的 Windows 应用。写下想法，沿着引用找到原文，也可以挑几件作品，做一份发给朋友的在线展览。
 
-## [下载线索 0.5.1 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.5.1/Xiansuo-Lite-0.5.1-x64.exe)
+## [下载线索 0.6.0 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.0/Xiansuo-Lite-0.6.0-x64.exe)
 
-[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.5.1/Xiansuo-Offline-0.5.1-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.5.1)
+[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.0/Xiansuo-Offline-0.6.0-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.6.0)
+
+[打开作品展示例](https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo)　·　[查看分享教程](docs/作品分享.md)
 
 1. 在 Windows 10 / 11 x64 上下载上面的任一安装包，双击打开。无需安装 Node.js 或下载源码。
 2. 安装完成后点「打开线索」，以后从桌面或开始菜单启动。首次安装进入空白记录页，无需注册或配置 API。
@@ -15,6 +17,14 @@
 ![线索记录页，正文旁可回看一周记录、查找文件和管理引用](docs/windows-workspace.jpg)
 
 *截图中的两条记录是演示内容，首次安装从空白记录页开始。*
+
+## 把作品发给朋友
+
+在「作品」选择「分享作品展」，勾选作品和个人资料，切换电脑、手机预览。首次在线发布需登录[创作者中心](https://xiansuo-gallery.quainthippo6.chatgpt.site/connect)，把一次性授权码粘贴到桌面版。确认发布后复制链接或保存二维码。朋友用浏览器打开，无需安装线索或登录。
+
+默认分享 7 天，持链接可看。可设访问密码、改为 30 天或长期有效。每条链接独立更新、统计和撤回。**只有确认发布的内容会上传到分享服务**，自动同步默认关闭。撤展、删除作品或收紧公开范围会同步移除相关内容。需要完全离线时，选择「离线文件」导出独立的 HTML。
+
+![为朋友勾选三件作品，设置展示资料、访问密码和有效期](docs/share-selection.jpg)
 
 ### 安装与升级
 
@@ -103,6 +113,7 @@ npm.cmd start
 |---|---|
 | `src/` | 服务端、存储、图谱和关联逻辑 |
 | `public/` | 页面、样式、脚本与静态资源 |
+| [hosting/](hosting/README.md) | 在线作品展、创作者中心与分享服务 |
 | `data/` | 当前运行数据 |
 | [models/](models/README.md) | 本机检索与语义分类权重、来源及构建说明 |
 | `tests/` | 功能测试与盲测报告，合成样本在 `fixtures/synthetic/`，回归预期在 `snapshots/` |

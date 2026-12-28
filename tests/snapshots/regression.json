@@ -20,7 +20,8 @@
     "provider.cjs": "b62de97b45be4ec6a3f9df6699eb2dbac5b219f1e4f69a7559a55dfa4d1b5ca5",
     "relations.cjs": "366c3ef7ab4d639419f57d3526ee1d83355bd9f2c766a2cf1d52e5d6fdca65e4",
     "semantic.cjs": "c76ff3517d97a5683928cb8077a396edb94487dffcc71c150fae3f36afeaf727",
-    "server.cjs": "0d1e15bdd4ddcd777340743b3857ae6c5f263179ca75f111f5aec4461941a755"
+    "server.cjs": "0277eff18f21c89c21fcf2d07018f3ea5524d6a1806c7bbbd8c2b44918fdd3f8",
+    "shares.cjs": "82230a7683479fd4879fe28b59470f5a278d8009cab8e314b14e6c57edb0d015"
   },
   "开发对照": {
     "input": "71148035be385730134eca48cd95842164eb94edd042a8a72e9551a222791038",

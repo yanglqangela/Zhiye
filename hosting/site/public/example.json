@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "gallery": {
+    "title": "光线经过的地方",
+    "name": "林川 · 示例",
+    "bio": "沿着海岸行走，看建筑怎样把光线和远方分开。以下为 AI 生成的示例影像。",
+    "skills": "建筑影像，空间研究",
+    "theme": "graphite",
+    "works": [
+      {"id":"shore","title":"海的取景框","year":"2026","category":"建筑影像","cover":"0.jpg","description":"当屋顶压低，海面变成一条狭长的蓝线。红衣人停下的那一刻，建筑有了尺度。","images":[]},
+      {"id":"clay","title":"赤土之上","year":"2026","category":"建筑影像","cover":"1.jpg","description":"顺着弧墙向上走，天空逐渐从细线展开成一整片蓝。","images":[]},
+      {"id":"spiral","title":"回旋的光","year":"2025","category":"空间研究","cover":"2.jpg","description":"从楼梯下方仰望，一天的时间被投影在同一段曲面上。","images":[]},
+      {"id":"island","title":"浮屿","year":"2025","category":"风景影像","cover":"3.jpg","description":"在海雾最浓的时候，岛屿看起来像是从水面升起的。","images":[]}
+    ]
+  }
+}
