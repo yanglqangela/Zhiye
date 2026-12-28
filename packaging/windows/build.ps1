@@ -6,7 +6,7 @@ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).ProviderPa
 Set-Location -LiteralPath $root
 $MakeNSIS = (Get-Command $MakeNSIS -CommandType Application).Source
 if ((& $MakeNSIS /VERSION) -notmatch '^v3\.13') { throw 'NSIS 3.13 required' }
-git diff --exit-code --quiet HEAD -- src public launcher.cjs models/artifacts.json models/vocab.txt package.json package-lock.json docs packaging/windows
+git diff --exit-code --quiet HEAD -- src public launcher.cjs models/README.md models/artifacts.json models/vocab.txt package.json package-lock.json README.md docs packaging/windows
 if ($LASTEXITCODE -ne 0) { throw 'Commit or isolate the build inputs before packaging.' }
 $work = Join-Path $root ('.cache/build-' + [Guid]::NewGuid().ToString('N'))
 $payload = Join-Path $work 'payload'
@@ -34,7 +34,10 @@ foreach ($f in $ort.Keys) {
     if ((Get-FileHash -LiteralPath $local).Hash -ne $ort[$f]) { throw "Invalid notice $f" }
 }
 $vc = Join-Path $work 'vc_redist.x64.exe'
-Invoke-WebRequest -Uri 'https://aka.ms/vc14/vc_redist.x64.exe' -OutFile $vc
+# The Microsoft short URL redirects to a distribution host. Retry interrupted
+# transfers with the same Windows HTTPS client used for the WebView2 SDK.
+& "$env:WINDIR\System32\curl.exe" -q -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 -o $vc 'https://aka.ms/vc14/vc_redist.x64.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Failed to download the Microsoft Visual C++ runtime' }
 Assert-Publisher $vc 'Microsoft Corporation'
 node packaging/windows/stage.cjs $work $payload
 if ($LASTEXITCODE -ne 0) { throw 'Failed to stage application' }
