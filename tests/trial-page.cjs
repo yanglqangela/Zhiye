@@ -68,7 +68,7 @@ function studioContext(pathname="/studio"){
   box:{close(){}},access:{locked:false},$:()=>null,all:()=>[],
   db:{id:"own",notes:{m:[],q:[],folders:[]},works:[],graph:{nodes:[],edges:[]},drafts:[],targets:{}}
  });
- for(const file of ["space.js","capture.js"])
+ for(const file of ["icons.js","space.js","capture.js"])
   vm.runInContext(fs.readFileSync(path.resolve(__dirname,"../public",file),"utf8"),ctx,{filename:file});
  ctx.run=code=>vm.runInContext(code,ctx);
  ctx.run("draw=()=>{}");
@@ -137,4 +137,19 @@ test("示例不允许引用新写，空库助手不推荐不存在的内容",asy
  assert.deepEqual([...live.assistantStarters(now)],["本月我记录了什么？"]);
  live.db.notes.m.push({timestamp:+new Date(2025,11,31)});
  assert.equal(live.assistantStarters(now).length,2);
+});
+
+test("七天汇总只计窗口内新建的正式记录，保留更早日期的回看入口",()=>{
+ const ui=studioContext(),now=new Date(2026,11,28,12);
+ ui.db.notes.m=[28,28,25,20].map(day=>({timestamp:+new Date(2026,11,day),updated:+now}));
+ ui.db.drafts.push({timestamp:+now});
+ assert.match(ui.weekMarkup(now),/记录了 2 天 · 共 3 条/);
+ ui.db.notes.m=ui.db.notes.m.slice(-1);
+ const html=ui.weekMarkup(now);
+ assert.match(html,/记录了 0 天 · 共 0 条/);
+ assert.match(html,/class="revisit" data-day="2026-12-20"/);
+});
+
+test("写作计数忽略空格与换行，扩展汉字计一次",()=>{
+ assert.equal(studioContext().characterCount(" 一  二\n𠮷\t"),"3 字");
 });

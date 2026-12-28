@@ -237,21 +237,8 @@ function avatar() {
     : '<span class="initial">' + h((db.name || "我").slice(0, 1)) + "</span>";
 }
 function icon(i) {
-  return (
-    '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-    [
-      "M4 4h12v5M19 14v6H4V4M9 15l1-4 8-8 3 3-8 8z",
-      "M3 7h18v13H3zM8 7V4h8v3M3 12h18",
-      "M11 5a3 3 0 1 0 0 .01M8 8l-2 8m4-9 8 9M8 19h8M8 19a3 3 0 1 0 0 .01M22 19a3 3 0 1 0 0 .01",
-      "M16 7a4 4 0 1 0 0 .01M4 21a8 7 0 0 1 16 0",
-      "M3 4h18v13H10l-7 4zM8 10h8",
-      "M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 15l3 3 5-5",
-      "M17 10a7 7 0 1 0 -14 0 7 7 0 1 0 14 0M15 15l6 6",
-      "M4 8h16v12H4zM12 8V4M10 4h4M9 12v2M15 12v2M9 17h6M2 12v4M22 12v4",
-      "M8 10l4-4a4 4 0 0 1 6 6l-4 4M16 14l-4 4a4 4 0 0 1-6-6l4-4M9 15l6-6",
-    ][i] +
-    '"/></svg>'
-  );
+  return zIcon(["notebook-pen","gallery-horizontal-end","network","user-round","messages-square",
+    "calendar-check","search","bot","link"][i],21);
 }
 function route(v) {
   if (location.hash !== "#" + v) location.hash = v;
@@ -283,7 +270,7 @@ function draw() {
   document.title="织页 · "+(page==="profile"?"个人中心":page==="graph"?"知识星图":names3[pages.indexOf(page)]);
   root.className = "workspace";
   root.innerHTML =
-    '<aside class="rail"><a class="wordmark" href="/"><i></i>织页</a><div>' +
+    '<aside class="rail"><a class="wordmark" href="/"><i></i>织页</a><div role="navigation" aria-label="工作区">' +
     pages
       .map((v, i) =>
         btn("nav", icon(i===3?4:i) + names3[i], page === v ? "active" : "", v),
@@ -293,7 +280,7 @@ function draw() {
     btn("account", avatar() + "<span>" + h(db.name || "个人中心") + "</span>",page==="profile"?"active":"") +
     '</div></aside><section class="desk"><div class="toolbar">' +
     btn("search",icon(6)+'<span>搜索记录、作品和主题</span><kbd>/</kbd>',"globalSearch")+
-    "<div>" +(sandbox?'<span class="demoState">只读示例</span><a class="black startWriting" href="/studio#records">开始记录</a>':db.local?btn('bind','设置本机口令','secureLocal'):'')+
+    "<div>" +(sandbox?'<span class="demoState">只读示例</span><a class="black startWriting" href="/studio#records">开始记录</a>':db.local?btn('bind',zIcon("key-round",16)+'设置本机口令','secureLocal'):'')+
     btn("themes", '<span class="themeDisc" aria-hidden="true"></span>外观',"pickTheme") +
     btn("account",avatar()+'<span class="visuallyHidden">个人中心</span>') +
     '</div></div><div id="screen"></div></section>';
@@ -305,6 +292,8 @@ function draw() {
   if (page === "graph") mount(target);
   if (page === "agent") agentPage(target);
   root.querySelector(".rail .active")?.setAttribute("aria-current","page");
+  $(".globalSearch").setAttribute("aria-label","搜索记录、作品和主题");
+  $(".globalSearch").setAttribute("aria-keyshortcuts","/");
   if(sandbox)syncPreviewLinks();
   if (dest.startsWith("w") && nodeFor(dest)) openOriginal(dest);
 }
@@ -352,12 +341,13 @@ function weeklyReview(notes, now) {
 function weekMarkup(now) {
   if (!db.notes.m.length) return "";
   const {days,previous,active} = weeklyReview(db.notes.m, now);
+  const total=days.reduce((sum,d)=>sum+d.count,0);
   return '<section class="weekReview" aria-label="近七天记录">'+
-    '<div class="weekSummary"><strong>近 7 天写了 '+active+' 天</strong><span>共 '+db.notes.m.length+' 条记录</span></div>'+
+    '<div class="weekSummary"><strong>近 7 天</strong><span>记录了 '+active+' 天 · 共 '+total+' 条</span></div>'+
     '<div class="weekDays">'+days.map(d=>
       '<button type="button" data-day="'+d.key+'" aria-label="'+d.key+' 新建 '+d.count+' 条" aria-pressed="'+(historyDay===d.key)+'"'+
       (d.count?'':' disabled')+'><span>'+d.label+'</span><b>'+(d.count||'·')+'</b></button>').join("")+
-    '</div>'+(previous?'<button type="button" class="revisit" data-day="'+previous+'">回看上次 ↗</button>':'')+'</section>';
+    '</div>'+(previous?'<button type="button" class="revisit" data-day="'+previous+'">回看上次 '+zIcon("arrow-right",14)+'</button>':'')+'</section>';
 }
 
 const newestFirst = (a,b) => (b.updated||b.timestamp||0)-(a.updated||a.timestamp||0);
@@ -397,11 +387,22 @@ function notePreview(n, query) {
 function bindHistory() {
   const sorted = db.notes.m.slice().sort(newestFirst), targets = db.targets;
   const search = $("#historySearch"), day = $("#historyDay"), host = $("#past");
+  const filters=$("#historyFilters"), toggle=$("#filterHistory");
+  function revealFilters(show) {
+    filters.hidden=!show;
+    toggle.setAttribute("aria-expanded",String(show));
+  }
+  revealFilters(!!(historyDay||searchText));
+  toggle.onclick=()=>{
+    revealFilters(filters.hidden);
+    if(!filters.hidden)search.focus();
+  };
   function past() {
     const query = searchText.trim().toLowerCase();
     const rows = sorted.filter(n=>(!historyDay||calendarDay(n.timestamp)===historyDay)&&matchesNote(n,query));
     $("#historyCount").textContent = (historyDay?"当天新建":query?"找到":"最近记录")+" · "+rows.length;
     $("#resetHistory").hidden = !(searchText||historyDay);
+    toggle.querySelector("span").textContent=searchText||historyDay?"已筛选":"筛选";
     for(const b of all(".weekDays [data-day]")) b.setAttribute("aria-pressed",String(b.dataset.day===historyDay));
     showBatch(host, rows, n=>
       '<div class="history"><div class="flex historyTop"><small>' +
@@ -423,6 +424,7 @@ function bindHistory() {
     if(!key)return;
     searchText=search.value="";
     historyDay=day.value=historyDay===key&&!e.target.closest(".revisit")?"":key;
+    revealFilters(!!historyDay);
     past();
     $("#historyCount").focus({preventScroll:true});
     $("#historyCount").scrollIntoView({block:"start"});
@@ -478,16 +480,19 @@ function records(el) {
     "，" +
     h(db.name || "创作者") +
     "</span></h1>" +
-    (sandbox?stats():weekMarkup(now)) +
+    (sandbox?stats():"") +
     '<div class="recordgrid"><div>' +
     (sandbox
       ? '<div class="demoIntro"><strong>这里是只读示例</strong><p>进入自己的空间就能直接写，示例不会放进你的记录。</p><a class="black" href="/studio#records">开始记录 ↗</a></div>'
       : captureMarkup(false)) +
     '<div class="flex historyHeading"><h2 id="historyCount" aria-live="polite" tabindex="-1">最近记录</h2>' +
-    (sandbox ? "" : '<div class="subLinks"><a href="/materials">素材与分类 ↗</a><a href="/materials#backup">备份</a></div>') +
-    '</div><div class="historyFilters"><input type="search" id="historySearch" aria-label="搜索记录" placeholder="搜索正文、标题或标签" value="'+h(searchText)+'">'+
+    '<div class="subLinks"><button type="button" id="filterHistory" aria-controls="historyFilters">'+zIcon("sliders-horizontal",15)+'<span>筛选</span></button>'+
+    (sandbox ? "" : '<a href="/materials">素材与分类</a><a href="/materials#backup">备份</a>') +
+    '</div></div><div class="historyFilters" id="historyFilters" hidden><input type="search" id="historySearch" aria-label="搜索记录" placeholder="搜索正文、标题或标签" value="'+h(searchText)+'">'+
     '<input type="date" id="historyDay" aria-label="按创建日期筛选" value="'+h(historyDay)+'">'+
-    '<button type="button" id="resetHistory" hidden>清除筛选</button></div><div id="past"></div></div><section>'+(sandbox?"":fileShelf(false))+'<div class="flex"><h2>近期作品</h2>' +
+    '<button type="button" id="resetHistory" hidden>清除筛选</button></div><div id="past"></div></div><section class="library">'+
+    (sandbox?"":'<div class="dayBook">'+paperCover()+dateLine(now)+weekMarkup(now)+'</div>'+fileShelf(false))+
+    '<div class="flex"><h2>近期作品</h2>' +
     btn("nav", "全部 →", "", "works") +
     "</div>" +
     (db.works
@@ -516,12 +521,13 @@ function records(el) {
   bindCapture();
 }
 function works(el) {
+  const first=!sandbox&&!db.works.length;
   el.innerHTML =
     '<div class="flex"><h1>我的作品</h1>' +
-    (sandbox ? "" : btn("new", "＋ 添加作品", "black")) +
+    (sandbox||first ? "" : btn("new", zIcon("plus",16)+" 添加作品", "black")) +
     '</div><p class="hint">'+(sandbox?"这里是示例作品，可以查看项目和背后的记录。":db.local?"这里的作品仅自己可见。设置本机口令后，可以选择要展出的作品。":db.works.some(w=>w.live)?"精选只影响排序。取消精选仍公开，隐藏作品请点「撤下」。":"添加作品后可以先存为私密草稿，再决定是否展出。")+'</p><div class="subLinks workLinks">'+
-    btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览公开主页 ↗</a>':btn("profile","编辑个人资料")+(db.local?btn("bind","设置登录后开通展厅")+btn("emptyGallery","私览主页"):db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works">预览公开主页</a>':btn("emptyGallery","私览主页")))+
-    '<a href="/showcase">浏览展厅 ↗</a></div>' +
+    btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览公开主页 ↗</a>':btn("profile","编辑个人资料")+(db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works">预览公开主页</a>':btn("emptyGallery","私览主页")))+
+    (first?"":'<a href="/showcase">浏览展厅 ↗</a>')+'</div>' +
     db.works
       .map(
         (w) =>
@@ -557,8 +563,10 @@ function works(el) {
           "</div></div>",
       )
       .join("") +
-    (!db.works.length
-      ? '<p class="empty">写个标题和简介，就能保存第一件作品。也可以选几条记录，留住创作过程。</p>'
+    (first
+      ? '<section class="workStart"><div><h2>整理第一件作品</h2><p>从标题和简介开始，选几条记录，留住创作过程。</p>'+
+        btn("new",zIcon("plus",17)+" 添加作品","black")+
+        '</div><a href="/showcase"><img alt="" src="/0.jpg"><span>浏览示例作品展 '+zIcon("arrow-up-right",16)+'</span></a></section>'
       : "");
 }
 function profilePage(el) {
@@ -860,11 +868,13 @@ function assistantStarters(now=new Date()) {
 }
 function agentPage(el) {
   const last = chat.at(-1), prompts=assistantStarters();
+  const suggestions=prompts.map(t=>btn("prompt",h(t))).join("");
   const welcome=!db.notes.m.length&&!db.works.length&&!db.notes.q.length
-    ? "先保存一条记录，就可以在这里按关键词找回原文。"+btn("nav","去记录 →","","records")
-    : "用关键词查找原文，或从图谱选一条记录，回顾相关内容。";
+    ? "<h2>从第一条记录开始</h2><p>保存后，就能在这里按关键词找回原文。</p>"+btn("nav","去记录 "+zIcon("arrow-right",16),"","records")
+    : "<h2>想找回哪段记录？</h2><p>输入关键词，或在图谱里选一条记录，查看相关原文。</p>"+
+      (suggestions?'<div class="askExamples">'+suggestions+'</div>':"");
   el.innerHTML =
-    '<div class="conversation"><div class="flex"><h1>问问你的第二大脑</h1>' +
+    '<div class="conversation"><div class="flex"><h1>问问我的记录</h1>' +
     (sandbox ? "" : btn("preferences", h(db.agent?.name || "助手设置"))) +
     '</div><div class="subLinks agentLinks"><small>本地检索与摘编</small>' +
     (sandbox?"":'<a href="/questions">历史问题与引用'+(db.notes.q.length?' · '+db.notes.q.length:'')+' ↗</a>')+'</div>' +
@@ -903,11 +913,11 @@ function agentPage(el) {
       )
       .join("") +
     (!chat.length
-      ? '<div class="welcome">'+welcome+'</div>'
+      ? '<div class="welcome">'+zIcon("messages-square",32)+welcome+'</div>'
       : "") +
     '</div><div class="compose"><div class="tools">' +
-    (sandbox?"":btn("brainPreview","预览并问模型 ↗","brainAsk"))+prompts.map((t) => btn("prompt", t)).join("") +
-    '</div><div class="flex"><textarea id="question" placeholder="问一问我的记录与项目…" maxlength="500">' +
+    (sandbox?"":btn("brainPreview","预览并问模型 ↗","brainAsk"))+(chat.length?suggestions:"") +
+    '</div><div class="flex"><textarea id="question" aria-label="查找记录与项目" placeholder="输入问题或关键词…" maxlength="500">' +
     h(agentText) +
     "</textarea>" +
     btn("ask", "本地查找", "black") +
@@ -1065,8 +1075,7 @@ async function spaceAction(a, id) {
     case "files":popup("我的文件",fileShelf(true));bindShelf();break;
     case "fileSection":
       fileSection=id;
-      for(const el of all(".fileShelf")){el.outerHTML=fileShelf(el.id==="drawerShelf")}
-      bindShelf();(box.open?box:root).querySelector(".fileTabs .selected")?.focus({preventScroll:true});break;
+      refreshShelves();(box.open?box:root).querySelector(".fileTabs .selected")?.focus({preventScroll:true});break;
     case "emptyGallery": {
       const g=await api("profile-preview");
       if(g.id!==db.id||g.works.length||access.locked)throw Error("展出状态已变，请刷新后再预览。");

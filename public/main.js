@@ -562,7 +562,13 @@ async function act(a, id) {
       break;
     case "register":
     case "login":
-      if(writing && !db && writing.seq){if(await persist("draft") && db?.local)bindPersonal();break}
+      if(writing && !db && writing.seq && !await persist("draft"))break;
+      if(db?.local){
+        if(a==="register")bindPersonal();
+        else popup("先保留刚写的草稿","<p>草稿已存入新的本机空间。请先为它设置口令，以便切换后还能找回。之后可在个人中心退出并打开已有空间。</p>"+
+          btn("bind","设置本机口令","black")+btn("close","继续写作"));
+        break;
+      }
       auth(a === "register");
       break;
     case "directory":

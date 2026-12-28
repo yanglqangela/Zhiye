@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("织页")]
 [assembly: AssemblyProduct("织页 ZHIYE")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 internal static class Zhiye {
     static readonly string Bin = AppDomain.CurrentDomain.BaseDirectory;
@@ -152,9 +152,9 @@ internal sealed class Window : Form {
             Size=new Size((int)Math.Min(1280*scale,screen.Width*.89),(int)Math.Min(890*scale,screen.Height*.9));
         }
         MinimumSize=new Size(Math.Min(780,screen.Width),Math.Min(520,screen.Height));
-        BackColor=Color.FromArgb(250,250,249);
-        var opening=new Label {Text="织页   ·   正在打开资料库",Dock=DockStyle.Fill,
-            TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.FromArgb(27,86,95),
+        BackColor=Color.FromArgb(245,247,251);
+        var opening=new Label {Text="织页   ·   正在打开本机空间",Dock=DockStyle.Fill,
+            TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.FromArgb(48,89,235),
             Font=new Font("Microsoft YaHei UI",13)};
         Controls.Add(view);Controls.Add(opening);
         view.Dock=DockStyle.Fill;
@@ -224,20 +224,23 @@ internal sealed class Window : Form {
                                 Close();
                                 return;
                             }
-                            const string probe="location.pathname==='/studio' && location.hash==='#records' && document.querySelector('main')!==null && typeof ZhiyeModels!=='undefined'";
-                            bool ok=false;
-                            for(int attempt=0;attempt<40 && !ok;attempt++){
-                                ok=await core.ExecuteScriptAsync("("+probe+") && document.querySelector('main').childElementCount>0")=="true";
-                                if(!ok)await Task.Delay(150);
+                            await Expect(core,"location.pathname==='/studio' && location.hash==='#records' && " +
+                                "typeof ZhiyeModels!=='undefined' && document.querySelector('main #quick') && " +
+                                "document.querySelector('#focusWriting .zIcon') && document.querySelector('[data-action=record]')",
+                                "记录编辑器与保存按钮");
+                            if(await core.ExecuteScriptAsync("!!document.querySelector('main.writeStart')")=="true"){
+                                await Expect(core,"document.querySelector('#quick').value==='' && document.querySelector('#fileTitle').value==='' && " +
+                                    "document.querySelector('.exploreLink img')?.naturalWidth>0 && " +
+                                    "Array.from(document.styleSheets).some(s=>s.href?.endsWith('/workspace.css'))",
+                                    "空白编辑器、封面和样式");
                             }
-                            if(!ok)throw new Exception("记录页未能完成初始化。");
                             Console.WriteLine("Desktop records view ready, port "+Zhiye.Port);
                             allowClose=true;
                             Close();
                         }catch(Exception error){Fail(error);}
                     }
                 };
-                core.Navigate(Zhiye.CheckDemo?Zhiye.Origin+"/explore?theme=classic#profile":Zhiye.Landing);
+                core.Navigate(Zhiye.CheckDemo?Zhiye.Origin+"/explore?theme=azure#profile":Zhiye.Landing);
             }catch(Exception error){if(!IsDisposed)Fail(error);}
         };
         timer.Interval=200;

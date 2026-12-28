@@ -1,0 +1,324 @@
+/* Writing surfaces share type, controls and focus indicators across the four themes. */
+.zIcon{display:inline-block;vertical-align:middle;flex:none}
+.zIcon > g{stroke-width:1.75}
+:where(.journalDate,.firstNote,.docbar .newFile,.secureLocal,.existingLogin,.folderPick,.tagRow,
+  .starters button,.captureActions button,.weekReview .revisit,.shelfFilters summary,
+  #focusWriting,#filterHistory,#afterSave button,.startAside button,.exploreLink small){
+  display:inline-flex;align-items:center;gap:7px
+}
+html[data-theme=azure]{
+  --panel-shadow:0 6px 18px -8px #1f356112,0 1px 3px #1f356106;
+  --hover-shadow:0 10px 20px -8px #19275724;
+}
+html[data-theme=azure] :is(.writeStart,.workspace) .zIcon{stroke-width:1.75}
+html[data-theme=azure] :is(.writeStart h1,#screen h1){letter-spacing:-.035em}
+html[data-theme=azure] :is(.rail .wordmark i,main .brand:before){
+  background-color:var(--wf-accent-fill);box-shadow:-3px 3px 0 #cddaff;border-radius:7px
+}
+html[data-theme=azure] .rail{border-color:var(--wf-border)}
+html[data-theme=azure] .workspace .rail button.active{color:var(--wf-accent)}
+html[data-theme=azure] .toolbar .globalSearch{box-shadow:0 1px 3px #141b3205}
+html[data-theme=azure] .toolbar .globalSearch:hover{border-color:#a5b8f2}
+html[data-theme=azure] .toolbar .secureLocal{color:var(--wf-accent)}
+html[data-theme=azure] :is(.workspace,.writeStart) button.black{
+  box-shadow:0 2px 4px #1c45c423;font-weight:600
+}
+html[data-theme=azure] .workspace :is(.history,.recent,.agent .compose,.agent .welcome,.identity,.settingsGroup){
+  background-color:white;border:1px solid var(--wf-border);border-radius:14px;
+  box-shadow:var(--panel-shadow)
+}
+html[data-theme=azure] .workspace .history{margin:12px 0;padding:17px 20px}
+html[data-theme=azure] .workspace .history .excerpt{line-height:1.85}
+html[data-theme=azure] .workspace :is(.recent,.history):hover{border-color:var(--lift)}
+html[data-theme=azure] #screen.works .workLinks{padding:14px 0}
+html[data-theme=azure] #screen.works .workLinks:after,
+html[data-theme=azure] .agent .welcome:before{content:none}
+.workStart{
+  display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:6%;
+  background:var(--wf-surface);border:1px solid var(--wf-border);border-radius:var(--wf-radius);
+  padding:clamp(20px,4vw,64px);margin-top:30px;box-shadow:var(--panel-shadow)
+}
+#screen .workStart h2{margin:0 0 10px;font-size:clamp(21px,2vw,28px)}
+.workStart p{color:var(--wf-muted);margin:0 0 24px}
+.workStart img{width:100%;display:block;aspect-ratio:2;object-fit:cover;border-radius:var(--wf-radius)}
+.workStart a span{display:block;margin-top:10px;font-size:14px;color:var(--wf-accent)}
+.workStart a:hover span{text-decoration:underline}
+.workStart .black svg{vertical-align:-3px}
+html[data-theme=azure] :is(#screen.profile,#screen.works,#screen.agent) .hint{line-height:1.8}
+html[data-theme=azure] .desk #screen.records>h1{margin:0 0 18px}
+html[data-theme=azure] .workspace .agent .welcome{
+  margin:clamp(12px,8vh,90px) auto 0;padding:clamp(18px,4vh,44px) 16px;
+  border:none;background:none;box-shadow:none
+}
+.agent .welcome>.zIcon{display:none}
+html[data-theme=azure] .agent .welcome>.zIcon{display:inline-block;color:var(--wf-accent)}
+.agent .welcome h2{margin:8px 0 4px;line-height:1.5}
+.agent .welcome p{font-size:14px;font-weight:400;margin:0 0 16px}
+.agent .welcome button{background:var(--wf-surface);color:var(--wf-accent);border:1px solid var(--wf-border);padding:7px 14px;border-radius:9px}
+.agent .welcome button:hover{border-color:var(--wf-accent)}
+.askExamples{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+html[data-theme=azure] .workspace .agent .replyIcon{background:var(--wf-selected);color:var(--wf-accent)}
+
+/* First run */
+main.writeStart>header nav{gap:22px}
+html[data-theme] main.writeStart>header nav .createSpace{
+  background:none;color:var(--wf-muted);border:0;box-shadow:none;padding:8px 0
+}
+html[data-theme] main.writeStart>header nav .createSpace:hover{color:var(--wf-accent)}
+main.writeStart>header nav .existingLogin{
+  background:var(--wf-surface);color:var(--wf-accent);border:1px solid var(--wf-border);
+  padding:9px 15px;border-radius:9px;box-shadow:var(--panel-shadow)
+}
+main.writeStart>header nav .existingLogin:hover{background:var(--wf-selected);border-color:var(--lift)}
+.writeStart .writeTitle{align-items:center;justify-content:flex-start;gap:22px;margin-bottom:20px}
+.journalDate{font-size:13px;font-weight:450;font-variant-numeric:tabular-nums;color:var(--wf-muted)}
+.writeStart .deviceHint{display:flex;align-items:flex-start;gap:7px;margin-top:18px}
+.deviceHint svg{margin-top:4px;color:var(--wf-accent)}
+.writeStart .saveStrip:not(:has(#saveHint:not(:empty))):not(:has(button:not([hidden]))){display:none}
+.writeStart .startAside{margin-top:0}
+.paperCover{width:100%;height:auto;display:block;object-fit:cover}
+html[data-theme] .writeStart .startAside .exploreLink{
+  padding:0;overflow:hidden;border-radius:16px;background:var(--wf-surface);box-shadow:var(--panel-shadow)
+}
+html:not([data-theme=azure]) .paperCover{display:none}
+html[data-theme=classic] .startAside .exploreLink:before{
+  content:"";display:block;height:92px;background:var(--meadow) center/cover;image-rendering:pixelated
+}
+html:is([data-theme=iris],[data-theme=graphite]) .startAside .exploreLink:before{margin:0}
+.startAside .exploreLink>div{padding:20px 22px 23px}
+.startAside .exploreLink strong{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0 7px;font-size:18px}
+.startAside .exploreLink strong svg,.startAside .exhibitionLink svg{color:var(--wf-muted)}
+.writeStart .startAside>a{margin-bottom:16px}
+.writeStart .startAside .exhibitionLink{
+  display:flex;gap:15px;align-items:center;padding:12px 20px 12px 12px;
+  border:1px solid var(--wf-border);background:var(--wf-surface);border-radius:14px;box-shadow:var(--panel-shadow)
+}
+.exhibitionLink span{flex:1}
+.startAside .exhibitionLink img{width:26%;margin:0;aspect-ratio:1.42;border-radius:8px}
+.writeStart .startAside>a:hover{border-color:var(--lift)}
+.startAside button{padding:4px 1px;font-size:13px}
+.startAside button:hover{color:var(--wf-accent)}
+
+/* Editor */
+.docbar{min-height:32px;gap:12px}
+.docbar :is(.firstNote,.privacy,#focusWriting,.editingLabel){color:var(--wf-muted);font-size:13px}
+.firstNote{margin-right:auto}
+#focusWriting{padding:4px 6px;border-radius:6px}
+#focusWriting:is(:hover,[aria-pressed=true]){color:var(--wf-accent);background:var(--wf-selected)}
+.captureHead .folderPick{display:inline-flex;align-items:center;gap:7px;margin:0;max-width:43%;color:var(--wf-muted);font-weight:400}
+.folderPick select#folderChoice{width:auto;max-width:calc(100% - 23px);cursor:pointer}
+.capture .tagRow{display:flex;align-items:center;color:var(--wf-muted);gap:6px}
+.capture .tagRow input#tags{flex:1;width:0;font-size:14px}
+#charCount{font-size:12px;font-variant-numeric:tabular-nums}
+body .capture .captureHead{margin-bottom:16px}
+body .capture #quick{border-radius:4px;display:block;resize:vertical;min-height:clamp(150px,21vh,280px)}
+body .writeStart #quick{min-height:clamp(180px,24vh,310px)}
+body .capture #fileTitle{font-size:22px;line-height:1.5}
+body .capture .starters{gap:8px;margin:14px 0 8px}
+body .capture .starters button{font-size:13px;min-height:34px;padding:5px 11px;gap:5px}
+body .capture .starters .zIcon{width:16px}
+body .capture .captureActions button{gap:6px;font-size:14px;min-height:34px}
+body .capture .writeActions{gap:18px}
+.capture .writeActions button{white-space:nowrap}
+.capture .writeActions [data-action=saveDraft]{color:var(--wf-muted)}
+.capture .writeActions [data-action=saveDraft]:hover{color:var(--wf-accent)}
+.capture .writeActions kbd{white-space:nowrap;font-family:inherit}
+body .capture>.flex{flex-wrap:wrap;gap:8px 16px;padding-top:16px;margin-top:7px}
+.capture .writeActions{margin-left:auto}
+.capture #linkPreview:not(:empty){
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin:6px 0 12px;
+  padding:5px 12px;background:var(--wf-selected);border-radius:7px;color:var(--wf-node)
+}
+.linkedSource{color:var(--wf-accent);font-weight:550;padding-block:5px;overflow-wrap:anywhere;text-align:left}
+.linkedSource:hover{text-decoration:underline;text-underline-offset:3px}
+.capture .linkedSource .zIcon{vertical-align:-2px;width:14px;margin-left:3px}
+#afterSave{gap:8px 16px;margin:0 0 14px}
+#afterSave button:first-child{border-radius:7px;background:var(--wf-selected);padding:6px 11px}
+#saveHint.failed{color:var(--wf-text);background:var(--wf-subtle);padding:10px 12px;border-left:3px solid #d98532}
+#brainLine span svg{margin-right:7px;color:var(--wf-accent);vertical-align:-3px}
+#historyCount{scroll-margin-top:20px}
+#filterHistory[aria-expanded=true]{text-decoration:underline;text-underline-offset:5px}
+html[data-theme=azure] :is(.writeStart,.recordgrid) .capture{border-radius:16px;padding:22px 26px 19px}
+html[data-theme=azure] :is(.writeStart,.recordgrid) .capture :is(#quick,#fileTitle,#tags,#docSource):focus-visible{
+  outline:2px solid #3059eb40;outline-offset:4px;caret-color:var(--wf-accent-fill)
+}
+html[data-theme=azure] .capture :is(#quick,#fileTitle,#tags,#docSource)::placeholder{color:#70798d;font-weight:400}
+html[data-theme=azure] .capture #fileTitle::placeholder{color:#666f83;font-weight:600}
+html[data-theme=azure] .starters [data-prompt="0"] svg{color:#b77510}
+html[data-theme=azure] .starters [data-prompt="1"] svg{color:#5463d9}
+html[data-theme=azure] .starters [data-prompt="2"] svg{color:#1b8567}
+html[data-theme=azure] .starters button{background:#fff;border:1px solid var(--wf-border);color:var(--wf-muted)}
+html[data-theme=azure] .starters button:is(:hover,[aria-pressed=true]){color:var(--wf-accent);background:var(--wf-selected);border-color:var(--lift)}
+html[data-theme=azure] .capture button.black{padding:11px 17px;min-height:43px}
+html[data-theme=azure] .capture .writeActions kbd{padding:1px 5px;opacity:1;border-color:#ffffff59;font-size:12px}
+html[data-theme=azure] #brainLine{background:none;border:0;border-block:1px solid var(--wf-border);border-radius:0;padding:12px 1px}
+html[data-theme=azure] #saveHint:not(.failed){color:var(--wf-accent)}
+html[data-theme=azure] .fileList .docRow.current{background:var(--wf-selected);box-shadow:none}
+html[data-theme=azure] .saveStrip button[data-action=discardFile]:hover{color:#b62a43}
+
+/* A single date panel keeps the writer in place as the first record is saved. */
+.library .dayBook{
+  margin:0 0 20px;border:1px solid var(--wf-border);border-radius:14px;
+  box-shadow:var(--panel-shadow);background:var(--wf-surface);overflow:hidden
+}
+.dayBook .paperCover{aspect-ratio:2.55}
+html:not([data-theme=azure]) #screen.records:not(:has(.demoIntro))>h1{margin-bottom:18px}
+html[data-theme=classic] .dayBook{border:var(--pixel-rim);border-radius:0;box-shadow:var(--pixel-edge)}
+html:is([data-theme=iris],[data-theme=graphite]) .dayBook .journalDate,
+html:is([data-theme=iris],[data-theme=graphite]) .dayBook:not(:has(.weekReview)){display:none}
+html:is([data-theme=iris],[data-theme=graphite]) .dayBook .weekReview{border:0}
+.dayBook .journalDate{padding:14px 18px;color:var(--wf-text);font-weight:550;font-size:14px}
+.dayBook .weekReview{
+  display:grid;grid-template-columns:1fr auto;gap:10px;margin:0 16px;padding:13px 0 15px;
+  border:none;border-top:1px solid var(--wf-border);border-radius:0;box-shadow:none
+}
+.weekReview .weekSummary{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;white-space:normal}
+.weekReview .weekSummary strong{font-size:14px}
+.weekReview .weekSummary span,.weekReview .revisit{font-size:12px}
+.weekReview .revisit{grid-area:1/2/2/3;gap:3px}
+.weekReview .weekDays{grid-area:2/1/3/3;gap:2px}
+.weekDays button{padding:4px 0;min-height:46px}
+.weekDays button:enabled{background:var(--wf-subtle)}
+.weekDays button[aria-pressed=true]{background:var(--wf-selected)}
+.weekDays button span{font-size:12px}
+.weekDays button:disabled{opacity:1}
+.shelfFilters{margin:6px 0 10px}
+.shelfFilters summary{display:flex;width:fit-content;padding:4px 0;list-style:none;font-size:13px;color:var(--wf-muted);cursor:pointer}
+.shelfFilters summary:hover{color:var(--wf-accent)}
+.shelfFilters[open] summary svg:last-child{transform:rotate(180deg)}
+.shelfFilters .fileFilters{margin:6px 0 14px}
+.fileShelf .fileTabs{gap:6px 13px;margin-bottom:3px}
+.fileShelf .fileTabs button{padding-block:4px}
+.fileShelf .fileTabs .foldersGo{font-size:12px}
+.library .recent[data-action="new"]{text-align:center;color:var(--wf-accent);border-style:dashed}
+.library #mainShelf .flex h2{margin:0}
+.library #mainShelf{margin-bottom:22px}
+.library #mainShelf .fileTabs{padding-top:0}
+.library .fileList .docRow{padding:10px 12px}
+.library .fileList .docRow strong{font-size:14px;font-weight:550}
+.library .fileList .docRow small{line-height:1.6}
+.library .flex h2,.historyHeading h2{margin:0}
+@media(min-width:821px){
+ .writeStart .startGrid{grid-template-columns:minmax(0,2fr) minmax(285px,1fr);gap:clamp(24px,3vw,44px);margin-top:clamp(36px,6vh,76px)}
+ .desk .recordgrid{grid-template-columns:minmax(0,2.15fr) minmax(272px,1fr);gap:clamp(20px,2.25vw,36px)}
+ .workspace .desk:has(.records){max-width:1430px}
+ .workspace #screen .library h2{font-size:17px}
+ .workspace #screen .library .flex{margin-bottom:11px}
+ .workspace .desk:has(.records) .toolbar{margin-bottom:22px}
+ .recordgrid .historyHeading{margin:26px 0 12px}
+ html[data-theme=azure] .recordgrid .library{margin-top:2px}
+}
+@media(min-width:821px) and (max-width:1120px){
+ .workspace .desk:has(.records){padding-inline:2.6vw}
+ .desk .recordgrid{grid-template-columns:minmax(0,1fr) 246px;gap:18px}
+ .library #mainShelf{padding:14px}
+ .library .fileTabs{gap:6px 9px}
+ .library .fileTabs .foldersGo{margin-left:0}
+ .weekReview .weekSummary{gap:2px 6px}
+ .weekReview .weekSummary span{flex-basis:100%}
+ .weekReview .revisit svg{display:none}
+ .dayBook .weekReview{margin-inline:12px}
+ .dayBook .journalDate{font-size:13px;padding:12px}
+}
+@media(max-width:820px){
+ .workStart{grid-template-columns:1fr;gap:28px;margin-top:16px}
+ .workStart img{max-height:200px}
+ html[data-theme=azure] .workspace .agent .welcome{margin:0 auto;padding:18px 6px}
+ .writeStart .writeTitle{gap:13px;flex-wrap:wrap;margin-bottom:13px}
+ .writeStart .writeTitle h1{font-size:25px}
+ .writeStart .journalDate{font-size:12px}
+ .writeStart .startAside{margin-top:26px}
+ .startAside .paperCover{max-height:225px}
+ .startAside .exploreLink>div{padding:15px 17px 18px}
+ .writeStart .deviceHint{margin-top:12px;font-size:12px}
+ main.writeStart>header nav{gap:12px}
+ main.writeStart>header nav .existingLogin{padding:7px 10px}
+ /* On small windows keep the date filters within reach, before a long history. */
+ .records .recordgrid{display:flex;flex-direction:column;gap:0}
+ .recordgrid>div,.recordgrid>.library{display:contents}
+ .recordgrid .library .dayBook{order:1;margin:0 0 4px}
+ .recordgrid :is(.historyHeading,.historyFilters,#past){order:2}
+ .recordgrid .library>:not(.dayBook){order:3}
+ .recordgrid .library>.flex{margin:16px 0 8px}
+ .library .dayBook:not(:has(.weekReview)){display:none}
+ .library .dayBook .paperCover{display:none}
+ .library .dayBook .journalDate{padding-block:11px}
+ .docbar{gap:7px 10px}
+ .docbar .editingLabel{display:none}
+ body .capture #quick,body .writeStart #quick{min-height:clamp(126px,22vh,200px)}
+ body .capture .starters{gap:5px}
+ body .capture .starters button{padding:5px 7px;font-size:12px;min-height:34px;gap:3px}
+ .workspace .desk .toolbar .globalSearch{flex:1;max-width:55%}
+ .workspace .desk .toolbar:has(.secureLocal) .globalSearch{max-width:42%}
+ .workspace .toolbar .globalSearch:has(span){justify-content:flex-start}
+ .recordgrid .historyHeading{margin-block:20px 9px}
+ .recordgrid .historyHeading h2{font-size:17px}
+ .workspace .desk .toolbar .secureLocal svg{display:none}
+ .capture .writeActions{gap:12px}
+ html[data-theme=azure] :is(.writeStart,.recordgrid) .capture{padding:17px 16px 14px}
+ html[data-theme=azure] .capture button.black{padding:9px 14px}
+ .capture .captureActions button svg{display:inline-block}
+ .capture .captureActions{flex-wrap:wrap}
+ body .capture .captureActions button{font-size:13px}
+ body .capture #fileTitle{font-size:19px}
+ .folderPick select#folderChoice{font-size:13px}
+ .tagRow #charCount{white-space:nowrap}
+ .tagRow input#tags{font-size:13px}
+ .historyHeading .subLinks{gap:12px}
+ .historyHeading .subLinks :is(button,a){font-size:12px;min-height:32px;display:inline-flex;align-items:center}
+ .historyHeading .subLinks svg{display:none}
+}
+@media(max-width:540px){
+ .records .docbar .privacy{display:none}
+ .records #focusWriting{margin-left:auto}
+ .journalDate svg,.writeStart header .existingLogin svg{display:none}
+ .capture .captureActions{gap:14px}
+ .records .capture .captureActions{width:100%;justify-content:space-between}
+ .capture .writeActions{gap:10px}
+ .capture .writeActions button{min-height:39px}
+ .capture .captureActions button svg{width:16px}
+ .writeStart .capture .flex{column-gap:8px}
+ .writeStart .capture .writeActions{gap:10px}
+ .capture .starters button .zIcon{width:14px}
+ .capture .flex .writeActions{margin-left:auto}
+ .capture .tagRow input#tags{font-size:13px}
+ .docbar .firstNote,.docbar #focusWriting{font-size:12px}
+ .docbar #focusWriting{padding-inline:0}
+ .docbar .fileDrawer small{margin-left:2px;font-size:11px}
+ .writeStart .writeTitle h1{font-size:23px}
+ .recordgrid .historyHeading{gap:3px 11px}
+ .writeStart .deviceHint{line-height:1.7}
+}
+@media(max-width:395px){
+ .captureHead .folderPick svg{display:none}
+ .captureHead .folderPick #folderChoice{max-width:100%}
+ .captureHead .folderPick{max-width:34%}
+ .writeStart header .brand{gap:6px;font-size:18px}
+ .writeStart .writeTitle{gap:8px}
+ .writeStart .writeTitle h1{font-size:21px}
+ .capture .starters button .zIcon,.docbar .firstNote svg,.secureLocal svg{display:none}
+ body .capture .starters button{padding-inline:6px}
+ .workspace .toolbar .globalSearch kbd{display:none}
+ .workspace .desk .toolbar:has(.secureLocal) .globalSearch{max-width:75px;padding-inline:7px}
+ .workspace .desk .toolbar:has(.secureLocal) .globalSearch span{display:inline}
+ .docbar .newFile svg{display:none}
+ .historyHeading .subLinks{gap:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .startAside a svg,.startAside .paperCover{transition:transform .28s ease-out}
+ .startAside a:hover>svg,.startAside a:hover strong svg{transform:translate(2px,-2px)}
+ .startAside .exploreLink:hover .paperCover{transform:scale(1.018)}
+}
+/* Focus mode uses the same inputs, preserving the active document and selection. */
+main:has(#focusWriting[aria-pressed=true]){
+  width:min(900px,92%);margin:0 auto;padding-block:clamp(18px,5vh,60px)
+}
+main:has(#focusWriting[aria-pressed=true]) :is(header,.rail,.toolbar,.writeTitle,.startAside,
+  .deviceHint,.records>h1,.library,.historyHeading,#historyFilters,#past,.fileDrawer){
+  display:none!important
+}
+main:has(#focusWriting[aria-pressed=true]) :is(.desk,.startGrid,.recordgrid){
+  display:block;margin:0;padding:0
+}
+main:has(#focusWriting[aria-pressed=true]) #quick{min-height:clamp(200px,53dvh,760px)}
+main:has(#focusWriting[aria-pressed=true]) .docbar #focusWriting{margin-left:auto}

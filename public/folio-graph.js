@@ -202,7 +202,7 @@
     const title=n=>escape(n.title||'未命名');
     const reason=(edges,editable)=>edges.map(e=>(e.kind==='inferred'&&options.onEvidence?button('evidence',escape(e.label)+' · 依据','data-e="'+e.i+'"'):escape(e.label||'关联'))+
       (editable?describeDirection(e)+(first.size>1||edges.length>1?button("isolate",isolatedEdge===e?"显示全部连线":"突出此线",'data-e="'+e.i+'" aria-pressed="'+(isolatedEdge===e)+'"'):""):"")+
-      (editable && e.editable===true && options.onUnlink ? button('unlink','移除','data-e="'+e.i+'" aria-label="移除'+escape(e.label)+'关联"'):'')).join(' · ');
+      (editable && e.editable===true && options.onUnlink ? button('unlink','移除','data-e="'+e.i+'" aria-label="移除'+escape(e.label)+'"'):'')).join(' · ');
     function row(n,detail=false) {
       const via=second.get(n);
       const why=detail ? (first.has(n)?reason(first.get(n),true):
@@ -226,7 +226,7 @@
           ${active.summary?'<p>'+escape(active.summary)+'</p>':''}
           <div class="fg-actions">
           ${!topic&&options.onOpen?button('open','查看原文','data-i="'+active.i+'"'):''}
-          ${options.onAsk?button('ask','问 Agent','class="fg-primary"'):''}
+          ${options.onAsk?button('ask','问助手','class="fg-primary"'):''}
           ${!topic&&options.onLink?button('link','手动引用'):''}</div>
           <div class="fg-layers">${button('one','直接 '+first.size,'aria-pressed="'+(state.depth===1)+'"')}
           ${button('two','含二层 +'+second.size,'aria-pressed="'+(state.depth===2)+'"')}</div>

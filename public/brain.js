@@ -4,7 +4,7 @@ const brainSend=(op,fields={})=>send("brain",{op,...fields});
 const brainFor=(s,id)=>s.edges.filter(e=>e.left.id===id||e.right.id===id);
 const brainTitle=id=>db.notes.m.find(n=>n.id===id)?.title||nodeFor("n"+id)?.title||"原记录";
 function brainStrip(first){
- if(first)return '<small class="localOnly">仅保存在本机</small>';
+ if(first)return "";
  return '<div id="brainLine"><span role="status" aria-live="polite">正在核对本库设置…</span></div>';
 }
 function brainSync(s){
@@ -26,7 +26,7 @@ async function brainRecord(){
   const count=brainFor(s,e.note).length,excluded=s.excluded.includes(e.note)||e.noAnalysis;
   const state=s.restricted?"标题或正文已禁发 · 仅本机查看":excluded?"本篇不交给模型":s.busy?(s.localAuto?"正在本机核对语义":s.progress?.pending?"本批已发送 "+s.progress.sent+" 对 · 等待回复":"已保存 · 正在核对片段"):s.review?"本机初筛 · API 复核已开启":s.auto?"外部自动关联已开启":s.localAuto?"本机自动关联已开启":s.paused?"自动关联已暂停":s.configured?"仅本地检索 · 未开启自动关联":"仅本地检索 · 未配置模型";
   const action=count?"推断 "+count+" · 核对":s.auto&&s.result?.retry?"查看与重试":"关联与隐私";
-  const html='<span role="status" aria-live="polite">'+h(state)+'</span>'+
+  const html='<span role="status" aria-live="polite">'+zIcon("shield-check",16)+h(state)+'</span>'+
     btn("brainDetail",action)+(s.auto?btn("brainPause","暂停本库"):"")+
     (s.auto&&!s.busy&&s.result&&(s.result.retry||s.result.batch?.sent||s.sensitive||/不足|无法|未发现|跳过|未发送|中断|上限/.test(s.result.text))?'<small>'+h(s.result.text)+'</small>':"");
   if(el.dataset.markup!==html){

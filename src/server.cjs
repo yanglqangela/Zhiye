@@ -4,7 +4,42 @@
   sharp = require("sharp"),
   { openDatabase } = require("./maintenance.cjs"),
   { promisify } = require("node:util");
-const assets=require('node:path').resolve(__dirname,'../public');
+const { resolve, join } = require("node:path");
+const assets = resolve(__dirname, "../public");
+// Only application resources get cache validators. Documents, HTML and every
+// API response (including /public and /private media) always use no-store.
+const staticFiles = new Set([
+  "models.js", "models.css", "appearance.js", "finish.css", "main.js",
+  "capture.js", "capture.css", "guard.js", "brain.js", "brain.css",
+  "space.js", "space.css", "folio-themes.css", "folio-graph.js",
+  "scene.js", "planets.js", "vendor/three.core.js", "vendor/3d-force-graph.min.js",
+  "folio-graph.css", "main.css", "galleryNavigation.js", "helper.js", "helper.css",
+  "notes.js", "notes.css", "base.css", "0.jpg", "1.jpg", "2.jpg", "3.jpg",
+  "workspace.css", "icons.js", "paper.webp",
+]);
+const types = {
+  css: "text/css; charset=utf-8",
+  js: "application/javascript; charset=utf-8",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+};
+async function serveStatic(req, res, file) {
+  const full = join(assets, file);
+  const { ino, size, mtimeNs, ctimeNs } = await fs.promises.stat(full, { bigint: true });
+  // Include file identity and both timestamps so replacing a same-size asset
+  // during an update also invalidates a WebView's cached copy.
+  const key = crypto.createHash("sha256")
+    .update([file, ino, size, mtimeNs, ctimeNs].join("/")).digest("base64url");
+  const tag = '"' + key + '"';
+  const matches = req.headers["if-none-match"]?.split(",")
+    .some(value => value.trim() === "*" || value.trim().replace(/^W\//, "") === tag);
+  const bytes = matches ? null : await fs.promises.readFile(full);
+  res.setHeader("Cache-Control", "private, no-cache");
+  res.setHeader("ETag", "W/" + tag);
+  if (matches) res.statusCode = 304;
+  else res.setHeader("Content-Type", types[file.split(".").pop()]);
+  res.end(bytes);
+}
 const port = Number(process.env.ATELIER_PORT || 4493),
   host = "127.0.0.1:" + port,
   origin = "http://" + host;
@@ -80,6 +115,13 @@ const hash = (p, s) =>
   });
 function check(ok, msg = "请求无效", status = 400) {
   if (!ok) throw Object.assign(new Error(msg), { status });
+}
+// A second service can write between our initial read and SQLite acquiring
+// its write lock. Derived associations update state without bumping rev.
+function saveState(row, data) {
+  const result = db.prepare("UPDATE users SET state=?, rev=rev+1 WHERE id=? AND rev=? AND state=?")
+    .run(JSON.stringify(data), row.id, row.rev, row.state);
+  check(result.changes === 1, "其他窗口已更新资料，本次未覆盖。请核对后重试。", 409);
 }
 const clean = (v, n) => {
   check(typeof v === "string" && v.length <= n, "文本过长或格式有误");
@@ -171,12 +213,6 @@ const demo = model.demo({
   })),
 });
 const validate = require("./check.cjs");
-const types = {
-  html: "text/html",
-  css: "text/css",
-  js: "application/javascript",
-  jpg: "image/jpeg",
-};
 const brain=require("./analysis.cjs");
 insight=brain.service({
   read:id=>JSON.parse(get(id).state),
@@ -200,8 +236,12 @@ handle=async (req, res) => {
     );
     try {
       check(req.headers.host === host, "仅限本机", 403);
-      const path = req.url.split("?")[0],
-        cookie = (req.headers.cookie || "").match(
+      const path = req.url.split("?")[0];
+      if (req.method === "GET" && path.startsWith("/") && staticFiles.has(path.slice(1))) {
+        await serveStatic(req, res, path.slice(1));
+        return;
+      }
+      const cookie = (req.headers.cookie || "").match(
           new RegExp("(?:^|; *)"+loginCookie+"=([a-f0-9]+)"),
         )?.[1],
         sess = sessions.get(cookie),
@@ -282,7 +322,7 @@ handle=async (req, res) => {
           check(img, "图片不存在", 404);
           return send(img.data, "image/jpeg");
         }
-        let file = path.slice(1);
+        let file;
         if (["/notes","/questions","/materials"].includes(path)) {
           if(!me){res.writeHead(302,{Location:"/studio?return="+encodeURIComponent(path)});return res.end()}
           file = "notes.html";
@@ -294,30 +334,8 @@ handle=async (req, res) => {
         )
           file = "home.html";
         else
-          check(
-            [
-              "models.js","models.css","appearance.js","finish.css","main.js", "capture.js", "capture.css","guard.js","brain.js","brain.css",
-              "space.js",
-              "space.css",
-              "folio-themes.css",
-              "folio-graph.js","scene.js","planets.js","vendor/three.core.js","vendor/3d-force-graph.min.js",
-              "folio-graph.css",
-              "main.css",
-              "galleryNavigation.js",
-              "helper.js",
-              "helper.css",
-              "notes.js",
-              "notes.css",
-              "base.css",
-              "0.jpg",
-              "1.jpg",
-              "2.jpg",
-              "3.jpg",
-            ].includes(file),
-            "不存在",
-            404,
-          );
-        return send(fs.readFileSync(require("node:path").join(assets,file)), types[file.split(".").pop()]);
+          check(false, "不存在", 404);
+        return send(await fs.promises.readFile(join(assets, file)), "text/html");
       }
       check(
         req.method === "POST" &&
@@ -366,8 +384,10 @@ handle=async (req, res) => {
         }
         if(path==="/bind"){
           check(!r,"此登录名已存在，请换一个。原记录仍在本机空间。");
-          check(localOwner()===me && get(me).rev===a.rev,"本机资料已变化，请刷新后重试",409);
-          db.prepare("UPDATE users SET login=?, salt=?, password=?, kind='account', rev=rev+1 WHERE id=? AND kind='device'").run(login,salt,pass,me);
+          check(Number.isSafeInteger(a.rev), "本机资料已变化，请刷新后重试", 409);
+          const bound = db.prepare("UPDATE users SET login=?, salt=?, password=?, kind='account', rev=rev+1 WHERE id=? AND kind='device' AND login=? AND rev=?")
+            .run(login, salt, pass, me, capability, a.rev);
+          check(bound.changes === 1, "本机资料已变化，请刷新后重试", 409);
           insight.invalidate(me,generation);
           res.setHeader("Set-Cookie",[sessionCookie(me),localCookie+"=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"]);
           return send({});
@@ -511,8 +531,11 @@ handle=async (req, res) => {
         const delta=stored?brain.changed(data,row?JSON.parse(row.state):null):null;
         db.exec("BEGIN IMMEDIATE");
         try{
-          if(!row)db.prepare("INSERT INTO users(id,login,salt,password,rev,state,kind) VALUES(?,?,?,?,?,?,'device')").run(author,capability,key(),crypto.randomBytes(64),next,JSON.stringify(data));
-          else db.prepare("UPDATE users SET state=?,rev=? WHERE id=?").run(JSON.stringify(data),next,author);
+          if(!row){
+            const created = db.prepare("INSERT INTO users(id,login,salt,password,rev,state,kind) VALUES(?,?,?,?,?,?,'device') ON CONFLICT(login) DO NOTHING")
+              .run(author,capability,key(),crypto.randomBytes(64),next,JSON.stringify(data));
+            check(created.changes === 1, "另一个窗口已开始记录，请重新打开本机空间。", 409);
+          }else saveState(row, data);
           if(image&&!discard){
             const target=draft?data.drafts[0]:data.notes.m.find(n=>n.id===stored);
             db.prepare("INSERT INTO media VALUES(?,?,?)").run(target.image,author,image);
@@ -726,10 +749,7 @@ handle=async (req, res) => {
         s.relations = s.relations.filter((p) => p.every((id) => valid.has(id)));
       }
       if(["/relation","/work","/delete"].includes(path))delta=brain.changed(s,JSON.parse(r.state),true);
-      db.prepare("UPDATE users SET state=?,rev=rev+1 WHERE id=?").run(
-        JSON.stringify(s),
-        me,
-      );
+      saveState(r, s);
       if(delta)insight.committed(me,generation,delta);
       send({ rev: r.rev + 1,...(path==="/knowledge"?{published:s.notes.q,working:documents.split(s).working}:{}) });
     } catch (e) {

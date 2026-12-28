@@ -21,14 +21,14 @@ ManifestDPIAware true
 Var Portable
 !include "${WORK}\size.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
-!define VERSION "0.4.0"
+!define VERSION "0.5.0"
 Name "织页 ${EDITION}"
 OutFile "${WORK}\Zhiye-${FLAVOR}-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Zhiye"
 BrandingText "织页   ZHIYE   /   ${VERSION}"
-VIProductVersion "0.4.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "织页"
-VIAddVersionKey "FileDescription" "织页 Windows 安装程序"
+VIAddVersionKey "FileDescription" "织页 ${EDITION} · Windows 安装程序"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
@@ -36,8 +36,8 @@ VIAddVersionKey "LegalCopyright" "织页 ZHIYE"
 !define MUI_UNICON "${WORK}\Zhiye.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\app\Zhiye.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "打开织页"
-!define MUI_FINISHPAGE_TITLE "织页已安装"
-!define MUI_FINISHPAGE_TEXT "${WELCOME}$\r$\n$\r$\n从桌面或开始菜单打开织页。关闭主窗口即可退出。"
+!define MUI_FINISHPAGE_TITLE "织页${EDITION}已安装"
+!define MUI_FINISHPAGE_TEXT "从桌面或开始菜单打开织页，直接输入就能开始。停笔后自动保存草稿，按 Ctrl + Enter 保存记录。$\r$\n$\r$\n${WELCOME}"
 !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "准备就绪"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -105,6 +105,24 @@ Function .onInit
 FunctionEnd
 
 Section "织页"
+  ; Check in a disposable directory before stopping the current app or changing its files.
+  DetailPrint "正在检查 Microsoft Edge WebView2 运行时…"
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  File "${PAYLOAD}\Zhiye.exe"
+  File "${PAYLOAD}\Microsoft.Web.WebView2.Core.dll"
+  File "${PAYLOAD}\Microsoft.Web.WebView2.WinForms.dll"
+  File "${PAYLOAD}\WebView2Loader.dll"
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\Zhiye.exe" --check-runtime' $0
+  ${If} ${Errors}
+    !insertmacro Fail "无法检查运行环境。请确认安装包完整后再试。"
+  ${ElseIf} $0 != 0
+    MessageBox MB_ICONEXCLAMATION|MB_YESNO "织页需要 Microsoft Edge WebView2 运行时。是否打开微软官方下载页？$\r$\n$\r$\n安装常青版运行时后，请重新打开织页安装包。现有程序和笔记未更改。" /SD IDNO IDNO +2
+    ExecShell "open" "https://developer.microsoft.com/microsoft-edge/webview2/"
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
   ${If} ${FileExists} "$INSTDIR\data\studio.sqlite"
   ${AndIfNot} ${FileExists} "$INSTDIR\app\WebView2Loader.dll"
     MessageBox MB_ICONINFORMATION|MB_OKCANCEL "桌面版与原浏览器分开登录。若你之前仅靠浏览器打开笔记，请先取消升级，在原浏览器中设置本机口令。升级后选择「打开已有空间」即可登录。安装会保留资料库。" /SD IDOK IDOK +2
@@ -151,13 +169,7 @@ Section "织页"
   WriteRegDWORD HKCU "${KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
   ${EndIf}
-  DetailPrint "正在核对织页运行环境…"
-  ClearErrors
-  ExecWait '"$INSTDIR\app\Zhiye.exe" --check-runtime' $0
-  ${If} ${Errors}
-  ${OrIf} $0 != 0
-    !insertmacro Fail "未检测到 Microsoft Edge WebView2 运行时，请安装该运行时后再打开织页。"
-  ${EndIf}
+  DetailPrint "正在检查本机运行库和模型…"
   nsExec::ExecToLog /TIMEOUT=60000 '"$INSTDIR\app\runtime\node.exe" native-check.cjs'
   Pop $0
   ${If} $0 != 0

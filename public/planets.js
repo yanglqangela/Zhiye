@@ -22,9 +22,9 @@ const vertex=vary+
 // change, including while a node is selected or a camera move is underway.
 const pigment=hex=>[16,8,0].map(n=>((hex>>n)&255)/255);
 const skies={
- azure:{mode:0,bg:"#f7f7f4",accent:"#262925",card:"#ffffff",
-  bodies:[0x777c80,0x313734,0xc1c0bc,0x999d9b,0xb6b7ad,0x5b6262,0x8a7763],
-  inks:[0x626866,0x1d2221,0x286151,0x834a2a]},
+ azure:{mode:0,bg:"#f6f7fb",accent:"#294fc8",card:"#ffffff",
+  bodies:[0x6099fa,0x244bf5,0x9270ec,0x48b8da,0x747ed8,0x4760b5,0xff873b],
+  inks:[0x466edb,0x623cb2,0x087765,0xbe511c]},
  classic:{mode:1,bg:"#162747",accent:"#ffe07b",card:"#203354",
   bodies:[0x408aff,0x4ae18d,0x9073fd,0x57ccff,0xff7395,0x4adac7,0xffad36],
   inks:[0x91ccff,0xfdb3ff,0x88ff9a,0xffc45c]},
@@ -73,7 +73,7 @@ const skyF=modeGL+`
   vec2 p=(uv-.5)*vec2(aspect,1.);
   vec3 c;
   if(PAPER){
-   c=mix(vec3(1.),vec3(.922,.924,.91),smoothstep(.05,.94,length(p)));
+   c=mix(vec3(1.),vec3(.895,.918,.99),smoothstep(.05,.94,length(p)));
   }else if(PIXEL){
    vec2 px=floor(p*196.)/196.;
    float h=px.y+.5;
@@ -124,11 +124,11 @@ const skin=modeGL+vary+noise+`
    float grain=.5;
    if(large)grain=terrain(q*4.+seed*77.);
    float diffuse=smoothstep(-.64,1.,day);
-   float strata=sin((grain+q.y*.15)*55.)*.04;
-   color=mix(vTint*.33,vTint*.53+vec3(.49),diffuse);
-   color+=vec3((grain-.5)*.42+strata*diffuse);
-   color=mix(color,vec3(.17,.19,.18),smoothstep(.38,.95,rim));
-   color=mix(vec3(.94),color,strength);
+   float strata=sin(q.y*42.+grain*8.)*.035;
+   color=mix(vTint*.45,vTint*.86+vec3(.23),diffuse);
+   color+=vec3((grain-.5)*.19+strata*diffuse+pow(max(day,0.),24.)*.34);
+   color=mix(color,vec3(.8,.86,1.),.65*smoothstep(.28,.98,rim));
+   color=mix(vec3(.92,.94,1.),color,strength);
   }else if(PIXEL){
    vec3 cell=floor(q*10.)/10.;
    float pigment=field(cell*3.5+seed*41.);
@@ -182,7 +182,7 @@ const rings=modeGL+vary+`
   vec3 ink=mix(vTint,vec3(1.),.47);
   float a=grains*cut*.66;
   if(PAPER||COAST){
-   ink=PAPER?vec3(.115,.13,.139):mix(vTint,vec3(.18,.23,.24),.56);
+   ink=PAPER?mix(vTint,vec3(.08,.15,.48),.45):mix(vTint,vec3(.18,.23,.24),.56);
    a=.82*(1.-smoothstep(.03,.065,abs(r-1.49)))+.33*(1.-smoothstep(.02,.05,abs(r-1.78)));
   }else if(PIXEL){
    ink=vec3(1.,.827,.357);

@@ -1,10 +1,33 @@
 ﻿// Quick capture is available before login and in the author's own studio.
 // Public exhibitions and the example space never mount a writable editor.
 let composingNote=false, captureBusy=false, capturePhoto=null, recentSave="";
-const writeIcon = path => '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
-const photoIcon=writeIcon("M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M17 8a1 1 0 1 0 0 .1");
-const privateIcon=writeIcon("M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3");
-const warnDevice="当前空间靠本机 Cookie 识别。清除前请设置本机口令，以后可以用口令重新打开。";
+const photoIcon=zIcon("image"), privateIcon=zIcon("lock-keyhole",15);
+let focusWriting=false;
+function paperCover(){
+  return '<img class="paperCover" src="/paper.webp" width="1080" height="503" alt="">';
+}
+function dateLine(now){
+  return '<time class="journalDate" datetime="'+calendarDay(now)+'">'+zIcon("calendar-days",16)+
+    now.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric"})+'　星期'+"日一二三四五六"[now.getDay()]+'</time>';
+}
+function focusLabel(){
+  return focusWriting?zIcon("minimize-2",16)+'退出专注':zIcon("maximize-2",16)+'专注';
+}
+function toggleWriting(){
+  const button=$("#focusWriting");
+  if(!button||composingNote||box.open||access.locked)return;
+  focusWriting=!focusWriting;
+  button.setAttribute("aria-pressed",String(focusWriting));
+  button.innerHTML=focusLabel();
+  $("#quick").focus({preventScroll:true});
+  button.scrollIntoView({block:"nearest"});
+}
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&focusWriting&&!event.isComposing&&!event.defaultPrevented)toggleWriting();
+});
+function characterCount(text){
+  return Array.from(text.replace(/\s/g,"")).length+" 字";
+}
 function recordPicture(n){
   return n?.image?'<img class="privateNoteImage" src="'+h(img(db,n.image,true))+'" loading="lazy" alt="记录配图">':"";
 }
@@ -95,7 +118,14 @@ function draftState(){
   const countButton=$(".captureActions [data-action=pick]");
   if(countButton&&e.linksChanged)countButton.innerHTML=icon(8)+"手动引用"+(chosen.length?" · "+chosen.length:"");
   const links=$("#linkPreview");
-  if(links)links.textContent=chosen.map(id=>nodeFor(id)?.title).filter(Boolean).join(" · ");
+  // Keep the original buttons mounted while typing and during draft acknowledgements.
+  if(links&&(links.selection!==chosen||links.graph!==db?.graph)){
+    const sources=chosen.map(nodeFor).filter(Boolean);
+    links.innerHTML=sources.length?'<span>已引用</span>'+sources.map(n=>
+      btn("original",h(n.title||"查看原文")+zIcon("arrow-up-right",14),"linkedSource",n.id)).join(""):"";
+    links.selection=chosen;
+    links.graph=db?.graph;
+  }
 }
 function fileFolders(){
   return [...new Set([...(db?.notes.folders||[]),...(db?.drafts||[]).map(d=>d.folder),writing?.folder].filter(Boolean))];
@@ -182,26 +212,26 @@ function followButton(id,targets=db.targets) {
 function captureMarkup(first){
   ensureDocument();
   const starter=!db?.notes.m.length&&!recordText&&!writing.source&&!writing.draftRev;
-  return '<div class="docbar">'+(first?"":btn("newFile","＋ 新建记录","newFile"))+
-    (first?'<span>标题和标签可以留空</span>':btn("files",'我的文件 <small id="fileCount">草稿 0</small>','fileDrawer'))+
+  return '<div class="docbar">'+(first?"":btn("newFile",zIcon("plus",17)+"新建记录","newFile"))+
+    (first?'<span class="firstNote">'+privateIcon+'停笔后自动创建本机空间并存草稿</span>':btn("files",'我的文件 <small id="fileCount">草稿 0</small>','fileDrawer'))+
     (writing.note?'<span class="editingLabel">正在编辑原记录</span>':writing.draftRev?'<span class="editingLabel">继续写草稿</span>':"")+
-    '<span class="privacy">'+privateIcon+'私密</span></div>'+
-    '<div class="capture"><div class="captureHead"><input id="fileTitle" aria-label="记录名称" placeholder="无标题记录" maxlength="120" value="'+h(writing.title)+'">'+
-    '<select id="folderChoice" aria-label="移动到文件夹">'+editorFolders()+'</select></div>'+
-    (starter?'<div class="starters" aria-label="写作提示">'+writingPrompts.map(([label],i)=>
-      '<button type="button" data-prompt="'+i+'" aria-pressed="false">'+label+'</button>').join("")+'</div>':"")+
-    '<textarea id="quick" aria-label="记下此刻的想法" placeholder="记下此刻的想法，只填正文即可…" maxlength="30000">'+h(recordText)+'</textarea>'+
+    (first?"":'<span class="privacy">'+privateIcon+'仅自己可见</span>')+
+    '<button type="button" id="focusWriting" aria-pressed="'+focusWriting+'" title="专注写作，按 Esc 退出">'+focusLabel()+'</button></div>'+
+    '<div class="capture"><div class="captureHead"><input id="fileTitle" aria-label="记录名称" placeholder="添加标题" maxlength="120" value="'+h(writing.title)+'">'+
+    '<label class="folderPick">'+zIcon("folder",16)+'<select id="folderChoice" aria-label="移动到文件夹">'+editorFolders()+'</select></label></div>'+
+    '<textarea id="quick" aria-label="记下此刻的想法" placeholder="记下此刻的想法，标题和标签可以留空…" maxlength="30000">'+h(recordText)+'</textarea>'+
+    (starter?'<div class="starters" role="group" aria-label="写作提示">'+writingPrompts.map(([label],i)=>
+      '<button type="button" data-prompt="'+i+'" aria-pressed="false">'+zIcon(["lightbulb","circle-question-mark","sprout"][i],15)+label+'</button>').join("")+'</div>':"")+
     '<div class="attachment" id="quickPreview" hidden></div>'+
-    '<input id="tags" aria-label="可选标签" placeholder="# 添加标签，空格或逗号分隔" value="'+h(tagText)+'">'+
+    '<div class="tagRow">'+zIcon("hash",16)+'<input id="tags" aria-label="可选标签" placeholder="添加标签，空格或逗号分隔" value="'+h(tagText)+'"><span id="charCount">'+characterCount(recordText)+'</span></div>'+
     '<input id="docSource" aria-label="来源" maxlength="30000" placeholder="书名、出处或 https://…" value="'+h(writing.source)+'"'+(writing.source?'':' hidden')+'>'+
-    '<div id="linkPreview"></div><div class="flex"><div class="captureActions">'+photoField('quick')+'<button type="button" id="toggleSource" aria-controls="docSource" aria-expanded="'+!!writing.source+'">来源</button>'+
+    '<div id="linkPreview"></div><div class="flex"><div class="captureActions">'+photoField('quick')+'<button type="button" id="toggleSource" aria-controls="docSource" aria-expanded="'+!!writing.source+'">'+zIcon("book-open")+'来源</button>'+
     (!first?btn("pick",icon(8)+'手动引用'+(chosen.length?" · "+chosen.length:"")):"")+
     '</div><div class="writeActions">'+btn("saveDraft","存草稿")+btn("record",(writing.note?'保存修改':'保存记录')+' <kbd>Ctrl ↵</kbd>',"black")+'</div></div></div>'+
     '<div class="saveStrip"><span id="saveHint" tabindex="-1" role="status" aria-live="polite"></span>'+
     btn("markdown","导出 Markdown")+btn("discardFile",writing.note?"取消修改":"丢弃草稿")+'</div>'+
-    (writing.note?'<div id="afterSave" hidden>'+btn("newFile","＋ 写下一条")+
-      followButton("n"+writing.note)+btn("locate","在图谱中查看 ↗","","n"+writing.note)+
-      (db.local&&db.notes.m.length===1?'<small>设置口令后，清除 Cookie 也能找回空间。'+btn("bind","设置本机口令")+'</small>':"")+'</div>':"")+brainStrip(first);
+    (writing.note?'<div id="afterSave" hidden>'+followButton("n"+writing.note)+
+      btn("locate",zIcon("network",16)+"在图谱中查看","","n"+writing.note)+'</div>':"")+brainStrip(first);
 }
 function showFiles(list){
   const drafts=db?.drafts||[],notes=db?.notes.m||[],keyword=fileQuery.trim().toLowerCase();
@@ -215,40 +245,67 @@ function showFiles(list){
     '<p class="nothing">'+(keyword||folderFilter||fileSection!=="all"?"这里暂无匹配的文件。":"还没有文件。输入后自动存为本机草稿。")+'</p>',25);
 }
 function fileShelf(modal){
-  return '<div class="fileShelf" id="'+(modal?'drawerShelf':'mainShelf')+'">'+(modal?'':'<div class="flex"><h2>我的文件</h2><small>草稿 '+(db?.drafts?.length||0)+'</small></div>')+
+  return '<div class="fileShelf" id="'+(modal?'drawerShelf':'mainShelf')+'">'+(modal?'':'<div class="flex"><h2>我的文件</h2><small data-draft-count>草稿 '+(db?.drafts?.length||0)+'</small></div>')+
+    '<details class="shelfFilters"'+(modal||fileQuery||folderFilter?' open':'')+'><summary>'+zIcon("search",15)+'搜索与筛选'+zIcon("chevron-down",14)+'</summary>'+
     '<div class="fileFilters"><input class="fileQuery" type="search" aria-label="搜索文件" placeholder="搜索文件或正文" value="'+h(fileQuery)+'">'+
     '<select class="folderFilter" aria-label="按文件夹筛选"><option value="">全部文件夹</option><option value="-"'+(folderFilter==='-'?' selected':'')+'>未分类</option>'+
     folderOptions(true)+
-    '</select></div><div class="fileTabs">'+[["all","全部"],["draft","草稿"],["done","已保存"]].map(([id,label])=>btn("fileSection",label,fileSection===id?"selected":"",id)).join("")+
+    '</select></div></details><div class="fileTabs">'+[["all","全部"],["draft","草稿"],["done","已保存"]].map(([id,label])=>btn("fileSection",label,fileSection===id?"selected":"",id)).join("")+
     (db?'<a href="/materials#manage-folders" class="foldersGo">管理文件夹 ↗</a>':"")+'</div><div class="fileList"'+(modal?'':' id="fileList"')+'></div></div>';
+}
+// Both shelves share one set of filters. Keep the controls mounted so a
+// background save cannot close the filters or break an active IME search.
+function refreshShelves(updateFolders=false){
+  for(const host of all(".fileShelf")){
+    const query=host.querySelector(".fileQuery"),filter=host.querySelector(".folderFilter");
+    if(!updateFolders&&(fileQuery||folderFilter)&&(query.value!==fileQuery||filter.value!==folderFilter)){
+      const details=host.querySelector(".shelfFilters");
+      if(details)details.open=true;
+    }
+    if(query.value!==fileQuery)query.value=fileQuery;
+    if(updateFolders){
+      const count=host.querySelector("[data-draft-count]");
+      if(count)count.textContent="草稿 "+(db?.drafts?.length||0);
+      for(const option of filter.querySelectorAll("option[data-key]"))option.remove();
+      filter.insertAdjacentHTML("beforeend",folderOptions(true));
+    }
+    if(filter.value!==folderFilter)filter.value=folderFilter;
+    for(const tab of host.querySelectorAll('[data-action="fileSection"]')){
+      const selected=tab.dataset.id===fileSection;
+      tab.classList.toggle("selected",selected);
+      tab.setAttribute("aria-pressed",String(selected));
+    }
+    const list=host.querySelector(".fileList"),top=updateFolders?list.scrollTop:0;
+    showFiles(list);list.scrollTop=top;
+  }
 }
 function bindShelf(){
   for(const host of all(".fileShelf")){
-    const refresh=()=>showFiles(host.querySelector(".fileList"));
-    refresh();
-    host.querySelector(".fileQuery").oninput=e=>{fileQuery=e.target.value;refresh()};
+    host.querySelector(".fileQuery").oninput=e=>{fileQuery=e.target.value;refreshShelves()};
     host.querySelector(".folderFilter").onchange=e=>{
       const field=e.target;
       folderFilterKey=field.selectedOptions[0]?.dataset.key||undefined;
       folderFilter=folderFilterKey?folderName(db,folderFilterKey):field.value;
       if(!folderFilter&&folderFilterKey){
-        folderFilterKey=undefined;field.value="";
+        folderFilterKey=undefined;refreshShelves(true);
         host.querySelector(".fileList").textContent="原文件夹已移除，请重新筛选。";return;
       }
-      refresh();
+      refreshShelves();
     };
   }
+  refreshShelves();
 }
 function firstRecord(){
   root.className="writeStart";
-  root.innerHTML='<header>'+mark+'<nav><a href="/showcase">作品展厅</a>'+btn("login","打开已有空间","existingLogin")+btn("register","新建本机空间","join")+'</nav></header>'+
-    '<div class="startGrid"><section><div class="writeTitle"><h1>开始记录</h1><small>本机私密空间</small></div>'+
-    captureMarkup(true)+'<p class="deviceHint">停笔自动存草稿。保存后可以引用它写下一条，在图谱里看到两条记录的联系。</p>'+
-    '<p class="deviceHint">首次保存会创建本机空间。清除 Cookie 前请设置本机口令，以便重新打开。</p></section>'+
-    '<aside class="startAside"><a href="/explore#graph" class="exploreLink"><small>只读示例　/　知识图谱</small><strong>看看记录怎样串成项目 ↗</strong>'+
-    '<span>从一份选型笔记出发，探索「拾页」背后的技术决策。</span></a>'+
-    '<a class="exhibitionLink" href="/showcase"><img src="/0.jpg" alt="画廊示例，海岸边的建筑与红衣人"><span>浏览示例作品展 ↗</span></a>'+
-    '<button type="button" data-action="directory">本机展厅索引 ↗</button></aside></div>';
+  root.innerHTML='<header>'+mark+'<nav aria-label="空间">'+btn("register","新建本机空间","createSpace")+
+    btn("login",zIcon("key-round",16)+"打开已有空间","existingLogin")+'</nav></header>'+
+    '<div class="startGrid"><section><div class="writeTitle"><h1>开始记录</h1>'+dateLine(new Date())+'</div>'+
+    captureMarkup(true)+'<p class="deviceHint">'+zIcon("shield-check",17)+'<span>记录保存在这台电脑上。设置本机口令后，登录状态丢失时也能重新打开空间。</span></p></section>'+
+    '<aside class="startAside"><a href="/explore#graph" class="exploreLink" aria-label="查看只读示例图谱">'+paperCover()+
+    '<div><small>'+zIcon("network",15)+'知识图谱 · 只读示例</small><strong>看看记录如何串成项目'+zIcon("arrow-up-right",19)+'</strong>'+
+    '<span>从一份选型笔记出发，沿着引用找到「拾页」背后的技术决策。</span></div></a>'+
+    '<a class="exhibitionLink" href="/showcase"><img src="/0.jpg" alt=""><span>浏览示例作品展</span>'+zIcon("arrow-up-right",17)+'</a>'+
+    '<button type="button" data-action="directory">'+zIcon("gallery-horizontal-end",16)+'本机展厅索引</button></aside></div>';
   bindCapture();
 }
 function markChange(){
@@ -266,10 +323,19 @@ async function manualDraft(){
 }
 function bindCapture(){
   const quick=$("#quick"),tags=$("#tags"),name=$("#fileTitle"),folder=$("#folderChoice");
-  const source=$("#docSource"),toggle=$("#toggleSource");
+  const focus=$("#focusWriting"),counter=$("#charCount");
+  if(focus)focus.onclick=toggleWriting;
+  const source=$("#docSource"),toggle=$("#toggleSource"),editor=writing;
   for(const input of [quick,name,tags,source]){
     input.oncompositionstart=()=>{composingNote=true;clearTimeout(draftTimer)};
-    input.oncompositionend=()=>{composingNote=false;clearTimeout(draftTimer);draftTimer=setTimeout(()=>persist("draft"),800)};
+    input.oncompositionend=()=>{
+      if(editor!==writing)return;
+      composingNote=false;clearTimeout(draftTimer);draftTimer=setTimeout(()=>persist("draft"),800);
+      // The browser may deliver the final input after compositionend.
+      if(editor.redrawPending)setTimeout(()=>{
+        if(editor===writing&&editor.redrawPending&&input.isConnected&&!access.locked)redrawEditor();
+      },0);
+    };
   }
   toggle.onclick=()=>{source.hidden=!source.hidden;toggle.setAttribute("aria-expanded",String(!source.hidden));if(!source.hidden)source.focus()};
   source.oninput=()=>{writing.source=source.value;markChange()};
@@ -278,17 +344,17 @@ function bindCapture(){
     if(writing!==editor||quick.value)return;
     const selected=button.getAttribute("aria-pressed")==="true";
     for(const item of all(".starters button"))item.setAttribute("aria-pressed",String(!selected&&item===button));
-    quick.placeholder=selected?"记下此刻的想法，只填正文即可…":writingPrompts[button.dataset.prompt][1];
+    quick.placeholder=selected?"记下此刻的想法，标题和标签可以留空…":writingPrompts[button.dataset.prompt][1];
     quick.focus();
   };
   quick.oninput=()=>{
     recordText=quick.value;
+    if(counter)counter.textContent=characterCount(recordText);
     const starters=$(".starters");if(starters)starters.hidden=!!quick.value;
     markChange();
   };
   tags.oninput=()=>{tagText=tags.value;markChange()};
   name.oninput=()=>{writing.title=name.value;markChange()};
-  const editor=writing;
   folder.onchange=()=>{
     if(!folder.isConnected||editor!==writing)return;
     if(folder.value==="__new_folder_action__"){
@@ -324,29 +390,38 @@ function bindCapture(){
       e.preventDefault();saveCapture();
     }
   };
-  if(db?.local){
-    const side=$(".recordgrid section");
-    side.insertAdjacentHTML("beforeend",'<div class="protectNote"><strong>本机私密空间</strong><p>'+warnDevice+'</p>'+btn("bind","设置本机口令 ↗")+'</div>');
-  }
   bindShelf();draftState();brainRecord();
 }
 function failureText(e){
   return e instanceof TypeError?"暂时无法连接本机服务，请恢复后重试。":e.message;
 }
 function redrawEditor(){
-  const field=document.activeElement, id=field?.id,caret=field?.selectionStart,end=field?.selectionEnd;
+  // Replacing a composing input cancels the IME session, even when the
+  // request that just completed was for a previous sentence.
+  if(composingNote&&writing){writing.redrawPending=true;return}
+  if(writing)writing.redrawPending=false;
+  const field=document.activeElement, id=field?.id,caret=field?.selectionStart,end=field?.selectionEnd,direction=field?.selectionDirection;
+  const quick=$("#quick"),top=quick?.value===recordText?quick.scrollTop:null;
+  const filtersOpen=$("#mainShelf .shelfFilters")?.open;
   if(!db){firstRecord();return}
   draw();
+  const filters=$("#mainShelf .shelfFilters");
+  if(filters&&filtersOpen!==undefined)filters.open=filtersOpen;
   if(["quick","fileTitle","tags","docSource"].includes(id)){
-    const el=$("#"+id);el?.focus({preventScroll:true});el?.setSelectionRange(caret,end);
+    const el=$("#"+id);
+    if(el&&id==="docSource"&&el.hidden){
+      el.hidden=false;$("#toggleSource").setAttribute("aria-expanded","true");
+    }
+    el?.focus({preventScroll:true});el?.setSelectionRange(caret,end,direction);
   }
+  const next=$("#quick");if(next&&top!=null)next.scrollTop=top;
 }
 function markSaved(e,kind,note){
   e.error=false;e.attempt=null;e.uncertain=null;
   if(kind==="record"){
-    recentSave=note;e.note=note;e.draftRev=null;e.status="✓ 已保存为私密记录";
+    recentSave=note;e.note=note;e.draftRev=null;e.status="已保存到本机";
     searchText=historyDay="";fileSection="all";fileQuery="";folderFilter="";folderFilterKey=undefined;
-  }else e.status="✓ 草稿已保存 · "+new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
+  }else e.status="本机草稿已保存 · "+new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
   if(e.linksChanged)e.status+=" · 已移除失效关联，请按需重新选择";
   if(e.folderWarning)e.status=(kind==="record"?"已保存。":"草稿已存。")+e.folderWarning+"当前在「"+(e.folder||"未分类")+"」。"+(e.linksChanged?"失效关联已移除。":"");
   else if(e.folderMoved)e.status+=" · 目录已更新为"+(e.folder||"未分类");
@@ -376,7 +451,7 @@ function syncDocument(e,state){
 async function persist(kind){
   clearTimeout(draftTimer);
   if(sandbox||!writing)return true;
-  if(access.locked)return false;
+  if(access.locked||composingNote)return false;
   const ticket=access.epoch;
   const e=writing;
   if(pendingWrite){
@@ -400,14 +475,17 @@ async function persist(kind){
     :{mode:intent?"move":"keep"};
   const attempt=e.attempt?.kind===kind&&e.attempt.seq===seq?e.attempt.requestId:crypto.randomUUID();
   e.attempt={kind,seq,requestId:attempt};
-  const body={begin:first,base:e.base,id:db?.id,rev:db?.rev,requestId:attempt,document:e.id,note:e.note,draftRev:e.draftRev,
+  const identity={begin:first,base:e.base,id:db?.id,rev:db?.rev,requestId:attempt,document:e.id,note:e.note,draftRev:e.draftRev};
+  // Discard identifies the stored revision, even when the new photo cannot
+  // be decoded. Do not upload content the author just chose to throw away.
+  const body=kind==="discard"?identity:{...identity,
     noAnalysis:e.noAnalysis,copy:e.copy,title:e.title,text:recordText,source:e.source,tags:splitTags(tagText),folder:e.folder,folderKey:e.folderKey,folderAction,createFolder:folderAction.mode==="create",links:[...chosen],targets:Object.fromEntries(chosen.map(id=>[id,e.proof[id]])),keepImage:e.image,removeImage:!photo&&!e.image};
-  captureBusy=true;e.status="保存中…";e.error=false;draftState();
+  captureBusy=true;e.status=kind==="discard"?"正在丢弃草稿…":"保存中…";e.error=false;draftState();
   const formButtons=all(kind==="draft"?'[data-action=saveDraft]':'.writeActions button');
   formButtons.forEach(x=>x.disabled=true);
   pendingWrite=(async()=>{
     try{
-      body.image=await readPhoto(photo);
+      if(kind!=="discard")body.image=await readPhoto(photo);
       if(e!==writing||access.locked||ticket!==access.epoch)throw Error("会话已变更，请验证后重试。");
       const result=await api(kind,body);
       const current=await api("mine");
@@ -418,6 +496,8 @@ async function persist(kind){
       // Only consume the intent in THIS request. Changes made while the
       // request was in flight must still be checked against the new snapshot.
       if(intent&&intent===e.folderIntent&&result.requestId===attempt)e.folderIntent=null;
+      const keepEdits=kind==="discard"&&(e.seq!==seq||composingNote);
+      if(keepEdits&&!e.folderIntent)selectFolder(e,e.folder,e.folderKey);
       refreshSelection(e,current);
       if(kind==="draft"&&result.requestId===attempt&&target?.lineage===attempt&&target.note===e.note){
         // Our draft was migrated by the server after the write, e.g. a
@@ -434,7 +514,18 @@ async function persist(kind){
       access.bind(current);
       db=current;me=current.id;localMode=!!current.local;
       if(first)history.replaceState(null,"","/studio#records");
-      if(kind==="discard")return true;
+      if(kind==="discard"){
+        // Discard retries reach this branch too. Only the revision the
+        // author confirmed was discarded. Later edits need a fresh draft.
+        if(!keepEdits){resetDiscardedFile(e);return true}
+        e.draftRev=e.lineage=e.attempt=e.uncertain=null;
+        if(e.saved===e.seq)e.seq++;
+        e.status="已丢弃旧草稿，刚才的修改会另存为草稿。";
+        clearTimeout(draftTimer);
+        if(!composingNote)draftTimer=setTimeout(()=>persist("draft"),600);
+        redrawEditor();
+        return false;
+      }
       if(kind==="draft")e.draftRev=e.lineage=target.requestId;
       if(capturePhoto===photo){
         if(photo?.file)URL.revokeObjectURL(photo.url);
@@ -443,19 +534,15 @@ async function persist(kind){
       }
       e.saved=seq;
       markSaved(e,kind,result.note);syncDocument(e,db);
-      if(e.seq!==seq&&!composingNote){e.status=e.linksChanged?"已移除失效关联，其他修改待保存":"有未保存的修改";clearTimeout(draftTimer);draftTimer=setTimeout(()=>persist("draft"),600)}
+      if(e.seq!==seq){
+        e.status=e.linksChanged?"已移除失效关联，其他修改待保存":"有未保存的修改";
+        clearTimeout(draftTimer);
+        if(!composingNote)draftTimer=setTimeout(()=>persist("draft"),600);
+      }
       if(first||kind==="record"){setTheme(db.theme);redrawEditor()}
       else if(page==="records"&&$("#mainShelf")){
         syncFolderControl(e);
-        // Preserve a search in progress while an unrelated autosave completes.
-        const shelf=$("#mainShelf");
-        const field=shelf.querySelector(".fileQuery");
-        const caret=document.activeElement===field?[field.selectionStart,field.selectionEnd]:null;
-        shelf.outerHTML=fileShelf(false);bindShelf();
-        if(caret){
-          const next=$("#mainShelf .fileQuery");
-          next.focus({preventScroll:true});next.setSelectionRange(...caret);
-        }
+        refreshShelves(true);
       }
       return true;
     }catch(err){
@@ -464,7 +551,8 @@ async function persist(kind){
       e.error=true;e.retryStatus=err.status;
       const label=(e.title.trim()||recordText.trim().split("\n")[0]||"未命名").slice(0,30);
       const state=e.draftRev&&e.saved===e.seq&&err.status!==409?"上次草稿已存，正式保存尚未确认。":"未能确认保存，本次输入仅留此页，请勿刷新。";
-      e.status="《"+label+"》"+(e.uncertain?"尚未确认保存结果，输入已保留。可先查我的文件，再重试或另存。":state+failureText(err));
+      const discardHint=err.status===409?"空间有更新，丢弃结果待确认。请重试以核对版本。":"未能确认丢弃结果。当前输入仍在本页，请重试。";
+      e.status="《"+label+"》"+(kind==="discard"?discardHint:e.uncertain?"保存结果待确认。本次输入仍在此页，请勿刷新。可先查看「我的文件」，再重试或另存。":state+failureText(err));
       if(err.status===401&&db)access.shield();
       return false;
     }finally{
@@ -474,11 +562,11 @@ async function persist(kind){
   return pendingWrite;
 }
 async function retryCapture(){
-  const e=writing, kind=e.attempt?.kind||"draft";
+  const e=writing, kind=e.attempt?.kind||"draft",seq=e.seq;
   if(e.retryStatus===409){
     try{
       const fresh=await api("mine");
-      if(e!==writing||access.locked)return;
+      if(e!==writing||access.locked||pendingWrite||db?.rev>fresh.rev)return;
       if(db?fresh.id!==db.id:!fresh.local)throw Error("请先核对原空间。");
       const stored=fresh.drafts?.find(x=>x.id===e.id);
       const receipt=fresh.commits?.[e.id];
@@ -513,6 +601,7 @@ async function retryCapture(){
       redrawEditor();
     }catch(err){e.status=failureText(err);draftState();return}
   }
+  if(kind==="discard"&&e.seq!==seq)return;
   return persist(kind);
 }
 async function saveCapture(){
@@ -568,13 +657,18 @@ async function switchDocument(action,id){
   }finally{switching=false}
 }
 function editRecord(id){return changeFile("loadFile",id.slice(1))}
+function resetDiscardedFile(editor){
+  const n=db?.notes.m.find(m=>m.id===editor.note);
+  loadDocument(n);redrawEditor();
+}
 async function discardFile(){
-  if(switching||!writing||!confirm("丢弃这份草稿？上次正式保存的记录会保留。"))return;
+  const editor=writing,seq=editor?.seq;
+  if(switching||!editor||composingNote||!confirm("丢弃这份草稿？上次正式保存的记录会保留。"))return;
   clearTimeout(draftTimer);
   if(pendingWrite&&!await pendingWrite)return;
-  if(writing.draftRev&&!(await persist("discard")))return;
-  const n=db?.notes.m.find(m=>m.id===writing.note);
-  loadDocument(n);redrawEditor();
+  if(editor!==writing||editor.seq!==seq||composingNote||access.locked)return;
+  if(editor.draftRev)return persist("discard");
+  resetDiscardedFile(editor);
 }
 async function rescueFile(){
   if(!writing||captureBusy||!confirm("将本页输入另存为新文件？原记录及草稿保留。不会重建目录或复制失效关联。"))return;

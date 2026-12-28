@@ -2,19 +2,19 @@
 
 html:not([data-theme]), html[data-theme="azure"] {
   color-scheme:light;
-  --wf-bg:#fafaf9;
+  --wf-bg:#f6f7fb;
   --wf-surface:#ffffff;
-  --wf-subtle:#f4f4f2;
-  --wf-text:#1d1e1c;
-  --wf-muted:#646560;
-  --wf-border:#e4e4e1;
-  --wf-accent:#232421;
-  --wf-accent-fill:#20211f;
+  --wf-subtle:#f2f4f9;
+  --wf-text:#171c2d;
+  --wf-muted:#626b80;
+  --wf-border:#dfe3ee;
+  --wf-accent:#294fc8;
+  --wf-accent-fill:#3059eb;
   --wf-on-accent:#ffffff;
-  --wf-selected:#ebebe8;
+  --wf-selected:#eaf0ff;
   --wf-line:#8a8b86;
-  --wf-node:#373834;
-  --wf-ring:#494b46;
+  --wf-node:#193ba6;
+  --wf-ring:#4670fa;
   --wf-radius:12px;
   --wf-shadow:0 1px 2px #18191106;
   --wf-font:"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;

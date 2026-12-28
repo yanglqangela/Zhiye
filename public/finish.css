@@ -57,7 +57,7 @@ main:not(.workspace)>header nav .join:hover{color:var(--wf-on-accent)}
 .themeDisc,.paletteDot{display:inline-block;border-radius:50%;width:16px;height:16px;vertical-align:middle;background:linear-gradient(135deg,currentColor 50%,transparent 50%);border:1px solid currentColor}
 button.swatch{display:flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;box-shadow:none}
 button.swatch.azure{background:#fff;color:#252622;border:1px solid #d8d9d4;min-height:56px}
-button.swatch.azure .paletteDot{background:#242522;border:4px solid #fff;outline:1px solid #444540}
+button.swatch.azure .paletteDot{background:#3059eb;border:4px solid #fff;outline:1px solid #3059eb}
 button.swatch.azure:after{content:"";margin-left:auto;width:62px;height:21px;background:linear-gradient(#333 0 0) left top/48% 3px no-repeat,linear-gradient(#cacac6 0 0) left 10px/100% 2px no-repeat,linear-gradient(#cacac6 0 0) left bottom/75% 2px no-repeat}
 button.swatch:hover{border-color:currentColor}
 .toolbar .globalSearch{border-radius:11px;background:var(--wf-surface);box-shadow:var(--panel-shadow);font-weight:400}
@@ -205,9 +205,9 @@ body.legacy{background-color:var(--wf-bg)}
 
 /* 星图 · the overlay uses CSS so the hit targets stay the same during preview. */
 .wf-graph{
- --map-base:#f7f7f4;--map-panel:#fffffff5;--map-text:#262925;--map-quiet:#545750;
- --map-label:#fffffff2;--map-active:#262925;--map-on:#fff;--map-roll:#e8e9e5;
- --map-rule:#d3d5cf;--map-shape:10px;--map-tag:5px;--map-cast:0 2px 7px #1214080d
+ --map-base:#f6f7fb;--map-panel:#fffffff5;--map-text:#171c2d;--map-quiet:#58647c;
+ --map-label:#fffffff2;--map-active:#294fc8;--map-on:#fff;--map-roll:#eaf0ff;
+ --map-rule:#d9dfed;--map-shape:12px;--map-tag:6px;--map-cast:0 3px 14px #19275710
 }
 html[data-theme=classic] .wf-graph{
  --map-base:#162747;--map-panel:#fff8df;--map-text:#29344d;--map-quiet:#4b5161;
@@ -299,7 +299,7 @@ html[data-theme=azure] .rail .wordmark i,html[data-theme=azure] main .brand:befo
 html[data-theme=azure] .rail button.active:after{display:none}
 html[data-theme=azure] :is(.rail button,.legacy #rail .primaryNav a){border-radius:8px}
 html[data-theme=azure] :is(.rail button.active,.legacy #rail a[aria-current=page]){
- background:#efefec;color:#171816;font-weight:650
+ background:var(--wf-selected);color:var(--wf-accent);font-weight:650
 }
 html[data-theme=azure] .toolbar .globalSearch,html[data-theme=azure] #historySearch{
  background:#fff;box-shadow:none;border:1px solid var(--wf-border);border-radius:9px
@@ -309,9 +309,9 @@ html[data-theme=azure] .desk #screen:not(.graph) h1{
  letter-spacing:-.025em;font-weight:650;font-size:clamp(24px,2.2vw,32px)
 }
 html[data-theme=azure] :is(button.black,a.black,main nav .join,.legacy .primary,#helper #run){
- background:#20211f;color:#fff;box-shadow:none;border-radius:8px;font-weight:550
+ background:var(--wf-accent-fill);color:#fff;box-shadow:none;border-radius:9px;font-weight:550
 }
-html[data-theme=azure] :is(button.black,a.black,main nav .join):hover{background:#383936;filter:none}
+html[data-theme=azure] :is(button.black,a.black,main nav .join):hover{background:var(--wf-node);filter:none}
 html[data-theme=azure] .desk #screen.records>.stats{
  gap:0;margin:0 0 24px;padding:22px 0;border-bottom:1px solid var(--wf-border)
 }
@@ -338,17 +338,17 @@ html[data-theme=azure] :is(.agent .welcome,.agent .compose,.legacy #desk .paper,
  box-shadow:none;border-radius:12px;background:#fff
 }
 html[data-theme=azure] :is(.writeStart,.recordgrid) .capture{
- border-color:#dbdbd7;background:#fff;box-shadow:0 2px 5px #10110f05
+ border-color:var(--wf-border);background:#fff;box-shadow:0 12px 32px -13px #19275715,0 2px 4px #19275706
 }
 html[data-theme=azure] :is(.writeStart,.recordgrid) .capture:focus-within{
- border-color:#92948f;box-shadow:0 0 0 2px #25262309
+ border-color:#93acff;box-shadow:0 0 0 3px #3059eb0c,0 12px 32px -13px #19275715
 }
 html[data-theme=azure] :is(.history .excerpt strong,.recordgrid .flex h2,.caption strong,.centerRow h3){font-weight:600}
-html[data-theme=azure] :is(.chips span,.legacy .tag,.legacy .folder){background:#efefec;color:#555750;border-radius:5px}
+html[data-theme=azure] :is(.chips span,.legacy .tag,.legacy .folder){background:var(--wf-subtle);color:var(--wf-node);border-radius:5px}
 html[data-theme=azure] :is(.recordgrid .recent,.legacy #desk .paper,.writeStart .exploreLink):hover{
  border-color:#bbbcb8
 }
-html[data-theme=azure] :is(.agent .bubble,.brainSheet .brainFlag,.brainSheet .brainControl,#brainLine){background:#f1f1ef}
+html[data-theme=azure] :is(.agent .bubble,.brainSheet .brainFlag,.brainSheet .brainControl,#brainLine){background:var(--wf-selected)}
 html[data-theme=azure] .writeTitle small:before{background:#969792}
 html[data-theme=azure] dialog{box-shadow:0 15px 55px #1819161f}
 html[data-theme=azure] dialog::backdrop{background:#1c1d1b4a;backdrop-filter:none}
@@ -399,7 +399,7 @@ html[data-theme=classic] :is(.rail .wordmark i,.records .metric svg,
  background:var(--sprites) var(--sprite,0%) center/900% 100% no-repeat;
  image-rendering:pixelated
 }
-html[data-theme=classic] :is(.rail button[data-action=nav],.records .metric,.toolbar .globalSearch) svg path{display:none}
+html[data-theme=classic] :is(.rail button[data-action=nav],.records .metric,.toolbar .globalSearch) svg > *{display:none}
 html[data-theme=classic] .rail .wordmark i,html[data-theme=classic] main .brand:before{--sprite:62.5%;width:32px;height:32px}
 html[data-theme=classic] :is(.rail [data-id=works],.records .metric:nth-child(2)){--sprite:12.5%}
 html[data-theme=classic] .records .metric:nth-child(3){--sprite:25%}
