@@ -1,0 +1,248 @@
+/* 3D notebook. Search, filtering and the two views are independent controls. */
+html[data-theme] main.shell.atlas .mapViewport .wf-graph{
+ --fg-float:color-mix(in srgb,var(--surface) 97%,transparent);
+ --fg-card:var(--surface);--fg-active:var(--selected);--fg-ink:var(--ink);
+ --fg-muted:var(--muted);--fg-edge:var(--line);--fg-bg:var(--side);--fg-soft:var(--soft);
+ --fg-accent:var(--blue);--wf-accent:var(--blue);--wf-text:var(--ink);--wf-muted:var(--muted);
+ --wf-on-accent:var(--on-accent);--wf-surface:var(--surface);
+ --fg-border:color-mix(in srgb,var(--ink) 13%,transparent);
+ --wf-shadow:0 2px 4px #172e4d06,0 5px 18px #17345109;
+ --pop-shadow:0 1px 3px #1820360b,0 18px 44px -8px #0a254b26;
+ --top:20px;--inset:24px;--corner:13px;--small:8px;--ctrl:42px;
+ --fg-control:1px solid var(--fg-border);
+}
+html[data-theme=graphite] main.shell.atlas .mapViewport .wf-graph{--fg-border:#30506a;--fg-float:#102233eb;--wf-shadow:0 3px 12px #04142b40;--pop-shadow:0 16px 48px #02091899}
+html[data-theme=classic] main.shell.atlas .mapViewport .wf-graph{--corner:5px;--small:3px;--fg-float:#fffef7;--fg-border:#21445a4a;--wf-shadow:0 2px 0 #1638562b;--pop-shadow:0 3px 0 #203d5861,0 16px 32px #1232481a}
+html[data-theme=iris] main.shell.atlas .mapViewport .wf-graph{--corner:19px;--small:14px;--fg-border:#60412420;--wf-shadow:0 3px 10px #5a331512}
+main.shell.atlas .wf-graph .fg-tools:not([hidden]){
+ position:absolute;display:flex;align-items:center;flex-wrap:nowrap;left:var(--inset);top:var(--top);background:none;border:0;box-shadow:none;border-radius:0;gap:10px;padding:0;width:max-content;max-width:calc(100% - 230px);min-width:0;z-index:7
+}
+main.shell.atlas .wf-graph .fg-tools form,main.shell.atlas .wf-graph .fg-tools>button,main.shell.atlas .wf-graph .fg-switch,
+main.shell.atlas .wf-graph .fg-camera,main.shell.atlas .wf-graph .fg-zoom{
+ background:var(--fg-float);box-shadow:var(--wf-shadow);border:var(--fg-control);border-radius:var(--corner);height:var(--ctrl)
+}
+main.shell.atlas .wf-graph .fg-tools form{display:flex;flex:0 1 auto;width:clamp(180px,22vw,284px);min-width:0;gap:3px;padding:0 9px 0 5px}
+main.shell.atlas .wf-graph .fg-tools form:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 10%,transparent)}
+main.shell.atlas .wf-graph .fg-tools form input{min-width:0;display:block;height:32px;min-height:32px;outline:0}
+main.shell.atlas .wf-graph .fg-tools form input::placeholder{color:var(--muted)}
+main.shell.atlas .wf-graph .fg-tools form input:focus-visible{outline:0}
+main.shell.atlas .wf-graph .fg-tools form button{min-width:29px;height:29px;min-height:29px}
+.atlas .fg-tools form .fg-glyph{height:17px;width:17px}
+.atlas .fg-tools form kbd{background:var(--soft);border:1px solid var(--line);color:var(--muted);font-size:12px;width:20px;height:21px;line-height:19px;text-align:center;border-radius:4px;padding:0}
+.atlas .fg-tools form:not(:has(:placeholder-shown)) kbd,.atlas .fg-tools form:focus-within kbd{display:none}
+main.shell.atlas .wf-graph .fg-tools:not([hidden])>button{display:flex;align-items:center;gap:7px;padding:0 12px;font-size:14px;flex-shrink:0;width:auto;min-width:0;color:var(--ink)}
+.atlas .fg-tools>button .fg-glyph:last-child{width:14px;height:14px;color:var(--muted)}
+main.shell.atlas .wf-graph .fg-tools>button[aria-expanded=true] .fg-glyph:last-child{transform:rotate(180deg)}
+.atlas .fg-tools>button i{background:var(--accent);color:var(--on-accent);font-style:normal;min-width:18px;height:18px;font-size:12px;display:grid;place-items:center;border-radius:var(--small)}
+main.shell.atlas .wf-graph .fg-tools:not([hidden])>button:is(:hover,[aria-expanded=true],[aria-pressed=true]){
+ color:var(--blue);border-color:color-mix(in srgb,var(--blue) 48%,var(--line));background:color-mix(in srgb,var(--selected) 68%,var(--surface))
+}
+main.shell.atlas .wf-graph .fg-switch{position:absolute;z-index:5;top:var(--top);right:var(--inset);display:flex;align-items:center;gap:3px;padding:4px}
+main.shell.atlas .wf-graph .fg-switch button,main.shell.atlas .wf-graph .fg-filter button{height:32px;min-height:32px;font-weight:400;border:0;border-radius:var(--small);padding:0 12px;color:var(--muted);background:transparent}
+main.shell.atlas .wf-graph .fg-switch button{gap:7px}
+main.shell.atlas .wf-graph .fg-switch button .fg-glyph{height:17px;width:17px}
+main.shell.atlas .wf-graph .fg-switch button:hover,main.shell.atlas .wf-graph .fg-filter button:is(:hover,:focus-visible){background:var(--hover);color:var(--fg-ink)}
+main.shell.atlas .wf-graph .fg-switch button[aria-pressed=true]{background:var(--selected);color:var(--blue)}
+main.shell.atlas .wf-graph .fg-summary{position:absolute;pointer-events:none;z-index:3;top:calc(var(--top) + var(--ctrl) + 10px);left:calc(var(--inset) + 3px);display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;max-width:calc(100% - 2 * var(--inset))}
+main.shell.atlas .wf-graph .fg-summary .fg-count{position:static;padding:1px 0;font-size:12px;max-width:none;line-height:1.55;letter-spacing:0;border:0;background:none}
+main.shell.atlas .wf-graph .fg-tags{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}
+main.shell.atlas .wf-graph .fg-tags:empty{display:none}
+main.shell.atlas .wf-graph .fg-tags button{font-size:12px;min-height:24px;padding:0 7px;border-radius:var(--small);border:var(--fg-control);background:var(--fg-float);color:var(--blue)}
+main.shell.atlas .wf-graph .fg-tags .fg-glyph{width:13px;height:13px}
+main.shell.atlas .wf-graph .fg-filter:not([hidden]){
+ position:absolute;z-index:12;display:flex;flex-direction:column;align-items:stretch;
+ left:var(--inset);top:calc(var(--top) + var(--ctrl) + 9px);gap:18px;flex-wrap:nowrap;
+ width:min(368px,calc(100% - 2 * var(--inset)));padding:16px 19px 14px;max-width:none;
+ max-height:calc(100% - var(--top) - var(--ctrl) - 24px);overflow:auto;
+ background:var(--fg-card);border:var(--fg-control);border-radius:max(6px,var(--corner));box-shadow:var(--pop-shadow)
+}
+main.shell.atlas .wf-graph .fg-filter :is(.fg-filter-head,.fg-filter-foot,.fg-alone){display:flex;align-items:center;justify-content:space-between;gap:10px}
+main.shell.atlas .wf-graph .fg-filter-head strong{font-size:16px;font-weight:600}
+main.shell.atlas .wf-graph .fg-filter-head button{padding:0;width:28px;height:28px;min-height:28px;margin-right:-6px}
+main.shell.atlas .wf-graph .fg-filter-head .fg-glyph{width:17px;height:17px}
+main.shell.atlas .wf-graph .fg-set>span{display:block;margin-bottom:8px;font-size:13px;color:var(--muted)}
+main.shell.atlas .wf-graph .fg-set [role=group]{display:flex;gap:3px;padding:3px;border-radius:var(--small);background:var(--soft)}
+main.shell.atlas .wf-graph .fg-set [role=group] button{flex:1;padding:0 3px;font-size:13px;border-radius:max(2px,calc(var(--small) - 2px));height:31px;min-height:31px;color:var(--text)}
+main.shell.atlas .wf-graph .fg-set [role=group] button[aria-pressed=true]{background:var(--surface);color:var(--blue);box-shadow:0 1px 4px #10254112,0 0 0 1px var(--line)}
+main.shell.atlas .wf-graph .fg-range{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:13px}
+main.shell.atlas .wf-graph .fg-range input{flex:1;min-width:0;min-height:34px;padding:0 7px;border-radius:var(--small);color:var(--text)}
+main.shell.atlas .wf-graph .fg-invalid{font-size:13px;color:var(--tag);padding-top:6px}
+main.shell.atlas .wf-graph .fg-alone{cursor:pointer;color:var(--text);font-size:14px}
+main.shell.atlas .wf-graph .fg-alone input{appearance:none;border:0;width:35px;height:21px;min-height:0;border-radius:20px;padding:0;background:color-mix(in srgb,var(--muted) 42%,var(--line));cursor:pointer;position:relative}
+main.shell.atlas .wf-graph .fg-alone input:before{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:white;box-shadow:0 1px 3px #10254122}
+main.shell.atlas .wf-graph .fg-alone input:checked{background:var(--accent)}
+main.shell.atlas .wf-graph .fg-alone input:checked:before{transform:translateX(14px);background:var(--on-accent)}
+main.shell.atlas .wf-graph .fg-filter-foot{border-top:1px solid var(--line);padding-top:13px}
+main.shell.atlas .wf-graph .fg-filter-foot [data-action=clear]{margin-left:-10px}
+main.shell.atlas .wf-graph .fg-filter .fg-primary{background:var(--accent);color:var(--on-accent);min-height:34px;padding:0 16px}
+main.shell.atlas .wf-graph .fg-filter .fg-primary:hover{background:var(--accent);color:var(--on-accent);filter:brightness(.96)}
+main.shell.atlas .wf-graph .fg-suggestions{left:var(--inset);top:calc(var(--top) + var(--ctrl) + 8px);padding:6px;border-radius:var(--corner);box-shadow:var(--pop-shadow)}
+main.shell.atlas .wf-graph .fg-suggestions button{border-radius:var(--small)}
+main.shell.atlas .wf-graph .fg-key{display:none}
+main.shell.atlas .wf-graph .fg-zoom{height:auto;bottom:24px;right:var(--inset)}
+html[data-theme] main.shell.atlas .wf-graph .fg-camera{height:45px;border-radius:var(--corner);padding:5px 7px;bottom:21px}
+main.shell.atlas .wf-graph .fg-camera button{border-radius:var(--small)}
+main.shell.atlas .wf-graph .fg-camera :is(select,.fg-view){background:transparent;font-size:13px}
+main.shell.atlas .wf-graph .fg-camera select option{background:var(--surface)}
+main.shell.atlas .wf-graph .fg-list:not([hidden]){inset:max(108px,var(--summary-bottom,108px)) max(24px,calc(50% - 504px)) 24px;padding:0 10px;overflow:auto}
+main.shell.atlas .wf-graph.fg-browse .fg-stage{margin-bottom:0}
+main.shell.atlas .wf-graph .fg-entry{border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:14px 8px}
+main.shell.atlas .wf-graph .fg-entry [data-action=focus]{display:flex;width:100%;gap:15px;padding:0;align-items:center;justify-content:start;flex:1;min-width:0;height:auto;border:none;box-shadow:none;background:none;color:var(--ink);font-size:14px;white-space:normal;text-align:left}
+.atlas .fg-entry-icon{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--small);color:var(--blue);background:var(--selected)}
+.atlas .fg-entry[data-kind=work] .fg-entry-icon{background:color-mix(in srgb,var(--tag) 10%,var(--surface));color:var(--tag)}
+.atlas .fg-entry[data-kind=note] .fg-entry-icon{color:var(--muted);background:var(--surface);border:1px solid var(--line)}
+.atlas .fg-entry-title{flex:1;display:grid;gap:4px;min-width:0}
+.atlas .fg-entry-title span,.atlas .fg-entry-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atlas .fg-entry-title small,.atlas .fg-kind,.atlas .fg-degree{font-size:13px;color:var(--muted)}
+.atlas .fg-kind{width:50px}
+.atlas .fg-degree{width:72px;text-align:right}
+.atlas .fg-entry [data-action=focus]>.fg-glyph{width:15px;height:15px;color:var(--muted)}
+.atlas .fg-entry button[data-action=open]{min-height:32px;font-size:13px;border:0;padding-inline:8px;color:var(--blue);background:transparent}
+.atlas .fg-entry[data-kind=topic]{padding-right:66px}
+main.shell.atlas .wf-graph .fg-entry:hover{background:color-mix(in srgb,var(--selected) 37%,transparent)}
+main.shell.atlas .wf-graph .fg-entry:hover .fg-entry-title span{color:var(--blue)}
+main.shell.atlas .wf-graph .fg-empty{text-align:center;margin:60px auto}
+main.shell.atlas .wf-graph .fg-empty button{margin-top:15px}
+@container (max-width:790px){
+ main.shell.atlas .wf-graph .fg-camera [data-action=expand] span{display:none}
+ main.shell.atlas .wf-graph .fg-tools:not([hidden]){max-width:calc(100% - 213px);gap:6px}
+ main.shell.atlas .wf-graph .fg-switch button{padding:0 9px}
+ main.shell.atlas .wf-graph .fg-list:not([hidden]){inset:max(102px,var(--summary-bottom,102px)) 8px 12px;padding:0}
+ main.shell.atlas .wf-graph .fg-entry{gap:8px;padding:12px 10px}
+ main.shell.atlas .wf-graph .fg-entry [data-action=focus]{gap:10px}
+ main.shell.atlas .wf-graph .fg-entry[data-kind=topic]{padding-right:60px}
+}
+@container (max-width:630px){
+ main.shell.atlas .wf-graph .fg-tools:not([hidden]),main.shell.atlas .wf-graph .fg-switch,main.shell.atlas .wf-graph .fg-filter:not([hidden]),main.shell.atlas .wf-graph .fg-suggestions,main.shell.atlas .wf-graph .fg-summary{--inset:12px;--top:13px;--ctrl:38px}
+ main.shell.atlas .wf-graph .fg-tools:not([hidden]){max-width:calc(100% - 131px);width:calc(100% - 131px)}
+ main.shell.atlas .wf-graph .fg-tools:not([hidden])>button{gap:5px;padding:0 9px;font-size:13px}
+ main.shell.atlas .wf-graph .fg-tools:not([hidden])>button .fg-glyph:last-child,main.shell.atlas .wf-graph form kbd,main.shell.atlas .wf-graph .fg-switch button svg,.atlas .fg-kind,.atlas .fg-entry [data-action=focus]>.fg-glyph{display:none}
+ main.shell.atlas .wf-graph .fg-tools form,main.shell.atlas .wf-graph .fg-tools form:not(.fg-searching){flex:1;min-width:0;width:auto;gap:0;padding:0 2px}
+ main.shell.atlas .wf-graph .fg-tools form:not(.fg-searching) input{display:block;font-size:13px;padding:0 2px}
+ main.shell.atlas .wf-graph .fg-tools form button{min-width:27px;min-height:27px}
+ main.shell.atlas .wf-graph .fg-switch button{padding:0 9px;font-size:13px;height:29px;min-height:29px}
+ main.shell.atlas .wf-graph .fg-summary{gap:4px 8px}
+ main.shell.atlas .wf-graph .fg-summary .fg-count{font-size:12px}
+ main.shell.atlas .wf-graph .fg-filter:not([hidden]){padding:14px;gap:14px}
+ main.shell.atlas .wf-graph .fg-entry .fg-degree{font-size:12px;width:auto}
+ main.shell.atlas .wf-graph .fg-entry-icon{width:30px;height:30px}
+ .atlas .fg-entry-title small{font-size:12px}
+ html[data-theme] main.shell.atlas .wf-graph .fg-camera{height:39px;bottom:10px;gap:2px;padding:3px}
+ main.shell.atlas .wf-graph .fg-camera label{gap:3px;padding:0 4px}
+ main.shell.atlas .wf-graph .fg-camera .fg-glyph{width:16px;height:16px}
+ main.shell.atlas .wf-graph .fg-camera button{min-width:31px;min-height:31px}
+}
+@container(max-width:389px){
+ main.shell.atlas .wf-graph .fg-tools:not([hidden])>button i{display:none}
+ main.shell.atlas .wf-graph .fg-filter:not([hidden]){padding:13px}
+
+ main.shell.atlas .wf-graph .fg-camera label svg{display:none}
+}
+
+.atlas .fg-webgl{touch-action:none;user-select:none}
+.atlas .fg-space canvas{width:100%;height:100%;outline-offset:-2px}
+.atlas .fg-callouts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.atlas .fg-callouts :is(i,span){position:absolute;left:0;top:0;color:var(--blue)}
+.atlas .fg-callouts i{width:0;height:0;border:5px solid transparent;border-left:10px solid var(--blue);margin:-5px}
+.atlas .fg-callouts span{background:var(--fg-card);border:var(--fg-control);border-radius:var(--small);font-size:12px;line-height:1;padding:5px 8px}
+html[data-theme] main.shell.atlas .wf-graph .fg-labels button[data-node]{white-space:nowrap;line-height:18px;box-shadow:none;will-change:auto;font-size:13px;letter-spacing:0;outline-offset:1px;border:none;border-radius:var(--small)}
+html[data-theme] main.shell.atlas .wf-graph .fg-labels .topic[data-node]{font-weight:600;font-size:14px}
+html[data-theme=azure] main.shell.atlas .wf-graph .fg-labels button:not(.current){color:#20345d;text-shadow:0 1px 3px white,0 0 5px white}
+html[data-theme=classic] main.shell.atlas .wf-graph .fg-labels button:not(.current){color:#152f42;text-shadow:0 1px 1px #f7fff6,0 0 4px #fafecf,0 0 5px #eef9ec}
+html[data-theme=iris] main.shell.atlas .wf-graph .fg-labels button:not(.current){color:#072f39;text-shadow:0 1px 2px #fff6dc8f,0 0 4px #fff5ea8f}
+html[data-theme=graphite] main.shell.atlas .wf-graph .fg-labels button:not(.current){color:#ebf8ff;text-shadow:0 0 4px #041331,0 0 6px #041331,0 1px 4px #041331}
+html[data-theme=classic] main.shell.atlas .wf-graph.fg-cosmos .fg-summary .fg-count{color:#163c4d}
+html[data-theme=iris] main.shell.atlas .wf-graph.fg-cosmos .fg-summary .fg-count{color:#343c3c;background:#fff9ece3;padding:3px 10px;border-radius:14px}
+html[data-theme] main.shell.atlas .wf-graph .fg-labels button.current{background:var(--fg-card);color:var(--blue);box-shadow:0 0 0 1px var(--fg-border),var(--wf-shadow)}
+html[data-theme] main.shell.atlas .wf-graph .fg-tip{border-radius:var(--corner);box-shadow:var(--pop-shadow);width:min(212px,80%);padding:13px 15px}
+html[data-theme] main.shell.atlas .wf-graph .fg-tip strong{font-size:14px;line-height:1.4;margin:6px 0 3px}
+html[data-theme] main.shell.atlas .wf-graph .fg-detail{box-shadow:var(--pop-shadow);border:var(--fg-control);border-radius:var(--corner)}
+html[data-theme] main.shell.atlas .wf-graph .fg-detail .fg-head{padding:14px 15px 8px}
+html[data-theme] main.shell.atlas .wf-graph .fg-detail .fg-row [data-action=focus]{vertical-align:middle}
+html[data-theme] main.shell.atlas .wf-graph .fg-detail :is(.fg-row,.fg-actions) [data-action=open]{color:var(--blue)}
+html[data-theme] main.shell.atlas .wf-graph.fg-cosmos .fg-summary{line-height:1.2}
+
+main.shell.atlas .wf-graph .fg-filter .fg-range label{border:1px solid var(--line);color:var(--muted);background:var(--field);cursor:pointer;display:flex;align-items:center;flex:1;gap:7px;padding:0 8px;font-size:13px;height:36px;border-radius:var(--small);min-width:0;overflow:hidden;position:relative}
+main.shell.atlas .wf-graph .fg-filter .fg-range label svg{width:15px;height:15px;flex-shrink:0}
+main.shell.atlas .wf-graph .fg-filter .fg-range label.filled{color:var(--ink)}
+main.shell.atlas .wf-graph .fg-filter .fg-range label:focus-within{border-color:var(--blue)}
+main.shell.atlas .wf-graph .fg-range input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer;border:0}
+main.shell.atlas .wf-graph .fg-range input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+html[data-input=keys] main.shell.atlas .wf-graph .fg-range input:focus{opacity:1;outline:0;padding-inline:5px;background:var(--field)}
+html[data-input=keys] main.shell.atlas .wf-graph .fg-range input:focus::-webkit-calendar-picker-indicator{width:15px;height:15px;position:static;margin-inline:2px}
+.atlas .fg-filter .fg-filter-foot [data-action=clear]:disabled{opacity:.65}
+main.shell.atlas .wf-graph button.fg-append{display:flex;justify-content:center;width:100%;margin-top:16px;font-size:13px;color:var(--blue)}
+main.shell.atlas .wf-graph .fg-entry{border-color:color-mix(in srgb,var(--line) 62%,transparent)}
+main.shell.atlas .wf-graph .fg-browse .fg-list{padding-bottom:22px}
+main.shell.atlas .wf-graph .fg-zoom,main.shell.atlas .wf-graph .fg-camera{color:var(--ink)}
+html[data-theme] main.shell.atlas .wf-graph .fg-camera [data-action=expand]{border-radius:var(--small)}
+html[data-theme] main.shell.atlas .wf-graph .fg-tools:not([hidden])>button{border-radius:var(--corner);font-weight:400}
+html[data-theme] main.shell.atlas .wf-graph .fg-zoom button{border-radius:var(--small)}
+html[data-theme] main.shell.atlas .wf-graph .fg-labels button[data-node]{text-shadow:0 0 3px var(--hint-glow,#fff),0 0 5px var(--hint-glow,#fff),0 1px 3px var(--hint-glow,#fff)}
+html[data-theme=classic] main.shell.atlas .wf-graph{--hint-glow:#ecfaff}
+html[data-theme=graphite] main.shell.atlas .wf-graph{--hint-glow:#061634}
+html[data-theme=iris] main.shell.atlas .wf-graph{--hint-glow:#e6fff0}
+html[data-theme] main.shell.atlas .wf-graph .fg-labels button[data-node].current{text-shadow:none}
+html[data-theme] main.shell.atlas .wf-graph .fg-entry-title span{color:var(--ink)}
+html[data-theme] main.shell.atlas .wf-graph .fg-zoom button:focus:not(:focus-visible){outline:none}
+html[data-theme] main.shell.atlas .wf-graph .fg-set [role=group] button{transition:none}
+html[data-theme] main.shell.atlas .wf-graph .fg-set [role=group] button[aria-pressed=true]{color:var(--blue);background:var(--surface);font-weight:600;box-shadow:0 1px 4px #1025410c,0 0 0 1px var(--fg-border)}
+html[data-theme] main.shell.atlas .wf-graph .fg-filter .fg-primary{border:0;font-weight:400}
+html[data-theme] main.shell.atlas .wf-graph .fg-tools form button{color:var(--muted)}
+html[data-theme] main.shell.atlas .wf-graph .fg-summary .fg-count{font-size:13px}
+html[data-theme] main.shell.atlas .wf-graph .fg-tools:not([hidden])>button[aria-pressed=true]:hover{color:var(--blue)}
+html[data-theme] main.shell.atlas .wf-graph .fg-entry-icon>.fg-glyph{width:17px;height:17px}
+html[data-theme] main.shell.atlas .wf-graph .fg-detail .fg-row:has([data-action=focus]) div [data-action=isolate]{text-decoration:none;color:var(--blue)}
+html[data-theme] main.shell.atlas .wf-graph .fg-scroll>.fg-actions:empty{display:none}
+html[data-theme] main.shell.atlas .wf-graph .fg-detail .fg-row button[data-action=focus]{text-align:left}
+html[data-theme] main.shell.atlas .wf-graph .fg-detail button[data-action=close]{min-width:27px}
+@container(max-width:700px){
+ html[data-theme] main.shell.atlas .wf-graph .fg-labels button[data-node]{font-size:12px}
+ html[data-theme] main.shell.atlas .wf-graph .fg-labels button[data-node].topic{font-size:13px}
+ html[data-theme] main.shell.atlas .wf-graph .fg-summary .fg-count{font-size:12px}
+ main.shell.atlas .wf-graph .fg-tags button{font-size:11px}
+ main.shell.atlas .wf-graph .fg-filter .fg-range label{padding:0 5px;gap:5px;font-size:12px}
+ main.shell.atlas .wf-graph .fg-filter .fg-range label.filled svg{display:none}
+}
+
+main.shell.atlas .wf-graph .fg-body:has(.fg-detail[hidden]) .fg-stage{margin-bottom:0}
+main.shell.atlas .wf-graph .fg-tags{max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+main.shell.atlas .wf-graph .fg-tags button{flex:none;white-space:nowrap}
+@container (max-width:790px){
+}
+@container (max-width:630px){
+ main.shell.atlas .wf-graph .fg-summary{width:calc(100% - 30px);max-width:calc(100% - 30px)}
+ main.shell.atlas .wf-graph.fg-cosmos .fg-count{max-width:100%}
+ main.shell.atlas .wf-graph.fg-cosmos .fg-tags{flex-basis:100%;margin-top:3px}
+ main.shell.atlas .wf-graph .fg-summary .fg-count{overflow-wrap:anywhere}
+ main.shell.atlas .wf-graph .fg-camera [data-action=expand] span{display:none}
+ main.shell.atlas .wf-graph .fg-list:not([hidden]){top:max(94px,var(--summary-bottom,94px))}
+}
+
+main.shell.atlas .wf-graph svg.fg-map{inset:var(--summary-bottom,100px) 0 auto;height:max(140px,calc(100% - var(--summary-bottom,100px) - 60px))}
+main.shell.atlas .wf-graph .fg-map .fg-detailed .fg-mark{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+main.shell.atlas .wf-graph .fg-map .fg-node-icon{stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main.shell.atlas .wf-graph .fg-map .fg-detailed:is(.fg-core,.fg-l0):not(.fg-l2) .fg-mark{fill:var(--accent);stroke:var(--accent)}
+main.shell.atlas .wf-graph .fg-map .fg-detailed:is(.fg-core,.fg-l0):not(.fg-l2) .fg-node-icon{stroke:var(--on-accent)}
+main.shell.atlas .wf-graph .fg-map .fg-detailed:is(.fg-l1,.fg-l2,:hover) .fg-mark{stroke:var(--blue)}
+main.shell.atlas .wf-graph .fg-map .fg-dot:hover .fg-ring{stroke:var(--blue)}
+main.shell.atlas .wf-graph .fg-map .fg-label{font-weight:400;font-size:13px;stroke-linejoin:round}
+main.shell.atlas .wf-graph .fg-map .fg-label.fg-l0{font-weight:600}
+main.shell.atlas .wf-graph .fg-camera [data-action=orbit]{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding-inline:9px}
+main.shell.atlas .wf-graph .fg-camera [data-action=orbit][aria-pressed=true]{color:var(--blue);background:var(--selected)}
+@container(max-width:630px){
+ main.shell.atlas .wf-graph .fg-camera [data-action=orbit] span{display:none}
+ main.shell.atlas .wf-graph .fg-camera [data-action=orbit]{padding-inline:2px}
+ main.shell.atlas .wf-graph .fg-body:has(.fg-detail:not([hidden])) svg.fg-map{height:max(110px,calc(100% - var(--summary-bottom,95px)))}
+}
+
+/* Only the selected label needs a backing plate. */
+html[data-theme] main.shell.atlas .wf-graph.fg-cosmos .fg-count:before{content:none}
+html[data-theme] main.shell.atlas .wf-graph.fg-cosmos .fg-labels button[data-node]:not(.current):not(:hover):not(:focus-visible){
+ background:none;border:0;box-shadow:none;backdrop-filter:none
+}
+html[data-theme=classic] main.shell.atlas .wf-graph.fg-cosmos .fg-labels button[data-node]:not(.current){color:#142f3c;text-shadow:0 1px 2px #fff,0 0 4px #fff,0 0 6px #fff}
+html[data-theme=iris] main.shell.atlas .wf-graph.fg-cosmos .fg-labels button[data-node]:not(.current){color:#0b3339;text-shadow:0 1px 2px #fff,0 0 5px #fffae4,0 0 8px #fffae4}
+html[data-theme] main.shell.atlas .wf-graph .fg-labels button[data-node]:is(:hover,.current,:focus-visible){color:var(--blue);background:var(--fg-card);text-shadow:none}
+html[data-theme] main.shell.atlas .wf-graph .fg-count{color:var(--fg-ink)}
+html[data-theme] main.shell.atlas .wf-graph .fg-summary{background:transparent;padding:0}

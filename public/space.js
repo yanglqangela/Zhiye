@@ -267,33 +267,19 @@ function draw() {
   }
   const dest = location.hash.slice(1);
   page = pages.includes(dest) || dest==="profile" ? dest : "records";
-  document.title="线索 · "+(page==="profile"?"个人中心":page==="graph"?"知识星图":names3[pages.indexOf(page)]);
-  root.className = "workspace";
-  root.innerHTML =
-    '<aside class="rail"><a class="wordmark" href="/">'+brandLabel()+'</a><div role="navigation" aria-label="工作区">' +
-    pages
-      .map((v, i) =>
-        btn("nav", icon(i===3?4:i) + names3[i], page === v ? "active" : "", v),
-      )
-      .join("") +
-    '</div><div class="foot">' +
-    btn("account", avatar() + "<span>" + h(db.name || "个人中心") + "</span>",page==="profile"?"active":"") +
-    '</div></aside><section class="desk"><div class="toolbar">' +
-    btn("search",icon(6)+'<span>搜索记录、作品和主题</span><kbd>/</kbd>',"globalSearch")+
-    "<div>" +(sandbox?'<span class="demoState">只读示例</span><a class="black startWriting" href="/studio#records">开始记录</a>':db.local?btn('bind',zIcon("key-round",16)+'设置本机口令','secureLocal'):'')+
-    btn("themes", '<span class="themeDisc" aria-hidden="true"></span>外观',"pickTheme") +
-    btn("account",avatar()+'<span class="visuallyHidden">个人中心</span>') +
-    '</div></div><div id="screen"></div></section>';
-  const target = $("#screen");
-  target.className = page;
-  if (page === "records") records(target);
-  if (page === "works") works(target);
-  if (page === "profile") {profilePage(target);if(!sandbox)brainProfileStatus()}
-  if (page === "graph") mount(target);
-  if (page === "agent") agentPage(target);
-  root.querySelector(".rail .active")?.setAttribute("aria-current","page");
-  $(".globalSearch").setAttribute("aria-label","搜索记录、作品和主题");
-  $(".globalSearch").setAttribute("aria-keyshortcuts","/");
+  document.title="线索 · "+(page==="profile"?"个人中心":page==="graph"?"知识图谱":names3[pages.indexOf(page)]);
+  FolioLibrary.cleanup()
+  FolioAccount.leave(page)
+  const section=page==='records'?FolioLibrary:page==='agent'?FolioAssistant:page==='graph'?null:FolioAccount
+  root.className="shell "+(page==='graph'?'atlas':page==='records'?'journal':'reviewShell')
+  const screen=page+(page==='graph'?' mapViewport':page==='records'?'':' reviewScroll')
+  root.innerHTML=(section?.sidebar(page)||'')+'<section class="column">'+FolioStudio.header(page,db,sandbox)+
+    '<div id="screen" class="'+screen+'"></div></section>'
+  FolioStudio.setup(page,{handle:section?.handle})
+  const target = $("#screen")
+  if(page==='graph')mount(target)
+  else section.mount(target,page)
+  if(page==='profile'&&!sandbox)brainProfileStatus()
   if(sandbox)syncPreviewLinks();
   if (dest.startsWith("w") && nodeFor(dest)) openOriginal(dest);
 }
@@ -471,129 +457,6 @@ function openFinder() {
   update();field.focus();
 }
 
-function records(el) {
-  const now=new Date(),hr=now.getHours();
-  const entryDate=now.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
-  el.innerHTML =
-    (sandbox?'<h1 data-date="'+h(entryDate)+'"><span>' +
-    (hr < 6 ? "夜深了" : hr < 12 ? "早上好" : hr < 18 ? "下午好" : "晚上好") +
-    "，" +
-    h(db.name || "创作者") +
-    "</span></h1>"+stats():'<h1 class="recordHeading">记录</h1>') +
-    '<div class="recordgrid"><div>' +
-    (sandbox
-      ? '<div class="demoIntro"><strong>这里是只读示例</strong><p>进入自己的空间就能直接写，示例不会放进你的记录。</p><a class="black" href="/studio#records">开始记录 ↗</a></div>'
-      : captureMarkup(false)) +
-    '<div class="flex historyHeading"><h2 id="historyCount" aria-live="polite" tabindex="-1">最近记录</h2>' +
-    '<div class="subLinks"><button type="button" id="filterHistory" aria-controls="historyFilters">'+zIcon("sliders-horizontal",15)+'<span>筛选</span></button>'+
-    (sandbox ? "" : '<a href="/materials">素材与分类</a><a href="/materials#backup">备份</a>') +
-    '</div></div><div class="historyFilters" id="historyFilters" hidden><input type="search" id="historySearch" aria-label="搜索记录" placeholder="搜索正文、标题或标签" value="'+h(searchText)+'">'+
-    '<input type="date" id="historyDay" aria-label="按创建日期筛选" value="'+h(historyDay)+'">'+
-    '<button type="button" id="resetHistory" hidden>清除筛选</button></div><div id="past"></div></div><section class="library">'+
-    (sandbox?"":'<div class="dayBook">'+paperCover()+dateLine(now)+weekMarkup(now)+'</div>'+fileShelf(false))+
-    '<div class="flex"><h2>近期作品</h2>' +
-    btn("nav", "全部 →", "", "works") +
-    "</div>" +
-    (db.works
-      .slice()
-      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-      .slice(0, 3)
-      .map((w) =>
-        btn(
-          "original",
-          (w.cover ? '<img src="' + img(db, w.cover, true) + '">' : "") +
-            "<small>" +
-            h(w.category || "作品") +
-            "</small><strong>" +
-            h(w.title) +
-            "</strong><span>" +
-            h(w.description.slice(0, 65)) +
-            "</span>",
-          "recent",
-          "w" + w.id,
-        ),
-      )
-      .join("") || btn("new", "＋ 添加第一件作品", "recent")) +
-    "</section></div>";
-  bindHistory();
-  if (sandbox) return;
-  bindCapture();
-}
-function works(el) {
-  const first=!sandbox&&!db.works.length;
-  el.innerHTML =
-    '<div class="flex"><h1>我的作品</h1>' +
-    (sandbox ? '<a class="demoExhibit" href="https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo" target="_blank" rel="noopener noreferrer">体验在线作品展 ↗</a>' : '<div class="collectionActions">'+
-      (db.works.some(w=>w.live)?btn("share", zIcon("share-2",17)+" 分享作品展","shareCollection"):"")+
-      (first?"":btn("new", zIcon("plus",16)+" 添加作品", "black"))+
-      "</div>") +
-    '</div><p class="hint">'+(sandbox?"这里是示例作品，可以查看项目和背后的记录。":db.local?"这里的作品仅自己可见。设置本机口令后，可以选择要展出的作品。":db.works.some(w=>w.live)?"展出后可在本机展厅浏览。只有发布链接，朋友才能在线查看。":"添加作品后可以先存为私密草稿，再决定是否展出。")+'</p><div class="subLinks workLinks">'+
-    btn("account",sandbox?"示例主页":"个人中心")+(sandbox?'<a href="/u/demo">预览本机主页 ↗</a>':btn("profile","编辑个人资料")+(db.works.some(w=>w.live)?'<a href="/u/'+db.id+'?back=works">预览本机主页</a>':btn("emptyGallery","私览主页")))+
-    (sandbox||db.local?"":btn("manageShares","管理分享"))+(first?"":'<a href="/showcase">浏览本机展厅 ↗</a>')+'</div>' +
-    db.works
-      .map(
-        (w) =>
-          '<div class="row" id="w' +
-          w.id +
-          '">' +
-          (w.cover ? '<img src="' + img(db, w.cover, true) + '">' : "") +
-          '<div class="name"><small>' +
-          '<span class="workState'+(w.live?' live':'')+'">'+(w.live?'展出中':'私密草稿')+'</span>' +
-          (w.featured ? "<span>精选</span>" : "") +
-          h(w.category) +
-          "</small><h2>" +
-          h(w.title) +
-          "</h2><p>" +
-          h(w.description.slice(0, 100)) +
-          "</p>" +
-          chips(w.stack) +
-          btn(
-            "original",
-            "关联与详情 · " + relatedNodes("w" + w.id).length,
-            "",
-            "w" + w.id,
-          ) +
-          "　" +
-          btn("locate", "图谱", "", "w" + w.id) +
-          "</div><div>" +
-          btn("preview", "预览", "", w.id) +
-          (sandbox
-            ? ""
-            : (w.live?btn("share", zIcon("share-2",15)+" 分享", "shareOne", w.id):"")+btn("edit", "编辑", "", w.id) +
-              (db.local ? btn("bind","设置登录后展出") : btn("toggle", w.live ? "撤下" : "展出", "", w.id)) +
-              btn("more", "•••", "", w.id)) +
-          "</div></div>",
-      )
-      .join("") +
-    (first
-      ? '<section class="workStart"><div><h2>整理第一件作品</h2><p>从标题和简介开始，选几条记录，留住创作过程。</p>'+
-        btn("new",zIcon("plus",17)+" 添加作品","black")+
-        '</div><a href="/showcase"><img alt="" src="/0.jpg"><span>浏览示例作品展 '+zIcon("arrow-up-right",16)+'</span></a></section>'
-      : "");
-}
-function profilePage(el) {
-  const works=db.works.filter(w=>w.live).sort((a,b)=>+b.featured-+a.featured);
-  const publicLabels=visibleFields().filter(k=>db[k]?.length).map(k=>profileFields[k]);
-  if(db.publicSites?.length)publicLabels.push(db.publicSites.length+" 条个人链接");
-  const visit=sandbox?'<a href="/showcase?back=profile">预览展厅</a>':works.length?'<a href="/u/'+h(db.id)+'?back=profile">预览本机主页</a>':btn("emptyGallery","私览主页");
-  const section=(title,description,controls)=>'<div class="centerRow"><div><h3>'+title+'</h3><small>'+description+'</small></div><div class="tools">'+controls+'</div></div>';
-  el.innerHTML='<div class="centerHeader"><h1>'+(sandbox?'示例主页':'个人中心')+'</h1>'+
-    (sandbox?visit:btn("profile","编辑个人资料","black"))+'</div>'+
-    '<section class="identity">'+(db.banner?'<img class="profileCover" alt="" src="'+img(db,db.banner,true)+'">':'')+
-    '<div class="byline">'+avatar()+'<div><h2>'+h(db.name||"未设置昵称")+'</h2><p>'+h(db.bio||"写下你的创作方向，或为主页挑选一张封面。")+'</p>'+chips(db.skills||"")+
-    ((db.sites||[]).length?'<nav class="publicSites">'+db.sites.map(u=>'<a target="_blank" rel="noopener noreferrer" href="'+h(u)+'">'+h(u)+' ↗</a>').join("")+'</nav>':'')+
-    '</div></div></section>'+
-    (sandbox?"":stats()+'<div class="settingsGroup">'+
-       section("展示与隐私",db.local?"本机空间尚未开通展厅":!db.publicFields?"旧版资料和个人链接已转为私密，请重新选择可公开的字段。":!works.length?"没有展出作品，个人资料暂停公开。":publicLabels.length?"已公开："+publicLabels.join("、"):"个人资料均为私密，仅展示已展出作品",btn("profile","管理可见范围")+visit)+
-       section("代表作",works.length+" 件展出 · "+works.filter(w=>w.featured).length+" 件精选。取消精选仍公开。",works.length?btn("nav","管理与撤展","","works")+btn("curate","编排代表作")+btn("share","分享作品展","black"):btn("nav","管理作品","","works"))+
-       (db.local?"":section("在线分享","查看访客统计，更新作品，或撤回已发出的链接。",btn("manageShares","管理分享")))+
-       section("AI 与隐私",'<span id="profileModelState">默认在本机处理，外发需单独授权</span>',btn("brainSettings","自动关联")+btn("brainApi","大模型 API","black"))+
-       section("外观与数据",FolioAppearance.choices[document.documentElement.dataset.theme]+" · 正式记录和问题可备份",btn("themes","切换外观")+'<a href="/materials#backup">备份与恢复 ↗</a>')+
-       section("账号",db.local?"仅凭本浏览器 Cookie 访问，请在清除前设置登录。":"登录信息仅在本机使用",db.local?btn("bind","设置本机口令"):btn("logout","退出登录"))+
-       '</div>')+
-    (works.length?'<div class="centerWorks"><h2>展出作品 <small>'+works.length+'</small></h2>'+
-      works.map(w=>btn("preview",(w.cover?'<img loading="lazy" alt="" src="'+img(db,w.cover,true)+'">':'<i>'+icon(1)+'</i>')+'<span>'+h(w.title)+'</span><small>'+(w.featured?"精选 · ":"")+h(w.category)+'</small><b aria-hidden="true">›</b>',"centerPiece",w.id)).join("")+'</div>':"");
-}
 function curate(){
   const live=db.works.filter(w=>w.live);
   const order=live.slice().sort((a,b)=>+b.featured-+a.featured);
@@ -820,40 +683,6 @@ function sourceId(x){
   const at=chat.findIndex(c=>c.sources.includes(x));
   return "verified:"+at+":"+chat[at].sources.indexOf(x);
 }
-function sourceRows(sources, start = 0) {
-  return sources
-    .map((x, i) =>
-      btn(
-        "source",
-        "<small>" +
-          String(i + start + 1).padStart(2, "0") +
-          "　" +
-          (x.id[0] === "w" ? "作品" : "资料") +
-          "</small><strong>" +
-          h(x.label) +
-          "</strong><span>" +
-          h(x.excerpt) +
-          "</span>",
-        "source",
-          sourceId(x),
-      ),
-    )
-    .join("");
-}
-function replyText(m) {
-  if(m.remoteAnswer)return '<div class="replyIcon">'+icon(7)+'</div><small>'+h(m.mode)+' · 引用只标明所用原文，回答内容仍需核实</small><p>'+h(m.remoteAnswer)+'</p>'+sourceRows(m.sources);
-  const count = m.sources.every(x=>x.id.startsWith("n"))?" 条记录":m.sources.every(x=>x.id.startsWith("w"))?" 件作品":" 项资料";
-  const title = [m.period, m.mentioned || m.topic, m.total ? m.total+count : "没有找到可用依据"].filter(Boolean).join(" · ");
-  const evidence = m.sources.slice(0,2).map((x,i)=>{
-    const line=(i===0 && /为什么|为何/.test(m.text) ? x.excerpt.trim() :
-      x.excerpt.trim().split(/(?<=[。！？])/)[0]) || x.label;
-    return "<p>"+h(line)+btn("source","["+(i+1)+"]","source citation",sourceId(x))+"</p>";
-  }).join("");
-  return '<div class="replyIcon">'+icon(7)+'</div><small>'+h(m.mode)+'</small><h3>'+h(title)+'</h3>'+
-    (m.total ? evidence : '<p>可更换关键词或调整时间范围，再查一次。</p>')+
-    (m.unknown ? "<small>"+m.unknown+" 项缺少日期，未纳入本次统计。</small>" : "")+
-    (m.total ? '<details class="inlineSources"><summary>查看全部 '+m.total+' 条来源</summary>'+sourceRows(m.sources)+'</details>' : "");
-}
 function assistantStarters(now=new Date()) {
   if(chat.at(-1)?.sources.length)return ["用这些材料整理一段项目介绍","继续查看刚才的出处"];
   if(scope)return scope.focus?.startsWith("w")
@@ -869,94 +698,13 @@ function assistantStarters(now=new Date()) {
   if(db.works.length)prompts.push("有哪些作品？");
   return prompts;
 }
-function agentPage(el) {
-  const last = chat.at(-1), prompts=assistantStarters();
-  const suggestions=prompts.map(t=>btn("prompt",h(t))).join("");
-  const welcome=!db.notes.m.length&&!db.works.length&&!db.notes.q.length
-    ? "<h2>从第一条记录开始</h2><p>保存后，就能在这里按关键词找回原文。</p>"+btn("nav","去记录 "+zIcon("arrow-right",16),"","records")
-    : "<h2>想找回哪段记录？</h2><p>输入关键词，或在图谱里选一条记录，查看相关原文。</p>"+
-      (suggestions?'<div class="askExamples">'+suggestions+'</div>':"");
-  el.innerHTML =
-    '<div class="conversation"><div class="flex"><h1>问问我的记录</h1>' +
-    (sandbox ? "" : btn("preferences", h(db.agent?.name || "助手设置"))) +
-    '</div><div class="subLinks agentLinks"><small>本地检索与摘编</small>' +
-    (sandbox?"":'<a href="/questions">历史问题与引用'+(db.notes.q.length?' · '+db.notes.q.length:'')+' ↗</a>')+'</div>' +
-    (scope
-      ? '<div class="tools">' +
-        btn("nav", "← 返回图谱", "", "graph") +
-        "<small>" +
-        h(scope.title) +
-        " · " +
-        scope.ids.length +
-        " 项 " +
-        (scope.from || scope.to
-          ? dateLabel(scope.from) + " — " + dateLabel(scope.to)
-          : "") +
-        "</small>" +
-        btn("clearScope", "清除范围") +
-        "</div>"
-      : "") +
-    '<div id="thread">' +
-    chat
-      .map(
-        (m, i) =>
-          '<div class="bubble">' +
-          h(m.text) +
-          '</div><div class="answer">' + replyText(m) +
-          (m.draft
-            ? '<label>项目介绍草稿 · 最多摘录 12 条<textarea class="draft" data-turn="' +
-              i +
-              '">' +
-              h(m.draft) +
-              "</textarea></label>" +
-              btn("discard", "取消", "", i) +
-              (sandbox ? "" : btn("clip", "另存为私密笔记", "black", i))
-            : "") +
-          "</div>",
-      )
-      .join("") +
-    (!chat.length
-      ? '<div class="welcome">'+zIcon("messages-square",32)+welcome+'</div>'
-      : "") +
-    '</div><div class="compose"><div class="tools">' +
-    (sandbox?"":btn("brainPreview","预览并问模型 ↗","brainAsk"))+(chat.length?suggestions:"") +
-    '</div><div class="flex"><textarea id="question" aria-label="查找记录与项目" placeholder="输入问题或关键词…" maxlength="500">' +
-    h(agentText) +
-    "</textarea>" +
-    btn("ask", "本地查找", "black") +
-    "</div>" +
-    (db.agent?.model
-      ? '<label><input type="checkbox" id="model"> 摘编时调用本机 Ollama</label>'
-      : "") +
-    '</div></div><div class="sources"><h2>引用来源</h2>' +
-    (last?.sources.length
-      ? sourceRows(last.sources.slice(0,2))+(last.total>2?'<details><summary>其余 '+(last.total-2)+' 条来源</summary>'+sourceRows(last.sources.slice(2),2)+'</details>':'')
-      : "<p>检索后，在这里打开原文。</p>") +
-    "</div>";
-  $("#question").oninput = (e) => (agentText = e.target.value);
-  $("#question").onkeydown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-      e.preventDefault();
-      $("[data-action=ask]").click();
-    }
-  };
-  for (const t of all(".draft"))
-    t.oninput = () => (chat[+t.dataset.turn].draft = t.value);
-  if (chat.length) {
-    const b = all(".bubble").at(-1);
-    $("#thread").scrollTop +=
-      b.getBoundingClientRect().top -
-      $("#thread").getBoundingClientRect().top -
-      8;
-  }
-}
 async function runAgent(text) {
   const button = $("[data-action=ask]");
   const ticket=access.epoch;
   const origin=document.activeElement,keyboard=origin?.matches(":focus-visible")&&origin.closest(".compose");
-  if (!text.trim() || button.disabled) return;
+  if (!text.trim() || !button || button.disabled) return;
   button.disabled = true;
-  button.textContent = "查找中";
+  button.setAttribute("aria-busy","true");
   try {
     const body = {
         text,
@@ -976,17 +724,17 @@ async function runAgent(text) {
       }
       for(const x of m.sources)x.revision=db.rev;
     }
-    chat.push({ text, topic:scope?.title, ...m });
+    chat.push({ text, range:scope||null, topic:scope?.title, ...m });
     lastIds = m.sources.map((x) => x.id);
     agentText = "";
     if (page === "agent"){
       const handback=keyboard&&!box.open&&(document.activeElement===origin||origin.disabled&&document.activeElement===document.body);
-      agentPage($("#screen"));
+      FolioAssistant.latest();
       if(handback)$("#question")?.focus({preventScroll:true});
     }
   } finally {
     button.disabled = false;
-    button.textContent = "本地查找";
+    button.removeAttribute("aria-busy");
   }
 }
 function notice(t) {
@@ -1002,6 +750,7 @@ async function spaceAction(a, id) {
   switch (a) {
     case "nav":
       if(!sandbox&&page==="records"&&!await persist("draft"))break;
+      if(page==="profile"&&!FolioAccount.canLeave(id))break;
       route(id);
       break;
     case "curate":if(!sandbox)curate();break;
@@ -1048,7 +797,7 @@ async function spaceAction(a, id) {
         db.rev = (await send("theme", { theme: id })).rev;
         db.theme = id;
       }
-      FolioAppearance.set(id,!sandbox);
+      FolioAppearance.set(id,!sandbox);FolioStudio.refreshThemes();
       box.close();
       break;
     case "search":
@@ -1075,7 +824,6 @@ async function spaceAction(a, id) {
       $("#customs").insertAdjacentHTML("beforeend", sectionForm());
       break;
     case "closeTab":case "switchTab":case "newFile":case "loadDraft":case "loadFile":await changeFile(a,id);break;
-    case "files":popup("切换文件",fileShelf(true));bindShelf();$("#drawerShelf .fileQuery")?.focus();break;
     case "fileSection":
       fileSection=id;
       refreshShelves();(box.open?box:root).querySelector(".fileTabs .selected")?.focus({preventScroll:true});break;
@@ -1165,27 +913,6 @@ async function spaceAction(a, id) {
     case "ask":
       await runAgent(agentText);
       break;
-    case "discard":
-      chat[id].draft = "";
-      draw();
-      break;
-    case "clip":
-      if (confirm("仅新增私密笔记，不会改写或展出项目。继续吗？")) {
-        let m = chat[id];
-        await send("clip", {
-          text:
-            m.draft +
-            "\n\n来源\n" +
-            m.sources
-              .slice(0, 12)
-              .map((x, i) => "[" + (i + 1) + "] " + x.label.slice(0, 100))
-              .join("\n"),
-        });
-        m.draft = "";
-        await studio();
-        notice("已另存私密笔记");
-      }
-      break;
     case "preferences":
       form(
         "助手设置",
@@ -1212,4 +939,4 @@ document.addEventListener("click", (e) => {
   }
 });
 
-document.addEventListener("keydown",e=>{if(db&&e.key==="/"&&!e.isComposing&&!e.target.matches("input,textarea,select")&&!document.querySelector("dialog[open]")){e.preventDefault();spaceAction("search")}})
+document.addEventListener("keydown",e=>{if(db&&e.key==="/"&&!e.defaultPrevented&&page!=="graph"&&!e.isComposing&&!e.target.matches("input,textarea,select")&&!document.querySelector("dialog[open]")){e.preventDefault();spaceAction("search")}})

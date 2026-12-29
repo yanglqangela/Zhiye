@@ -40,10 +40,10 @@ async function brainRecord(){
  }
 }
 function brainMap(el){
- const bar=el.querySelector(".fg-tools");
+ const bar=el.querySelector(".wf-graph");
  if(!bar)return;
  const b=document.createElement("button");
- b.className="mapPrivacy";b.type="button";b.textContent="AI";
+ b.className="mapPrivacy";b.type="button";b.textContent="关联与隐私";
  b.setAttribute("aria-label","AI 推断与授权");b.title="AI 推断与授权";
  bar.append(b);
  b.onclick=()=>brainAction(b.dataset.pause?"brainPause":"brainSettings").catch(report);
@@ -55,7 +55,7 @@ function brainMap(el){
    brainSync(s);
    if(!b.isConnected)return;
    b.dataset.pause=s.auto?"yes":"";
-   b.textContent=s.auto?"暂停 AI":"AI";
+   b.textContent=s.auto?"暂停自动关联":"关联与隐私";
    b.title=s.auto?"暂停本库自动关联":"AI 推断与授权";b.setAttribute("aria-label",b.title);
   }catch{b.textContent="设置"}
   if(b.isConnected)brainTimer=setTimeout(refresh,6500);
@@ -213,7 +213,7 @@ async function brainAction(a,id){
   if(!question||agentText.trim()!==input)return;
   brainOpen("仅授权本次提问",'<p>'+h(view.providers[view.provider].name)+' · '+h(view.model)+' 可能按用量计费并留存片段。本次也计入本库每 60 秒 24 次的上限。只发送下方问题和勾选的原句，无法收回。不会更改自动关联设置。</p>'+(question.incomplete?'<small>已跳过更正或含义不完整的片段，请回看原文。</small>':"")+(question.skipped?'<small>已跳过疑似敏感内容，发送前请再核对。</small>':"")+
    '<h3>'+h(input)+'</h3>'+
-   (question.parts.map((p,i)=>'<label class="brainCheck"><input type="checkbox" checked value="'+i+'"><span>'+h(p.text)+'</span></label>').join("")||'<p>没有适合发送的原句，请换个问题或用本地检索。</p>')+
+   (question.parts.map((p,i)=>'<label class="brainCheck"><input type="checkbox" value="'+i+'"><span>'+h(p.text)+'</span></label>').join("")||'<p>没有适合发送的原句，请换个问题或用本地检索。</p>')+
    '<div class="brainRow">'+(question.parts.length?btn("brainAnswer","确认本次发送","black"):"")+btn("close","取消")+'</div>',view);
   brainSheet.question=question;brainSheet.scope=scope;
   return;
@@ -233,8 +233,8 @@ async function brainAction(a,id){
   if(!check||check.grant!==grant||check.revision!==db.rev||brainSheet!==entry||!box.open||scope!==entry.scope)return;
   const sources=res.sources.map(x=>({id:"n"+x.id,label:brainTitle(x.id),excerpt:x.text,proof:x}));
   entry.finished=true;box.close();
-  chat.push({text:q.text,mode:"模型答复 · "+s.providers[s.provider].name+" / "+s.model,remoteAnswer:res.answer,total:sources.length,sources});
-  agentText="";agentPage($("#screen"));return;
+  chat.push({text:q.text,range:scope||null,mode:"模型答复 · "+s.providers[s.provider].name+" / "+s.model,remoteAnswer:res.answer,total:sources.length,sources});
+  agentText="";FolioAssistant.latest();return;
  }
  let result;
  if(a==="brainTest"){
@@ -294,4 +294,3 @@ async function brainAction(a,id){
  if(page==="records")brainRecord();
  if(page==="graph"&&a==="brainPause")draw();
 }
-

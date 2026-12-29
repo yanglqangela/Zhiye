@@ -140,7 +140,9 @@ module.exports = async function answer(s, a, privateMode, verify=()=>{}) {
   ) {
     const ranked = new Map(hits.map((x, i) => [x.id, i]));
     hits = docs
-      .filter((x) => /作品|项目/.test(query) && !/记录|笔记|学/.test(query) ? x.id.startsWith("w") :
+      .filter((x) => range.category===3 ? x.id.startsWith("q") :
+        range.category===2 ? x.id.startsWith("w") :
+        range.category===1 ? x.id.startsWith("n") : /作品|项目/.test(query) && !/记录|笔记|学/.test(query) ? x.id.startsWith("w") :
         /内容|多少项/.test(query) && !/记录|笔记|学/.test(query) ? x.id !== "bio" : x.id.startsWith("n"))
       .sort((x, y) => (ranked.get(x.id) ?? 1e9) - (ranked.get(y.id) ?? 1e9));
   }

@@ -447,68 +447,12 @@ async function update(path, data) {
 }
 const profileFields={name:"昵称",avatar:"头像",bio:"简介",skills:"技能",banner:"封面"};
 const visibleFields=()=>Array.isArray(db.publicFields)?db.publicFields.filter(k=>profileFields[k]):[];
-function siteInput(url="",approved=false){
-  return '<div class="siteRow"><input type="url" aria-label="个人链接" name="site" maxlength="500" placeholder="https://…" value="'+h(url)+'"><label><input type="checkbox" name="sitePublic" '+(approved?"checked":"")+'> 公开</label><button type="button" class="deleteURL" aria-label="移除链接">移除</button></div>';
-}
 function usableSite(value) {
   if(!/^https?:\/\//i.test(value)||!URL.canParse(value))return "";
   const url=new URL(value),host=url.hostname.replace(/\.$/,"");
   if(url.username||url.password||!host.includes(".")||/(^|\.)(localhost|internal|local|lan)$/.test(host)||
     /^(0|127|10|169\.254|172\.(1[6-9]|2\d|3[01])|192\.168|100\.(6[4-9]|[78]\d|9\d|1[01]\d|12[0-7]))\./.test(host))return "";
   return value
-}
-function profile() {
-  const from=document.activeElement,origin=location.hash,inSettings=!!from?.closest?.(".settingsGroup");
-  const current=visibleFields();
-  const checkboxes=Object.keys(profileFields).map(k=>'<label><input type="checkbox" name="publicFields" value="'+k+'" '+(current.includes(k)?"checked":"")+'> '+profileFields[k]+'</label>').join("");
-  const picture=(key,label,clear)=>'<div class="photoSetting">'+
-    (db[key]?'<img alt="当前'+label+'" src="'+h(img(db,db[key],true))+'">':"")+
-    '<div>'+file((db[key]?"更换":"上传")+label,key)+
-    (db[key]?'<label><input type="checkbox" name="'+clear+'"> 移除'+label+'</label>':"")+'</div></div>';
-  form("编辑个人资料",
-    '<div class="personalForm"><div class="bioFields">'+field("昵称","name",db.name,50)+
-    area("简介","bio",db.bio,300)+field("技能 · 逗号分隔","skills",db.skills,200)+
-    '<div class="siteEditor"><strong>个人链接</strong><small> 新增或修改后默认私密</small><div id="siteRows">'+
-    ((db.sites||[]).map(url=>siteInput(url,db.publicSites?.includes(url))).join("")||siteInput())+
-    '</div><button id="addURL" type="button">＋ 添加链接</button></div></div>'+
-    '<div class="profileMedia">'+picture("avatar","头像","clear")+picture("banner","封面","noBanner")+
-    '<small>JPG、PNG 或 WebP，每张不超过 8 MB。</small>'+
-    '<h3>允许在展厅展示</h3><div class="fieldChoices">'+checkboxes+
-    '</div><small>访客和离线展厅只能看到勾选的资料。'+(db.local?'设置本机口令后才会开通展厅。':'')+'</small></div></div>'+
-    btn("close","取消","cancelProfile"),
-    "保存资料",async (a,submit,viaKey)=>{
-      const rxTarget=viaKey?document.activeElement:null;
-      const approved=new FormData($("#box form")).getAll("publicFields");
-      await update("profile",{
-        name:a.name,bio:a.bio,skills:a.skills,
-        sites:all(".siteRow input[name=site]").map(x=>x.value.trim()).filter(Boolean),
-        publicSites:all(".siteRow").filter(x=>x.querySelector("[name=sitePublic]").checked).map(x=>x.querySelector("[name=site]").value.trim()).filter(Boolean),
-        publicFields:approved,
-        banner:(await upload(a.banner))||(a.noBanner?"":db.banner),
-        avatar:(await upload(a.avatar))||(a.clear?"":db.avatar)
-      });
-      notice("个人资料已保存");
-      if(rxTarget&&(rxTarget===document.activeElement||document.activeElement===document.body)&&origin===location.hash&&box.open){
-        const next=inSettings?"#screen .settingsGroup [data-action=profile]":"#screen [data-action=profile]";
-        box.close();
-        if(!access.locked&&document.activeElement===document.body)$(next)?.focus({preventScroll:true});
-      }
-    });
-  box.classList.add("profileEditor");
-  const siteCount=()=>$("#addURL").hidden=all(".siteRow").length>=5;
-  const clearLinkWarning=()=>{
-    const alert=$("#box [role=alert]");
-    if(alert?.textContent.startsWith("个人链接应为")&&all(".siteRow input[name=site]").every(x=>!x.value.trim()||usableSite(x.value.trim())))alert.textContent="";
-  };
-  $("#siteRows").oninput=e=>{if(e.target.name==="site"){e.target.closest(".siteRow").querySelector("[name=sitePublic]").checked=false;clearLinkWarning()}};
-  $("#siteRows").onclick=e=>{if(e.target.matches(".deleteURL")){e.target.closest(".siteRow").remove();siteCount();clearLinkWarning()}};
-  $("#addURL").onclick=()=>{if(all(".siteRow").length>=5)return;$("#siteRows").insertAdjacentHTML("beforeend",siteInput());siteCount();all(".siteRow [name=site]").at(-1).focus()};
-  siteCount();
-  for(const [key,clear] of [["avatar","clear"],["banner","noBanner"]]){
-    const input=box.querySelector('input[name="'+key+'"]'),remove=box.querySelector('input[name="'+clear+'"]');
-    input.onchange=()=>{if(remove&&input.files.length)remove.checked=false};
-    if(remove)remove.onchange=()=>{if(remove.checked)input.value=""};
-  }
 }
 function editor(w = {}) {
   form(
@@ -642,7 +586,7 @@ async function act(a, id) {
       location.replace("/");
       break;
     case "profile":
-      profile();
+      route("profile");
       break;
     case "new":
     case "edit":

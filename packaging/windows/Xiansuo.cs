@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("线索")]
 [assembly: AssemblyProduct("线索")]
-[assembly: AssemblyVersion("0.6.2.0")]
+[assembly: AssemblyVersion("0.7.0.0")]
 
 internal static class Xiansuo {
     static readonly string Bin = AppDomain.CurrentDomain.BaseDirectory;
@@ -271,19 +271,21 @@ internal sealed class Window : Form {
     // Isolated portable smoke test. Exercise only the built-in read-only demo.
     async Task CheckWorkspace(CoreWebView2 core){
         const string visible="document.documentElement.scrollWidth<=innerWidth+1";
-        const string navigation="document.querySelectorAll('.rail [data-action=nav]').length===4 && !document.querySelector('[data-id=relations], a[href*=relations]')";
+        const string navigation="document.querySelectorAll('.topPages [data-action=nav]').length===4 && !document.querySelector('[data-id=relations], a[href*=relations]')";
         await Expect(core,"document.querySelector('.wordmark')?.textContent==='线索' && document.querySelector('.wordmark .appMark')?.naturalWidth>0 && " +
             "document.querySelector('.profile .centerPiece') && "+navigation+" && "+visible,"应用标识和作品列表");
-        await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=works]').click()");
+        await core.ExecuteScriptAsync("document.querySelector('.topPages [data-id=works]').click()");
         await Expect(core,"document.querySelector('#screen.works .demoExhibit')?.href === 'https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo' && " +
             "typeof XiansuoSharing?.open==='function' && typeof window.XiansuoExhibition?.mount==='function' && " +
             "typeof qrcode==='function' && !document.querySelector('#screen .shareOne') && "+navigation,"作品展、二维码和示例只读模式");
-        await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=graph]').click()");
-        await Expect(core,"document.querySelector('#screen.graph .wf-graph') && "+navigation,"图谱");
+        await core.ExecuteScriptAsync("document.querySelector('.topPages [data-id=graph]').click()");
+        await Expect(core,"document.querySelector('#screen.graph .wf-graph [data-action=filter]') && document.querySelector('#screen.graph [data-action=list]') && "+navigation,"图谱");
+        await core.ExecuteScriptAsync("document.querySelector('.topPages [data-id=agent]').click()");
+        await Expect(core,"document.querySelector('#screen.agent #question') && "+navigation+" && "+visible,"助手检索");
         Width=MinimumSize.Width;
-        await core.ExecuteScriptAsync("document.querySelector('.rail [data-id=records]').click()");
+        await core.ExecuteScriptAsync("document.querySelector('.topPages [data-id=records]').click()");
         await Expect(core,"document.querySelector('#screen.records') && "+navigation+" && "+visible,"窄窗口返回记录");
-        Console.WriteLine("Single window: profile, works, graph, compact records and navigation passed");
+        Console.WriteLine("Single window: profile, works, graph, assistant, compact records and navigation passed");
     }
 
     static bool IsLocal(string value) {
@@ -311,7 +313,7 @@ internal sealed class Window : Form {
     async Task<bool> LeaveEditor(){
         if(!loaded||view.CoreWebView2==null)return true;
         // Reuse the same unsaved-state checks as the two editors' beforeunload handlers.
-        const string test="(typeof uncommitted==='function' && !!uncommitted()) || (typeof dirty!=='undefined' && !!dirty)";
+        const string test="(typeof uncommitted==='function' && !!uncommitted()) || (typeof FolioAccount!=='undefined' && FolioAccount.pending) || (typeof dirty!=='undefined' && !!dirty)";
         try{if(await view.CoreWebView2.ExecuteScriptAsync(test)=="false")return true;}
         catch(Exception){ }
         return MessageBox.Show(this,"可能还有未保存的内容。确认放弃并关闭？","线索",

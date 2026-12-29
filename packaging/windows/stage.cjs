@@ -42,6 +42,8 @@ async function build() {
   const tracked=execFileSync("git",["ls-files","-z","--","src","public","launcher.cjs"],{cwd:root,encoding:"utf8"});
   for(const file of tracked.split("\0").filter(Boolean)){
     assert(!/(?:^|\/)\.|(?:\.sqlite|\.log|\.db|\.env|\.pem|\.key|\.bak|\.onnx)$/i.test(file),file);
+    // Legacy renderer fixtures are only used by source regression tests.
+    if(file==="public/planets.js" || file==="public/vendor/3d-force-graph.min.js")continue;
     add(path.join(root,file),file);
   }
   const models=require("../../models/artifacts.json");

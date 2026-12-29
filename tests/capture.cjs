@@ -292,3 +292,72 @@ test("草稿写入失败或中文输入未完成时，关闭标签和切换都�
   await ui.changeFile("switchTab",a);assert.equal(ui.current(),a);
   assert.equal((await ui.api("mine")).drafts.length,2);
 });
+
+async function libraryWriter(){
+  const ui=await tabWriter();
+  ui.brainStrip=()=>"";
+  ui.FolioStudio={icon:ui.run('zIcon'),command:()=>"",side:(_,x)=>x,compact:()=>false};
+  ui.send=(endpoint,body)=>ui.api(endpoint,{...body,id:ui.db.id,rev:ui.db.rev});
+  ui.run("notice=()=>{}");
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname,"../public/library.js"),"utf8"),ui);
+  ui.library=ui.run("FolioLibrary");
+  ui.choose=(name,value="")=>ui.library.handle(name,{dataset:{value}});
+  return ui;
+}
+
+test("文件树直接切换，跨目录选段先存原稿并继承禁用模型的选择",async()=>{
+  const ui=await libraryWriter();
+  ui.run('selectFolder(writing,"独立目录",undefined,true);writing.title="原稿";writing.noAnalysis=true');
+  ui.type("前言。测试选段。后记。");
+  assert.ok(await ui.persist("record"));
+  const id=ui.run("writing.note"),key=ui.db.folderKeys["独立目录"];
+  const markup=ui.library.editor();
+  assert.doesNotMatch(markup,/切换文件|switchFiles/);
+  assert.match(ui.library.sidebar(),/mainShelf/);
+  ui.$("#quick").setSelectionRange(3,8);
+  await ui.choose("excerpt");
+  assert.equal(ui.run("recordText"),"测试选段。");
+  assert.equal(ui.run("writing.noAnalysis"),true);
+  assert.equal(ui.run("writing.folderKey"),key);
+  assert.deepEqual([...ui.run("chosen")],["n"+id]);
+  await ui.choose("openNote","n:"+id);
+  assert.equal(ui.run("recordText"),"前言。测试选段。后记。");
+  const draft=ui.db.drafts.find(d=>d.text==="测试选段。");
+  assert.ok(draft.noAnalysis);
+  assert.equal(draft.folder,"独立目录");
+  assert.equal(ui.db.notes.m.length,1);
+  ui.type("没有正式保存的修订。");
+  ui.$("#quick").setSelectionRange(0,4);
+  await ui.choose("excerpt");
+  assert.equal(ui.run("recordText"),"没有正式");
+  assert.equal(ui.run("chosen.length"),0);
+  assert.ok(ui.run("writing.noAnalysis"));
+  assert.equal(ui.db.notes.m[0].text,"前言。测试选段。后记。");
+});
+test("文件树的收藏与目录管理保留修订稿和待完成回答，失败时不切换",async()=>{
+  const ui=await libraryWriter();
+  ui.run('selectFolder(writing,"研究",undefined,true);writing.title="周记"');
+  ui.type("已存记录");assert.ok(await ui.persist("record"));
+  const id=ui.run("writing.note"),key=ui.db.folderKeys["研究"];
+  const {notes}=await ui.api("working");
+  notes.q.push({id:"prompt",title:"本周收获",sample:false,done:false,next:1,links:[],answer:"只在草稿中"});
+  await ui.send("knowledge",{notes,replace:false});
+  ui.db=await ui.api("mine");
+  ui.type("新修订");await ui.choose("favorite",id);
+  assert.equal(ui.db.notes.m[0].fav,true);
+  assert.equal(ui.db.drafts[0].text,"新修订");
+  const original=ui.$;
+  ui.$=selector=>selector==="#directoryName"?{value:"归档",focus(){},select(){}}:original(selector);
+  await ui.choose("renameFolder",key);await ui.choose("applyFolder");
+  assert.equal(ui.db.notes.m[0].folder,"归档");
+  assert.equal(ui.run("writing.folder"),"归档");
+  assert.equal(ui.db.drafts[0].folder,"归档");
+  await ui.choose("removeFolder",key);await ui.choose("applyFolder");
+  assert.equal(ui.db.notes.m[0].folder,"");
+  assert.equal(ui.db.drafts[0].folder,"");
+  assert.equal((await ui.api("working")).notes.q[0].answer,"只在草稿中");
+  ui.type("网络故障时的新内容");
+  const api=ui.api;ui.api=(name,...rest)=>name==="draft"?Promise.reject(Error("offline")):api(name,...rest);
+  await ui.choose("createHere");
+  assert.equal(ui.run("recordText"),"网络故障时的新内容");
+});

@@ -19,6 +19,7 @@ function toggleWriting(){
   focusWriting=!focusWriting;
   button.setAttribute("aria-pressed",String(focusWriting));
   button.innerHTML=focusLabel();
+  if(typeof FolioLibrary!=="undefined")FolioLibrary.focus();
   $("#quick").focus({preventScroll:true});
   button.scrollIntoView({block:"nearest"});
 }
@@ -134,7 +135,7 @@ function documentBar(){
       '<small>'+h(info.folder)+'</small><strong>'+h(info.title)+'</strong><i aria-label="'+info.state+'"'+(info.state?'':' hidden')+'></i></button>'+
       '<button type="button" class="tabClose" data-action="closeTab" data-id="'+h(key)+'" aria-label="关闭标签 '+h(info.label)+'" title="关闭标签，保留文件">×</button></div>';
   }
-  return '<div class="documentBar"><button type="button" class="switchFiles" data-action="files" title="在所有文件夹中查找文档">'+zIcon("folder",17)+'切换文件</button>'+
+  return '<div class="documentBar">'+
     '<nav id="openDocuments" aria-label="已打开的文件">'+html+'</nav>'+
     '<button type="button" class="newFile" data-action="newFile" title="新建记录" aria-label="新建记录">'+zIcon("plus",19)+'</button></div>';
 }
@@ -159,7 +160,7 @@ function revealTab(){
 }
 function rememberPosition(key){
   const quick=$("#quick");
-  if(quick&&documentTabs.has(key))documentTabs.set(key,{start:quick.selectionStart,end:quick.selectionEnd,top:quick.scrollTop});
+  if(quick&&documentTabs.has(key))documentTabs.set(key,{start:quick.selectionStart,end:quick.selectionEnd,top:quick.scrollTop,paper:$("#screen .paper")?.scrollTop});
 }
 function promoteTab(editor,note){
   const old=documentKey(editor),key="n:"+note;
@@ -177,6 +178,7 @@ function draftState(){
     hint.textContent=e.status;
     if(e.error)hint.insertAdjacentHTML("beforeend",btn("retry","重试")+(e.retryStatus===409||e.uncertain?btn("rescue","另存新文件"):""));
   }
+  if(typeof FolioLibrary!=="undefined")FolioLibrary.state();
   for(const x of all('[data-action=discardFile]'))x.hidden=!e.draftRev&&e.seq===e.saved;
   const exportBtn=$('[data-action=markdown]');if(exportBtn)exportBtn.hidden=!e.note&&!e.draftRev&&!e.seq;
   const more=$("#documentMore");if(more)more.hidden=!e.note&&!e.draftRev&&!e.seq;
@@ -278,6 +280,7 @@ function followButton(id,targets=db.targets) {
 }
 function captureMarkup(first){
   ensureDocument();
+  if(!first)return FolioLibrary.editor();
   const starter=first&&!recordText&&!writing.source&&!writing.draftRev;
   const focus='<button type="button" id="focusWriting" aria-pressed="'+focusWriting+'" title="专注写作，按 Esc 退出">'+focusLabel()+'</button>';
   const tagsVisible=!!(tagText||writing.tagsVisible);
@@ -327,6 +330,7 @@ function fileShelf(modal){
 // Both shelves share one set of filters. Keep the controls mounted so a
 // background save cannot close the filters or break an active IME search.
 function refreshShelves(updateFolders=false){
+  if(typeof FolioLibrary!=="undefined")FolioLibrary.refresh();
   for(const host of all(".fileShelf")){
     const query=host.querySelector(".fileQuery"),filter=host.querySelector(".folderFilter");
     if(!updateFolders&&(fileQuery||folderFilter)&&(query.value!==fileQuery||filter.value!==folderFilter)){
@@ -500,6 +504,7 @@ function redrawEditor(){
   if(writing)writing.redrawPending=false;
   const field=document.activeElement, id=field?.id,caret=field?.selectionStart,end=field?.selectionEnd,direction=field?.selectionDirection;
   const quick=$("#quick"),top=quick?.value===recordText?quick.scrollTop:null;
+  const scroll=$("#screen .paper")?.scrollTop;
   const filtersOpen=$("#mainShelf .shelfFilters")?.open;
   if(!db){firstRecord();return}
   draw();
@@ -513,6 +518,7 @@ function redrawEditor(){
     el?.focus({preventScroll:true});el?.setSelectionRange(caret,end,direction);
   }
   const next=$("#quick");if(next&&top!=null)next.scrollTop=top;
+  const paper=$("#screen .paper");if(paper&&scroll!=null)paper.scrollTop=scroll;
 }
 function markSaved(e,kind,note){
   e.error=false;e.attempt=null;e.uncertain=null;
@@ -770,7 +776,9 @@ async function switchDocument(action,id){
       writing.noAnalysis=!!db.analysisExcluded?.includes(follow.slice(1));
       writing.status="已引用原记录，保存后将在图谱中相连。"+(writing.noAnalysis?"新记录也不交给模型。":"");
     }
-    if(!doc&&folderFilterKey&&folderName(db,folderFilterKey)){
+    if(!doc&&action==="newFile"&&id&&folderName(db,id)){
+      selectFolder(writing,folderName(db,id),id);
+    }else if(!doc&&folderFilterKey&&folderName(db,folderFilterKey)){
       selectFolder(writing,folderName(db,folderFilterKey),folderFilterKey);
     }
     box.close();
@@ -783,6 +791,7 @@ async function switchDocument(action,id){
         if(quick&&position){
           quick.setSelectionRange(position.start,position.end);
           quick.scrollTop=position.top;
+          const paper=$("#screen .paper");if(paper)paper.scrollTop=position.paper||0;
         }
       }
     };

@@ -1,22 +1,14 @@
-﻿// Local Three.js renderer supplied by the locked 3d-force-graph browser build.
-// The graph component owns filtering and full adjacency. Only this view samples links.
-(() => {
+﻿import {PerspectiveCamera,Vector3} from './vendor/three.core.js'
+import {miniatureView} from './miniature-view.js'
+// Keep the review's graph API and projection modes. The interactive scene owns
+// one low-power WebGL context and a small, recycled set of DOM labels.
+;(() => {
   const clamp=(x,l,r)=>Math.max(l,Math.min(r,x))
   const xyz=v=>({x:v.x,y:v.y,z:v.z})
   const tau=Math.PI*2
-  let loader
-  function library(){
-    if(window.ForceGraph3D)return Promise.resolve()
-    return loader ||= new Promise((resolve,reject)=>{
-      const script=document.createElement('script')
-      script.src='/vendor/3d-force-graph.min.js'
-      script.onload=resolve;script.onerror=reject
-      document.head.append(script)
-    })
-  }
   // Use degree-ranked topics as spatial anchors. Position bridges between memberships,
   // then settle nearby objects with a bounded 3-axis spring/repulsion pass.
-  function arrange(full,engine){
+  function arrange(full){
     const ranked=[...full].sort((a,b)=>b.near.size-a.near.size||a.i-b.i)
     const cores=ranked.filter(n=>n.type==='topic'&&n.near.size>=3).slice(0,full.length>150?30:9)
     if(!cores.length&&ranked.length)cores.push(...ranked.slice(0,1))
@@ -60,7 +52,7 @@
       coords.set(v,{...anchor,anchor,core:anchors.has(v),v})
     }
     const pts=[...coords.values()]
-    for(let step=0;step<(pts.length>500?18:38);step++){
+    for(let step=0;step<(pts.length>1200?6:pts.length>500?12:28);step++){
       const grid=new Map()
       for(const p of pts){
         let x=Math.floor(p.x/65),y=Math.floor(p.y/65),z=Math.floor(p.z/65)
@@ -84,126 +76,162 @@
         for(const k of ['x','y','z'])p[k]+=(p.anchor[k]-p[k])*(p.core?.5:.13)
       }
     }
-    // The complete graph, before any display sampling, is the input to the
-    // bundled d3-force-3d integrator. None of the three axes is pinned.
-    const adj=pts.flatMap(a=>[...a.v.near.keys()].filter(v=>a.v.i<v.i).map(v=>({source:a,target:coords.get(v)})))
-    const link=engine.d3Force('link'),charge=engine.d3Force('charge')
-    let seed=123
-    const random=()=>((seed=seed*16807%2147483647)/2147483647)
-    pts.forEach((p,index)=>Object.assign(p,{index,vx:0,vy:0,vz:0}))
-    link.initialize(pts,random,3);link.links(adj).strength(.075).distance(86)
-    charge.initialize(pts,random,3);charge.strength(-85).distanceMax(200)
-    const ticks=pts.length>350?12:46
-    for(let t=0;t<ticks;t++){
-      const alpha=Math.pow(.019,t/ticks)
-      link(alpha);charge(alpha)
-      for(const p of pts)for(const k of ['x','y','z']){
-        const f=p.core?.3:pts.length>150?.095:.035
-        p['v'+k]=(p['v'+k]+(p.anchor[k]-p[k])*f*alpha)*.64
-        p[k]+=p['v'+k]
-      }
-    }
-    // Retain the settled 3D coordinates across hovering, sampling and filtering.
-    link.links([]).strength(0)
-    engine.d3Force('charge',null).d3Force('center',null)
     return new Map(pts.map(p=>[p.v.id,{...xyz(p),core:p.core}]))
   }
   function mount(host,full,callbacks){
-    let graph,camera,control,canvas,disposed=false,ready=false,raf=0,af=0,spin=0,idle,initialTimer,hover=null,items=[],lines=[],projected=[],camState,active,degree,second,selection,keys='',theme={},view,stamp=0,sampled=false
-    let position,sky,motion=0,elapsed=0,lastTick=0,detailTimer,lastSafe,adjusting=false;const limitMotion=matchMedia('(prefers-reduced-motion: reduce)')
+    const composed=full.length>0&&full.every(n=>n.anchor)
+    const camera=new PerspectiveCamera(47,1,.5,40000)
+    const target=new Vector3()
+    const events=new AbortController(),signal=events.signal
     const wrapper=document.createElement('div'),labels=document.createElement('div'),tip=document.createElement('div')
+    const canvas=document.createElement('canvas'),callouts=document.createElement('div')
     wrapper.className='fg-space';labels.className='fg-labels';tip.className='fg-tip';tip.hidden=true
-    const film=document.createElement('canvas'),pen=film.getContext('2d')
-    film.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
-    film.setAttribute('aria-hidden','true')
-    host.replaceChildren(wrapper,film,labels,tip)
-    const watch=new MutationObserver(()=>{
-      if(!ready||!visible())return
-      // The toolbar may change its border or font. Refresh the safe area
-      // without triggering a new fit on the next ResizeObserver notification.
-      size(true);paint()
-    })
-    const resize=new ResizeObserver(()=>{if(ready&&!host.hidden)size()})
-    const visible=()=>!disposed&&!document.hidden&&!host.hidden&&!!host.clientWidth&&!!host.clientHeight
-    function stopSpin(){if(spin){cancelAnimationFrame(spin);spin=0}callbacks.rotation(false)}
+    callouts.className='fg-callouts'
+    canvas.tabIndex=0;canvas.setAttribute('aria-label','三维关系图，拖动旋转，滚轮缩放，Home 回到全景')
+    wrapper.append(canvas);host.replaceChildren(wrapper,callouts,labels,tip)
+    const root=host.closest('.wf-graph')
+    let sky,position,view,items=[],lines=[],frame,active,selection,degree,keys='',sampled=false
+    let camState,manual=false,scaleDepth=0,ready=false,disposed=false,paused=false
+    let theme={},projected=[],raf=0,af=0,spin=0,stamp=0,rest=0,nextTick=0,elapsed=0,detailTimer=0
+    let lastTick=0,hover=null,tipTimer=0,overlayNext=true,baseEye=null,parallax=0
+    const visible=()=>ready&&!disposed&&!document.hidden&&!host.hidden&&!!host.clientWidth&&!!host.clientHeight
+    const offsets=[0,0],plevel=[0,0]
+    const watch=new MutationObserver(()=>{if(visible()){setHover(null);refreshTheme();size(true);paint()}})
+    const resize=new ResizeObserver(()=>{if(visible()){size();sky.draw(camera,scaleDepth);annotate()}})
+    function refreshTheme(){
+      const profile=sky.setTheme(document.documentElement.dataset.theme)
+      if(theme!==profile){theme=profile;host.dataset.scene=theme.mode;overlayNext=true}
+    }
+    function stopSpin(){if(spin){cancelAnimationFrame(spin);spin=0;callbacks.rotation(false)}}
+    function pause(){
+      clearTimeout(nextTick);nextTick=0
+      cancelAnimationFrame(raf);raf=0
+      cancelAnimationFrame(parallax);parallax=0
+    }
+    function frameDraw(now){
+      raf=0
+      if(!visible()||!items.length)return
+      const age=now-rest
+      if(!paused&&lastTick>0)elapsed+=Math.max(0,Math.min(now-lastTick,115))*.001
+      lastTick=now;sky.time(elapsed)
+      sky.draw(camera,scaleDepth)
+      if(overlayNext){
+        overlayNext=false;annotate();callbacks.camera(getCamera())
+      }
+      if(!paused&&!spin&&!af&&!parallax){
+        const delay=age>20000?(items.length>240?200:100):items.length>240?84:items.length>85?57:32
+        clearTimeout(nextTick)
+        nextTick=setTimeout(()=>{nextTick=0;requestFrame()},delay)
+      }
+    }
+    function requestFrame(){if(!raf&&visible())raf=requestAnimationFrame(frameDraw)}
     function wake(){
-      if(!ready||!visible())return
-      graph.resumeAnimation()
-      clearTimeout(idle)
-      if(limitMotion.matches){
-        cancelAnimationFrame(motion);motion=0
-        idle=setTimeout(()=>{if(!disposed&&!spin&&!af)graph.pauseAnimation()},260)
-      }else if(!motion){lastTick=performance.now();motion=requestAnimationFrame(animate)}
+      if(!visible())return
+      rest=performance.now()
+      clearTimeout(nextTick);nextTick=0;requestFrame()
+    }
+    function setMotion(flag){
+      paused=flag
+      if(paused){stopSpin();cancelAnimationFrame(parallax);parallax=0}
+      if(ready){sky.motion(!paused);lastTick=0;wake()}
     }
     function getCamera(){
-      return camera?{distance:scaleDepth,manual,eye:xyz(camera.position),target:xyz(control.target),mode:camState?.mode||'free'}:camState
+      return camState?{distance:scaleDepth,manual,eye:xyz(camera.position),target:xyz(target),mode:camState.mode||'free'}:null
     }
+    const eyeCheck=new Vector3()
     function changed(){
-      if(!ready||!visible()||adjusting)return
-      // Keep the camera outside each sphere during a dolly or pan.
-      const eye=camera.position
-      for(const p of items){
-        const v=eye.clone().sub(p),r=p.radius*1.36+8
-        if(v.length()>=r)continue
-        if(!v.length()&&lastSafe)v.copy(lastSafe).sub(p)
-        eye.copy(v.setLength(r).add(p))
-        adjusting=true;control.update();adjusting=false
-      }
-      lastSafe=eye.clone()
-      camera.updateMatrixWorld()
+      if(!visible())return
+      camera.lookAt(target);camera.updateMatrixWorld()
+      overlayNext=true
       clearTimeout(detailTimer)
-      detailTimer=setTimeout(()=>{if(visible()&&ready){redrawSky();wake()}},135)
-      if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(!visible())return;annotate();callbacks.camera(getCamera())})
+      detailTimer=setTimeout(()=>{if(visible()){redraw();wake()}},142)
+      wake()
     }
-    function apply(eye,target){
-      camera.position.copy(eye);control.target.copy(target);control.update();camera.updateMatrixWorld()
+    function apply(eye,aimPoint){
+      camera.position.copy(eye);target.copy(aimPoint)
+      for(const p of items){
+        const delta=eyeCheck.copy(camera.position).sub(p),rad=p.radius*1.54+3
+        if(delta.lengthSq()>=rad*rad)continue
+        if(delta.lengthSq()<.01)delta.set(0,0,1)
+        camera.position.copy(delta.setLength(rad).add(p))
+      }
       changed()
     }
     function move(to,animate=false){
       if(!to||!ready)return
       manual=!to.distance||!!to.manual
+      cancelAnimationFrame(af);af=0;cancelAnimationFrame(parallax);parallax=0;stopSpin()
+      baseEye=null;offsets.fill(0);plevel.fill(0)
+      setHover(null)
+      const from=getCamera()
       if(to.distance)radii(to.distance)
-      stopSpin();cancelAnimationFrame(af);af=0;setHover(null);camState=to;wake()
-      const from=getCamera(),begin=performance.now()
-      if(!animate||limitMotion.matches){apply(to.eye,to.target);return}
+      camState=to
+      if(!animate||paused||!from){apply(to.eye,to.target);redraw();return}
+      let begin=performance.now()
       const step=now=>{
-        if(!visible())return
-        const t=clamp((now-begin)/620,0,1),f=t*t*(3-2*t)
+        if(!visible()){af=0;return}
+        const t=clamp((now-begin)/560,0,1),f=t*t*(3-2*t)
         const lerp=(a,b)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f})
         apply(lerp(from.eye,to.eye),lerp(from.target,to.target))
-        if(t<1)af=requestAnimationFrame(step);else{af=0;wake()}
+        if(t<1)af=requestAnimationFrame(step);else{af=0;redraw();wake()}
       }
       af=requestAnimationFrame(step)
     }
-    let frame,manual=false,scaleDepth=0
     function clearArea(){
       const b=host.getBoundingClientRect(),w=host.clientWidth,h=host.clientHeight
       let top=0,right=w,bottom=h
-      for(const el of host.closest('.wf-graph').querySelectorAll('.fg-tools,.fg-count,.fg-filter,.fg-camera,.fg-key,.fg-zoom,.fg-detail')){
+      for(const el of root.querySelectorAll('.fg-tools,.fg-summary,.fg-camera,.fg-detail')){
         const r=el.getBoundingClientRect()
         if(!r.width||!r.height||r.bottom<=b.top||r.top>=b.bottom||r.left>=b.right||r.right<=b.left)continue
         if(el.matches('.fg-detail')&&r.width<w*.7)right=Math.min(right,r.left-b.left)
-        else if(el.matches('.fg-tools,.fg-count,.fg-filter'))top=Math.max(top,r.bottom-b.top)
+        else if(el.matches('.fg-tools,.fg-summary'))top=Math.max(top,r.bottom-b.top)
         else bottom=Math.min(bottom,r.top-b.top)
       }
+      if(bottom-top<95){top=34;bottom=h-35}
       return {w,h,top,right,bottom}
     }
-    // Scale in world units once per framing move. Orbit and dolly retain perspective.
     function radii(distance){
       scaleDepth=distance
-      const phone=frame.w<560,f=frame.h/(2*Math.tan(camera.fov*Math.PI/360))
+      const {w,h}=frame
+      const phone=w<560,f=h/(2*Math.tan(camera.fov*Math.PI/360))
+      const base=clamp(Math.min(w/1130,h/678),.59,1.4)
+      const density=items.length>390?.26:items.length>150?.39:items.length>74?.53:items.length>39?.7:1
       for(const p of items){
-        const factor=items.length>160?.42:items.length>62?.68:items.length<16?1.23:1
-        const diameter=p.ref===active?(phone?52:76):factor*(phone?.68:1)*(p.core?42:p.ref.type==='work'?32:p.ref.type==='topic'?25:18+5*(p.ref.i%3))
+        const role=p.ref.type
+        const nominal=role==='topic'?83:role==='work'?53:37+(p.ref.i%3)*3
+        const diameter=p.ref===active?(phone?78:119):items.length===1?100:density*nominal*base
         p.radius=diameter*distance/(2*f)
       }
-      paint()
+    }
+    // A wide and a compact composition share the same objects and world depths.
+    function compose(){
+      if(!composed)return
+      const {w,h,top,bottom}=frame,height=bottom-top
+      const narrow=w<height*1.08
+      const f=h/(2*Math.tan(camera.fov*Math.PI/360)),tilt=.345
+      const sy=Math.sin(tilt),cy=Math.cos(tilt)
+      const a=Math.max(48,w*.5-clamp(w*.082,48,118)),b=Math.max(42,height*.5-clamp(h*.102,44,106))
+      for(const n of full){
+        const [u,v,z]=n.anchor
+        const depth=(1-z)*800
+        const x=(narrow?v:u)*a*depth/f
+        const y=(narrow?-u:v)*b*depth/f
+        const p={x,y:y*cy+800*z*sy,z:800*z*cy-y*sy,core:n.type==='topic'}
+        position.set(n.id,p)
+      }
+      for(const d of items)Object.assign(d,position.get(d.id))
     }
     function aim(mode='free',node=null,zoom=1,orbit=null){
       const vec=(x,y,z)=>camera.position.clone().set(x,y,z)
+      const galleryView=composed&&items.length>=6&&!node&&mode==='free'&&!view.isolatedEdge&&!orbit
+      if(galleryView)return {eye:{x:0,y:800*Math.sin(.345),z:800*Math.cos(.345)},target:{x:0,y:0,z:0},distance:800,mode}
       const dir=orbit||(mode==='side'?vec(1,.075,.05):mode==='top'?vec(.04,1,.06):host.clientWidth<560?vec(-.32,.37,.95):vec(.64,.72,.80))
       dir.normalize()
       const {w,h,top,right,bottom}=frame,edge=view.isolatedEdge
+      if(items.length===1){
+        const t=items[0]
+        return {eye:xyz(dir.multiplyScalar(520).add(t)),target:xyz(t),mode,distance:520}
+      }
       const pair=edge?items.filter(p=>p.ref===edge.a||p.ref===edge.b):[]
       const group=pair.length===2?pair:node?[node,...items.filter(d=>node.ref.near.has(d.ref)).sort((a,b)=>vec(a.x,a.y,a.z).distanceTo(node)-vec(b.x,b.y,b.z).distanceTo(node)).slice(0,5)]:items
       const center=group.reduce((v,n)=>v.add(n),vec(0,0,0)).divideScalar(group.length)
@@ -237,7 +265,7 @@
           const u=up.clone().cross(v).normalize(),t=v.clone().cross(u)
           const points=sample.map(p=>{
             const rel=vec(p.x,p.y,p.z).sub(center)
-            return {x:u.dot(rel),y:t.dot(rel),z:v.dot(rel),r:p===node?42:p.core?31:p.ref.type==='work'?20:15}
+            return {x:u.dot(rel),y:t.dot(rel),z:v.dot(rel),r:p===node?60:p.core?49:p.ref.type==='work'?33:23}
           })
           const dist=Math.max(110,...points.map(p=>Math.max(p.z+Math.max(Math.abs(p.x)*f/spanX,Math.abs(p.y)*f/spanY),
             Math.hypot(p.x,p.y,p.z)*Math.max(1.95,.80*Math.hypot(1,f/Math.min(spanX,spanY))))))
@@ -268,190 +296,195 @@
       return {eye:xyz(dir.multiplyScalar(d).add(center)),target:xyz(center),mode,distance:d}
     }
     function focus(){
-      move(aim('free',items.find(d=>d.ref===active),1,camera.position.clone().sub(control.target)),true)
+      move(aim('free',items.find(d=>d.ref===active),1,camera.position.clone().sub(target)),true)
     }
     function zoom(factor){
       if(!ready)return
-      const v=camera.position.clone().sub(control.target)
+      const v=camera.position.clone().sub(target)
       v.setLength(clamp(v.length()*factor,55,7000))
-      move({target:xyz(control.target),eye:xyz(v.add(control.target)),mode:camState?.mode||'free'},true)
+      move({target:xyz(target),eye:xyz(v.add(target)),mode:camState?.mode||'free'},true)
     }
-    function size(keepView=false){
+    function size(keep=false){
       if(!visible())return
-      const w=host.clientWidth,h=host.clientHeight
-      graph.width(w).height(h)
       const prev=frame
       frame=clearArea()
-      const {right,top,bottom}=frame
+      const {w,h,right,top,bottom}=frame
+      sky.size(w,h)
       camera.setViewOffset(w,h,(w-right)/2,(h-top-bottom)/2,w,h)
-      camera.updateProjectionMatrix();changed();wake()
-      if(!keepView&&prev&&items.length&&camState&&!manual&&Object.keys(frame).some(k=>Math.abs(frame[k]-prev[k])>1))
-        move(aim(camState.mode,null,1,camera.position.clone().sub(control.target)))
+      camera.updateProjectionMatrix()
+      const resized=!prev||prev.w!==w||prev.h!==h
+      if(resized&&composed&&(!prev||(!manual&&!active)))compose()
+      if(!keep&&prev&&camState&&!manual&&items.length&&(resized||Math.abs(prev.right-right)>1||Math.abs(prev.bottom-bottom)>1)){
+        const direction=camState.mode==='free'&&!active?null:camera.position.clone().sub(target)
+        move(aim(camState.mode,items.find(x=>x.ref===active),1,direction))
+      }else{if(scaleDepth)radii(scaleDepth);changed()}
+      redraw()
     }
-    // Only annotations and arrow callouts live on the overlay. All planets,
-    // rings and connecting ribbons share one WebGL depth buffer.
-    function redrawSky(){
-      const direction=camera.getWorldDirection(camera.position.clone())
+    const depthVector=new Vector3()
+    function redraw(){
+      if(!visible()||!items.length||!theme.tones)return
+      const direction=camera.getWorldDirection(new Vector3())
       const f=host.clientHeight/Math.tan(camera.fov*Math.PI/360)
-      sky.update(items,lines,active||hover,view.isolatedEdge,d=>{
-        const z=direction.dot(camera.position.clone().copy(d).sub(camera.position))
+      sky.update(items,lines,hover||active,view.isolatedEdge,d=>{
+        const z=direction.dot(depthVector.copy(d).sub(camera.position))
         return z>0?f*d.radius/z:0
       })
     }
     function paint(){
-      if(!ready||!visible())return
-      const profile=sky.setTheme(document.documentElement.dataset.theme)
-      if(theme!==profile){theme=profile;graph.backgroundColor(theme.bg)}
-      redrawSky()
-      wake();changed()
-    }
-    function animate(now){
-      motion=0
-      if(!ready||!visible()||limitMotion.matches)return
-      if(now-lastTick>=32){
-        elapsed+=Math.min(60,now-lastTick)*.001;lastTick=now
-        sky.time(elapsed)
-      }
-      motion=requestAnimationFrame(animate)
-    }
-    function pause(){
-      cancelAnimationFrame(motion);motion=0
-      graph?.pauseAnimation()
+      if(!visible())return
+      refreshTheme();redraw();overlayNext=true;wake()
     }
     function setHover(n){
       if(n===hover)return
-      hover=n
-      host.dataset.hover=n?.id||''
-      tip.hidden=!n
+      clearTimeout(tipTimer)
+      hover=n;tip.hidden=true;host.dataset.hover=n?.id||''
       if(n){
-        const count=degree.get(n)||0
-        const strong=document.createElement('strong'),small=document.createElement('small'),p=document.createElement('p')
-        strong.textContent=n.title
-        small.textContent=({work:'作品',note:'记录',topic:'主题'})[n.type]+' · '+count+' 个关联'
-        p.textContent=(n.type==='topic'?[...n.near.keys()].filter(m=>degree.has(m)).slice(0,2).map(m=>m.title).join('  ·  '):n.summary||'').slice(0,78)
-        tip.replaceChildren(small,strong,p)
-        const pt=projected.find(p=>p.d.ref===n)
-        if(pt){
-          const edge=active&&host.clientWidth>700?host.clientWidth-337:host.clientWidth-8
-          tip.style.left=clamp(pt.x+20,8,edge-tip.offsetWidth)+'px'
-          const gap=pt.r*1.3+36
-          tip.style.top=clamp(pt.y+gap+tip.offsetHeight>host.clientHeight?pt.y-tip.offsetHeight-gap:pt.y+gap,6,host.clientHeight-tip.offsetHeight-6)+'px'
-        }
+        tipTimer=setTimeout(()=>{
+          if(hover!==n||!visible()||frame.w<580||root.classList.contains('fg-filtering'))return
+          const strong=document.createElement('strong'),small=document.createElement('small'),p=document.createElement('p')
+          strong.textContent=n.title
+          small.textContent=({work:'作品',note:'记录',topic:'主题'})[n.type]+' · '+(degree.get(n)||0)+' 个关联'
+          p.textContent=(n.type==='topic'?[...n.near.keys()].filter(m=>degree.has(m)).slice(0,2).map(m=>m.title).join('  ·  '):n.summary||'').slice(0,70)
+          tip.replaceChildren(small,strong,p);tip.hidden=false
+          // Choose a quiet space near the pointer, without covering the subject or a tool.
+          const pt=projected.find(p=>p.d.ref===n)
+          if(!pt){tip.hidden=true;return}
+          const {w,h,top,bottom,right}=frame
+          const tw=tip.offsetWidth,th=tip.offsetHeight
+          let best=null,score=Infinity
+          for(const u of [pt.x+pt.r+26,pt.x-pt.r-tw-26,right-tw-27,24])for(const v of [pt.y-.45*th,pt.y+49,pt.y-th-52,top+4,bottom-th-12]){
+            const x=clamp(u,12,Math.max(12,right-tw-12)),y=clamp(v,top+4,Math.max(top+4,bottom-th-6))
+            let cost=.25*Math.hypot(x+tw/2-pt.x,y+th/2-pt.y)
+            for(const obj of projected)if(obj.x+obj.r>x&&obj.x-obj.r<x+tw&&obj.y+obj.r>y&&obj.y-obj.r<y+th)
+              cost+=obj===pt?90000:obj.d.core?1260:145
+            if(cost<score){best={x,y};score=cost}
+          }
+          if(best&&score<4000){tip.style.left=best.x+'px';tip.style.top=best.y+'px'}
+          else tip.hidden=true
+        },380)
       }
-      if(sampled)updateLinks(active||n)
+      if(sampled)updateLinks(hover||active)
       paint()
     }
+    const measure={font:'',ctx:null}
+    // Project the same 3D arcs as the renderer when the camera changes. A
+    // reused buffer bounds the work even for very large personal libraries.
+    let wireBounds=new Float32Array(0)
+    function textWidth(text){
+      if(!measure.ctx){
+        measure.ctx=document.createElement('canvas').getContext('2d')
+        measure.font='600 13px '+getComputedStyle(host).fontFamily
+        measure.ctx.font=measure.font
+      }
+      return Math.ceil(measure.ctx.measureText(text).width)
+    }
     function annotate(){
-      const w=host.clientWidth,h=host.clientHeight
-      const dir=camera.getWorldDirection(camera.position.clone()),f=h/(2*Math.tan(camera.fov*Math.PI/360))
+      const {w,h}=frame
+      const dir=camera.getWorldDirection(new Vector3()),f=h/(2*Math.tan(camera.fov*Math.PI/360))
+      const tmp=new Vector3()
       projected=[]
       for(const d of items){
-        const depth=dir.dot(camera.position.clone().copy(d).sub(camera.position))
-        if(depth<=0)continue
-        const {x,y}=graph.graph2ScreenCoords(d.x,d.y,d.z)
+        const depth=dir.dot(tmp.copy(d).sub(camera.position))
+        if(depth<=.5)continue
+        const ndc=tmp.copy(d).project(camera)
+        const x=(ndc.x+1)*w/2,y=(1-ndc.y)*h/2
         if(x<0||x>w||y<0||y>h)continue
         projected.push({d,x,y,depth,r:f*d.radius/depth})
       }
-
       const front=projected.slice().sort((a,b)=>a.depth-b.depth)
       const cells=new Map()
       for(const p of front){
-        const cell=Math.floor(p.x/42)+':'+Math.floor(p.y/42)
-        p.covered=!!cells.get(cell)?.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<q.r)
-        for(let x=Math.floor((p.x-p.r)/42);x<=Math.floor((p.x+p.r)/42);x++)
-          for(let y=Math.floor((p.y-p.r)/42);y<=Math.floor((p.y+p.r)/42);y++){
+        const cell=Math.floor(p.x/48)+':'+Math.floor(p.y/48)
+        p.covered=!!cells.get(cell)?.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<q.r*.94)
+        for(let x=Math.floor(Math.max(0,p.x-p.r)/48);x<=Math.floor(Math.min(w,p.x+p.r)/48);x++)
+          for(let y=Math.floor(Math.max(0,p.y-p.r)/48);y<=Math.floor(Math.min(h,p.y+p.r)/48);y++){
             const k=x+':'+y
             if(!cells.has(k))cells.set(k,[])
             cells.get(k).push(p)
           }
       }
-      // Draw in CSS pixels after projecting the original, orbitable 3D scene.
-      const ratio=Math.min(2,devicePixelRatio||1)
-      if(film.width!==Math.round(w*ratio)||film.height!==Math.round(h*ratio)){
-        film.width=Math.round(w*ratio);film.height=Math.round(h*ratio)
-      }
-      pen.setTransform(ratio,0,0,ratio,0,0);pen.clearRect(0,0,w,h)
-      const {accent,card}=theme
-      const byNode=new Map(front.map(p=>[p.d.ref,p]))
-      const root=host.closest('.wf-graph'),rect=host.getBoundingClientRect()
-      const boxes=[],used=new Set(),pending=[],tips=[]
-      const obstacles=[...root.querySelectorAll('.fg-tools,.fg-camera,.fg-zoom,.fg-detail,.fg-count,.fg-key,.fg-filter,.fg-suggestions')]
-      const toolbar=root.closest('.desk')?.querySelector('.toolbar')
-      if(toolbar&&!root.classList.contains('fg-immersive'))obstacles.push(toolbar)
-      for(const el of obstacles){
+      const lead=hover||active,chosen=view.isolatedEdge,byNode=new Map(front.map(p=>[p.d.ref,p]))
+      const rect=host.getBoundingClientRect(),boxes=[],used=new Set(),tips=[]
+      for(const el of root.querySelectorAll('.fg-tools,.fg-switch,.fg-camera,.fg-zoom,.fg-detail,.fg-summary,.fg-suggestions,.fg-filter,.mapPrivacy')){
         const b=el.getBoundingClientRect()
         if(b.width&&b.height)boxes.push([b.left-rect.left,b.top-rect.top,b.right-rect.left,b.bottom-rect.top])
       }
-      const free=(x,y,a,b)=>x-a>3&&x+a<w-3&&y-b>4&&y+b<h-4&&
+      const obstacles=boxes.slice()
+      const hiddenByUI=p=>obstacles.some(([l,t,r,b])=>p.x>l&&p.x<r&&p.y>t&&p.y<b)
+      const free=(x,y,a,b)=>x-a>4&&x+a<w-4&&y-b>5&&y+b<h-4&&
         !boxes.some(([l,t,r,u])=>x+a+4>l&&x-a-4<r&&y+b+4>t&&y-b-4<u)&&
-        !front.some(p=>!p.covered&&Math.hypot(Math.max(0,Math.abs(x-p.x)-a),Math.max(0,Math.abs(y-p.y)-b))<p.r*(p.d.core||p.d.ref.type==='work'||p.d.ref===active?1.7:1.1)+4)
+        !front.some(p=>!p.covered&&Math.hypot(Math.max(0,Math.abs(x-p.x)-a),Math.max(0,Math.abs(y-p.y)-b))<p.r*(p.d.core?(y<p.y?1.43:1.04):.96)+3)
       const slot=(x,y,width)=>{
         if(!free(x,y,width/2,12))return
         boxes.push([x-width/2,y-12,x+width/2,y+12]);return {x,y}
       }
-      // near is symmetric. Only the original edge carries semantic endpoints.
-      const chosen=view.isolatedEdge;
-      const dense=full.length>=45,small=w<430;
-      const lead=active||hover
-      for(const selected of [false,true])for(const l of lines){
-        if((l.a===lead||l.b===lead)!==selected)continue
-        const a=byNode.get(l.a),b=byNode.get(l.b)
-        if(!a||!b)continue
-        const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),gap=len-a.r-b.r
-        if(gap<=0)continue
-        const ux=dx/len,uy=dy/len,edges=l.a.near.get(l.b)
-        const rels=selected?edges.filter(e=>!chosen||e===chosen).map(e=>e.role):[{}]
-        rels.forEach(({ai,name,target},index)=>{
-          const shift=(index-(rels.length-1)/2)*6
-          const x=a.x-uy*shift,y=a.y+ux*shift
-          pen.setLineDash([])
-          if(!selected)return
-          const sign=target===l.b.id?1:-1
-          const tip=sign===1?len-b.r-4:a.r+4
-          const tx=x+ux*tip,ty=y+uy*tip
-          if(target&&!(sign===1?b:a).covered&&gap>=34&&!front.some(p=>p!==a&&p!==b&&Math.hypot(p.x-tx,p.y-ty)<p.r+12)){
-            pen.fillStyle=accent;pen.beginPath();pen.moveTo(tx,ty)
-            for(const side of [-1,1])pen.lineTo(tx-sign*ux*11+side*uy*5,ty-sign*uy*11-side*ux*5)
-            pen.fill()
-            boxes.push([tx-12,ty-12,tx+12,ty+12])
-            tips.push([target,tx,ty])
-          }
-          if(!a.covered&&!b.covered)pending.push({ai,target,name,x:x+ux*(a.r+gap/2),y:y+uy*(a.r+gap/2),ux,uy,gap})
-        })
-      }
-      pen.setLineDash([])
-      // Cut paths behind silhouettes. WebGL retains depth testing between spheres.
-      for(const p of front.slice().reverse()){
-        pen.globalCompositeOperation='destination-out'
-        pen.beginPath();pen.arc(p.x,p.y,p.r,0,tau);pen.fill()
-        pen.globalCompositeOperation='source-over'
-        if(p.d.ref===lead){
-          pen.strokeStyle=accent;pen.lineWidth=1
-          pen.beginPath();pen.arc(p.x,p.y,p.r+(p.d.ref===lead?3:0),0,tau);pen.stroke()
+      const steps=lines.length<100?12:6
+      if(wireBounds.length<lines.length*steps*4)wireBounds=new Float32Array(lines.length*steps*4)
+      let end=0
+      for(const line of lines){
+        if(lead&&line.a!==lead&&line.b!==lead)continue
+        if(chosen&&!line.a.near.get(line.b).includes(chosen))continue
+        const a=byNode.get(line.a),b=byNode.get(line.b),o=line.bow
+        if(!a||!b||!o)continue
+        let x=a.x,y=a.y
+        for(let i=1;i<=steps;i++){
+          const t=i/steps,j=4*t*(1-t)
+          tmp.lerpVectors(a.d,b.d,t).addScaledVector(o,j).project(camera)
+          const u=(tmp.x+1)*w/2,v=(1-tmp.y)*h/2
+          wireBounds[end++]=Math.min(x,u);wireBounds[end++]=Math.max(x,u)
+          wireBounds[end++]=Math.min(y,v);wireBounds[end++]=Math.max(y,v)
+          x=u;y=v
         }
       }
-      pen.font='600 13px "Microsoft YaHei",sans-serif'
-      function caption(edge){
-        const {name,x,y,ux,uy,gap}=edge
-        const width=Math.ceil(pen.measureText(name).width)+16
-        const along=Math.min(58,gap*.29)
-        for(const [dx,dy] of [[0,0],[along*ux,along*uy],[-along*ux,-along*uy],[0,-26],[0,26],[0,-48],[0,48],[width*.6,0],[-width*.6,0],[width*.56,-30],[-width*.56,-30],[width*.56,30],[-width*.56,30],[0,65],[0,-65],[width*.65,55],[-width*.65,55],[width*.65,-55],[-width*.65,-55]]){
-          const cx=clamp(x+dx,width/2+6,w-width/2-6),cy=y+dy
-          if(w>540&&pending.some(q=>q!==edge&&Math.abs((cx-q.x)*q.uy-(cy-q.y)*q.ux)<Math.abs(q.uy)*width/2+Math.abs(q.ux)*13&&Math.abs((cx-q.x)*q.ux+(cy-q.y)*q.uy)<q.gap*.5+16))continue
-          const spot=slot(cx,cy,width)
-          if(!spot)continue
-          if(Math.abs((cx-x)*uy-dy*ux)>8){
-            pen.setLineDash([]);pen.lineWidth=1;pen.strokeStyle=accent
-            pen.beginPath();pen.moveTo(x,y);pen.lineTo(cx,cy);pen.stroke()
-            pen.fillStyle=accent;pen.beginPath();pen.arc(x,y,2.7,0,tau);pen.fill()
+      const overWire=(x,y,r)=>{
+        for(let i=0;i<end;i+=4)
+          if(wireBounds[i+2]<y+11&&wireBounds[i+3]>y-11&&wireBounds[i]<x+r&&wireBounds[i+1]>x-r)return true
+        return false
+      }
+      const dense=items.length>=45,small=w<535
+      // Only one relation caption and a bounded number of directed arrows at a time.
+      callouts.replaceChildren()
+      let captioned=false
+      if(lead){
+        for(const l of lines){
+          if(l.a!==lead&&l.b!==lead)continue
+          const a=byNode.get(l.a),b=byNode.get(l.b),relations=l.a.near.get(l.b)
+          const rel=chosen?relations.find(e=>e===chosen):relations.find(e=>e.role.target)||relations[0]
+          if(!rel||!a||!b||a.covered||b.covered)continue
+          const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)
+          const gap=len-b.r-a.r
+          if(gap<42)continue
+          const {target,name}=rel.role
+          // The same quadratic curve feeds the GPU and the projected arrowheads.
+          const onCurve=t=>{
+            const p=a.d,bp=b.d,j=4*t*(1-t),o=l.bow
+            if(!o)return {x:a.x+t*dx,y:a.y+t*dy}
+            const v=tmp.set(p.x+(bp.x-p.x)*t+o.x*j,p.y+(bp.y-p.y)*t+o.y*j,p.z+(bp.z-p.z)*t+o.z*j).project(camera)
+            return {x:(v.x+1)*w/2,y:(1-v.y)*h/2}
           }
-          pen.fillStyle=card;pen.beginPath();pen.roundRect(spot.x-width/2,spot.y-12,width,24,theme.mode===1?0:theme.mode===2?12:5);pen.fill()
-          pen.strokeStyle=accent;pen.lineWidth=1;pen.stroke()
-          pen.fillStyle=accent;pen.textAlign='center';pen.textBaseline='middle';pen.fillText(name,spot.x,spot.y+1)
-          break
+          if(target&&tips.length<9){
+            const end=target===l.b.id?b:a,sign=end===b?1:-1
+            let lo=0,hi=.76
+            for(let j=0;j<7;j++){
+              const k=(lo+hi)*.5,s=onCurve(end===b?1-k:k)
+              if(Math.hypot(s.x-end.x,s.y-end.y)>end.r+8)hi=k;else lo=k
+            }
+            const t=end===b?1-hi:hi,{x,y}=onCurve(t),back=onCurve(t-sign*.025)
+            const arrow=document.createElement('i')
+            arrow.style.transform='translate('+x+'px,'+y+'px) rotate('+Math.atan2(y-back.y,x-back.x)+'rad)'
+            callouts.append(arrow);tips.push([target,x,y]);boxes.push([x-7,y-7,x+7,y+7])
+          }
+          if(captioned||!chosen&&!target&&!active||gap<74)continue
+          const width=textWidth(name)+18
+          const {x,y}=onCurve((a.r+gap*.5)/len)
+          const spot=slot(x,y,width)||slot(x,y-23,width)||slot(x,y+23,width)
+          if(spot){
+            const tag=document.createElement('span');tag.textContent=name
+            tag.style.transform='translate('+Math.round(spot.x)+'px,'+Math.round(spot.y)+'px) translate(-50%,-50%)'
+            callouts.append(tag);captioned=true
+          }
         }
       }
-      pending.sort((a,b)=>Number(!!b.target)-Number(!!a.target)||b.gap-a.gap)
       host.dataset.arrowTips=JSON.stringify(tips)
       function shortName(n){
         const title=n.title?.trim()||'未命名'
@@ -466,26 +499,28 @@
       }
       const endpoint=n=>chosen&&(chosen.a===n||chosen.b===n)
       const priority=p=>p.d.ref===lead?5:endpoint(p.d.ref)?4:p.d.ref===hover?3:lead?.near.has(p.d.ref)?2:p.d.core?1:0
-      const sorted=front.filter(p=>!p.covered).sort((a,b)=>priority(b)-priority(a)||a.d.ref.i-b.d.ref.i)
-      let captioned=false
+      const sorted=front.filter(p=>!p.covered&&!hiddenByUI(p)).sort((a,b)=>priority(b)-priority(a)||a.d.ref.i-b.d.ref.i)
+
       for(const {x,y,r,d} of sorted){
-        if(!captioned&&d.ref!==lead){
-          pending.filter((e,i)=>pending.findIndex(q=>q.name===e.name)===i).slice(0,small||full.length>12?1:3).forEach(caption)
-          captioned=true
-        }
         const near=lead?.near.has(d.ref)
         if(lead&&d.ref!==lead&&d.ref!==hover){
           if(chosen&&!endpoint(d.ref))continue
           if(small&&(!near||used.size>=3))continue
           if(dense&&!near&&(!d.core||used.size>=6))continue
         }
-        if(used.size>=clamp(Math.floor(w*h/48000),6,26))break
-        const ref=d.ref,short=d.shortName??=shortName(ref),width=Math.ceil(pen.measureText(short).width)+18
-        let spot
-        for(const [cx,cy] of [...(ref===lead&&w>540?[[x+width/2+r+9,y],[x-width/2-r-9,y]]:[]),[x,y+r+21],[x,y-r-21],[x+width/2+r+8,y],[x-width/2-r-8,y],[x,y+r+49],[x,y-r-49]]){
-          spot=slot(clamp(cx,width/2+6,w-width/2-6),cy,width)
+        if(used.size>=clamp(Math.floor(w*h/(composed?38800:49000)),6,24))break
+        const ref=d.ref,short=d.shortName??=shortName(ref),width=textWidth(short)+18
+        let spot,backup
+        for(const [cx,cy] of [[x,y+r*(d.core?1.06:1)+18],[x,y-r*(d.core?1.44:1.03)-19],[x+width/2+r+8,y],[x-width/2-r-8,y],[x,y+r+42],[x,y-r-45]]){
+          const u=clamp(cx,width/2+6,w-width/2-6)
+          if(overWire(u,cy,width/2-6)){
+            if(!backup&&free(u,cy,width/2,12))backup=[u,cy]
+            continue
+          }
+          spot=slot(u,cy,width)
           if(spot)break
         }
+        if(!spot&&backup)spot=slot(backup[0],backup[1],width)
         if(!spot&&(ref===lead||lead?.near.has(ref))){
           for(let dy=0;dy<(ref===lead?100:55)&&!spot;dy+=25)for(const sign of [-1,1]){
             spot=slot(x+sign*(width/2+r+12),y+dy,width)||slot(x+sign*(width/2+r+12),y-dy,width)
@@ -501,10 +536,10 @@
         }
         if(!spot)continue
         let b=labels.querySelector('[data-node="'+ref.i+'"]')
-        if(!b){b=document.createElement('button');b.dataset.node=ref.i;b.textContent=short;b.title=ref.title;b.setAttribute('aria-label',ref.title);labels.append(b)}
+        if(!b){b=document.createElement('button');b.dataset.node=ref.i;b.textContent=short;b.setAttribute('aria-label',ref.title);labels.append(b)}
         b.className=ref===lead?'current':ref.type
-        b.style.opacity=lead&&dense&&!near&&ref!==lead&&ref!==hover?'.57':'1'
-        b.style.transform='translate('+spot.x.toFixed(1)+'px,'+spot.y.toFixed(1)+'px) translate(-50%,-50%)'
+        b.style.opacity=lead&&!near&&ref!==lead&&ref!==hover?'.6':'1'
+        b.style.transform='translate('+Math.round(spot.x)+'px,'+Math.round(spot.y)+'px) translate(-50%,-50%)'
         used.add(b)
       }
       for(const el of [...labels.children])if(!used.has(el)&&el!==document.activeElement)el.remove()
@@ -513,8 +548,7 @@
     function hit(e){
       const b=e.target.closest('[data-node]');if(b)return full[+b.dataset.node]
       const rect=host.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top
-      // On touch screens a second finger can land over text. Both contacts
-      // must reach OrbitControls, while a tap on a label still opens its node.
+      // Use the visible label's hit area for touch too.
       if(e.pointerType==='touch')for(const label of labels.children){
         const box=label.getBoundingClientRect()
         if(e.clientX>=box.left&&e.clientX<=box.right&&e.clientY>=box.top&&e.clientY<=box.bottom)
@@ -530,74 +564,122 @@
       }
       return best||null
     }
+    function orbitBy(dx,dy){
+      const r=camera.position.clone().sub(target)
+      const radius=r.length(),pitch=clamp(Math.asin(clamp(r.y/radius,-1,1))+dy,-1.525,1.525)
+      const yaw=Math.atan2(r.x,r.z)+dx
+      const h=radius*Math.cos(pitch)
+      camState={mode:'free'};callbacks.view('free')
+      apply(r.set(Math.sin(yaw)*h,Math.sin(pitch)*radius,Math.cos(yaw)*h).add(target),target)
+    }
+    function dolly(f){
+      const r=camera.position.clone().sub(target)
+      apply(r.setLength(clamp(r.length()*f,50,11000)).add(target),target)
+    }
+    function panBy(x,y){
+      const scale=2*camera.position.distanceTo(target)*Math.tan(camera.fov*Math.PI/360)/frame.h
+      const delta=new Vector3(-x*scale,y*scale,0).applyQuaternion(camera.quaternion)
+      apply(camera.position.clone().add(delta),target.clone().add(delta))
+    }
+    function glide(x,y){
+      if(paused||manual||af||spin||hover||active||items.length>85||camState?.mode!=='free')return
+      if(!baseEye)baseEye=camera.position.clone().sub(target)
+      offsets[0]=x*.053;offsets[1]=y*.033
+      if(parallax)return
+      function step(){
+        parallax=0
+        if(!visible()||paused||manual||hover||af||spin||!baseEye)return
+        for(let i=0;i<2;i++)plevel[i]+=(offsets[i]-plevel[i])*.19
+        const axis=camera.up.clone().cross(baseEye).normalize()
+        const v=baseEye.clone().applyAxisAngle(camera.up,plevel[0]).applyAxisAngle(axis,plevel[1])
+        apply(v.add(target),target)
+        if(Math.max(Math.abs(plevel[0]-offsets[0]),Math.abs(plevel[1]-offsets[1]))>.0009)
+          parallax=requestAnimationFrame(step)
+      }
+      parallax=requestAnimationFrame(step)
+    }
     function bind(){
-      let down=null,drag=false,lastWheel=0,pointers=new Set()
-      const interrupt=()=>{manual=true;stopSpin();cancelAnimationFrame(af);af=0;setHover(null);wake()}
-      const event=(name,fn)=>host.addEventListener(name,fn,{capture:true,signal:events.signal})
+      let down=null,drag=false,lastWheel=-Infinity,pointers=new Map()
+      const interrupt=()=>{manual=true;stopSpin();cancelAnimationFrame(af);af=0;cancelAnimationFrame(parallax);parallax=0;setHover(null);wake()}
+      const event=(name,fn)=>host.addEventListener(name,fn,{capture:true,passive:false,signal})
       event('focusin',e=>{if(e.target.dataset.node)setHover(full[+e.target.dataset.node])})
       event('focusout',()=>setHover(null))
+      event('contextmenu',e=>e.preventDefault())
       event('pointerdown',e=>{
-        if(!pointers.size){down={x:e.clientX,y:e.clientY,n:hit(e)};drag=false}
-        if(e.target.closest('[data-node]'))host.setPointerCapture(e.pointerId)
-        pointers.add(e.pointerId);interrupt()
+        if(!pointers.size){down={x:e.clientX,y:e.clientY,n:hit(e),pan:e.button!==0||e.shiftKey};drag=false}
+        if(e.isTrusted)host.setPointerCapture(e.pointerId)
+        pointers.set(e.pointerId,e);interrupt()
         if(pointers.size>1){if(!drag)callbacks.save();drag=true}
       })
+      function pinch(){
+        const [a,b]=pointers.values()
+        return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.max(8,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+      }
       event('pointermove',e=>{
-        if(pointers.size&&down){
+        if(down&&pointers.has(e.pointerId)){
+          const prev=pointers.get(e.pointerId)
+          const two=pointers.size>1?pinch():null
+          pointers.set(e.pointerId,e)
           if(!drag&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>4){callbacks.save();drag=true}
-          if(drag){camState={mode:'free'};callbacks.view('free');wake()}
-        }else if(e.pointerType!=='touch'&&!af){
+          if(drag){
+            canvas.style.cursor='grabbing'
+            const dx=e.clientX-prev.clientX,dy=e.clientY-prev.clientY
+            if(two){const next=pinch();dolly(two.d/next.d);panBy(next.x-two.x,next.y-two.y)}
+            else if(down.pan)panBy(dx,dy)
+            else orbitBy(-dx*4.1/frame.h,dy*3.8/frame.h)
+          }
+        }else if(!pointers.size&&e.pointerType!=='touch'&&!af){
           const n=hit(e)
           if(n)stopSpin()
           setHover(n);canvas.style.cursor=n?'pointer':'grab'
+          if(!n){const box=host.getBoundingClientRect();glide((e.clientX-box.left)/frame.w*2-1,(e.clientY-box.top)/frame.h*2-1)}
+          if(performance.now()-rest>2000)wake()
         }
       })
-      event('pointerleave',()=>setHover(null))
-      event('pointercancel',e=>{pointers.delete(e.pointerId);down=null})
+      event('pointerleave',()=>{setHover(null);glide(0,0)})
+      const cancel=e=>{pointers.delete(e.pointerId);if(!pointers.size){down=null;canvas.style.cursor='grab'}}
+      event('pointercancel',cancel);event('lostpointercapture',cancel)
       event('pointerup',e=>{
         pointers.delete(e.pointerId)
         if(!pointers.size&&down&&!drag&&down.n&&e.button===0){
           const n=down.n;queueMicrotask(()=>{if(!disposed)callbacks.focus(n.id)})
         }
         if(!pointers.size)down=null
+        canvas.style.cursor='grab'
       })
       event('click',e=>{if(!e.detail&&e.target.closest('[data-node]'))callbacks.focus(hit(e).id)})
-      event('wheel',e=>{if(e.timeStamp-lastWheel>320)callbacks.save();lastWheel=e.timeStamp;interrupt()})
+      event('wheel',e=>{
+        e.preventDefault()
+        if(e.timeStamp-lastWheel>320)callbacks.save()
+        lastWheel=e.timeStamp;interrupt()
+        dolly(Math.exp(clamp(e.deltaY*(e.deltaMode===1?14:1),-200,200)*.00187))
+      })
       event('keydown',e=>{
         if(e.key==='Home'){callbacks.save();move(aim(),true)}
         else if(['-','+','='].includes(e.key)){callbacks.save();zoom(e.key==='-'?1.18:.85)}
         else if(/^Arrow(Left|Up|Right|Down)$/.test(e.key)){
           if(!e.repeat)callbacks.save()
-          interrupt()
-          const v=camera.position.clone().sub(control.target)
-          const axis=/Left|Right/.test(e.key)?camera.up:camera.up.clone().cross(v).normalize()
-          v.applyAxisAngle(axis,/Left|Down/.test(e.key)?-.11:.11)
-          apply(v.add(control.target),control.target)
-          camState={mode:'free'};callbacks.view('free')
-        }
-        else return
+          interrupt();orbitBy(e.key==='ArrowLeft'?-.118:e.key==='ArrowRight'?.118:0,e.key==='ArrowUp'?.108:e.key==='ArrowDown'?-.108:0)
+        }else return
         e.preventDefault()
       })
-      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed)callbacks.fail('三维渲染中断，已切换至平面图。')},{signal:events.signal})
+      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed)callbacks.fail('三维渲染中断，已切换至平面图。')},{signal})
       document.addEventListener('visibilitychange',()=>{
-        if(document.hidden){stopSpin();cancelAnimationFrame(af);af=0;graph.pauseAnimation()}
-        else if(visible()){size();paint()}
-      },{signal:events.signal})
-      control.addEventListener('change',changed)
+        if(document.hidden){suspend()}
+        else if(visible()){refreshTheme();size();paint()}
+      },{signal})
       watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
       resize.observe(host)
-      for(const el of host.closest('.wf-graph').querySelectorAll('.fg-detail,.fg-filter,.fg-count'))resize.observe(el)
+      for(const el of root.querySelectorAll('.fg-detail,.fg-summary,.fg-filter,.fg-suggestions'))resize.observe(el)
     }
     function spinToggle(){
       if(!ready)return
-      if(spin){stopSpin();return}
-      cancelAnimationFrame(af);af=0;stamp=performance.now()
+      if(spin){stopSpin();wake();return}
+      cancelAnimationFrame(af);af=0;stamp=performance.now();manual=true
       const step=now=>{
         if(!visible())return stopSpin()
-        const diff=Math.min(now-stamp,50);stamp=now
-        const offset=camera.position.clone().sub(control.target)
-        offset.applyAxisAngle(camera.up,diff*.00018)
-        apply(offset.add(control.target),control.target)
+        const diff=Math.min(now-stamp,60);stamp=now
+        orbitBy(diff*.000178,0)
         spin=requestAnimationFrame(step)
       }
       spin=requestAnimationFrame(step);callbacks.rotation(true);wake()
@@ -630,95 +712,61 @@
       }
       sampled=total>lines.length
       callbacks.sampled(sampled)
-      graph.graphData({nodes:items,links:lines})
+
     }
     function sync(next){
       const lineChanged=view?.isolatedEdge!==next.isolatedEdge
       view=next
-      if(!ready)return
+      if(!ready||!visible())return
+      if(next.paused!==paused)setMotion(next.paused)
+      refreshTheme()
       const {visible:shown,focusId,historyCamera,fit,mode}=next
-      active=next.active;degree=next.degree;second=next.second
+      const last=active
+      active=next.active;degree=next.degree
       const signature=shown.map(n=>n.i).join(',')
       if(signature!==keys||selection!==active){
         const changedSet=signature!==keys;keys=signature;selection=active
         if(changedSet)items=shown.map(n=>{
-          const {x,y,z,core}=position.get(n.id),radius=core?clamp(11+degree.get(n)*.55,12,19):n.type==='work'?9.6:shown.length>160?3.1:6.2
-          return {id:n.id,ref:n,x,y,z,radius,core,independent:n.type==="work"&&![...n.near.keys()].some(t=>t.near.size>=3)}
+          const {x,y,z,core}=position.get(n.id)||{x:0,y:0,z:0,core:n.type==='topic'}
+          return {id:n.id,ref:n,x,y,z,radius:10,core}
         })
         updateLinks(active)
       }
       if(!items.length){pause();return}
-      size();setHover(null);paint()
-      if(historyCamera){move(historyCamera);if(!historyCamera.distance)radii(camera.position.distanceTo(control.target))}
-      else if(fit)move(aim(mode||'free'),!!camState)
+      size(true);setHover(null)
+      if(historyCamera){move(historyCamera);if(!historyCamera.distance)radii(camera.position.distanceTo(target))}
+      else if(fit||(last&&!active))move(aim(mode||'free'),!!camState)
       else if(focusId||lineChanged)focus()
-      else if(!camState){
-        const dest=aim(mode||'free')
-        if(!limitMotion.matches&&items.length>3){
-          const flight=camera.position.clone().copy(dest.eye).sub(dest.target).applyAxisAngle(camera.up,-.19).multiplyScalar(1.08)
-          move({...dest,eye:xyz(flight.add(dest.target))})
-          move(dest,true)
-        }else move(dest)
-      }
+      else if(!camState)move(aim(mode||'free'))
       else changed()
+      paint()
     }
-    const events=new AbortController()
-    library().then(async()=>{
+    function suspend(){
+      stopSpin();cancelAnimationFrame(af);af=0;clearTimeout(tipTimer);clearTimeout(detailTimer)
+      hover=null;tip.hidden=true;pause()
+    }
+    queueMicrotask(()=>{
       if(disposed)return
-      const probe=document.createElement('canvas').getContext('webgl2')
-      if(!probe)throw Error('WebGL 2')
-      probe.getExtension('WEBGL_lose_context')?.loseContext()
-      const {createSky}=await import('/planets.js')
-      if(disposed)return
-      graph=new ForceGraph3D(wrapper,{controlType:'orbit',rendererConfig:{antialias:true,alpha:false}})
-        .showNavInfo(false).enablePointerInteraction(false).enableNodeDrag(false).cooldownTicks(16)
-        .numDimensions(3).nodeVisibility(false).linkVisibility(false)
-      sky=createSky(graph.scene(),full.length,document.documentElement.dataset.theme)
-      position=arrange(full,graph)
-      camera=graph.camera();control=graph.controls();canvas=graph.renderer().domElement
-      canvas.tabIndex=0;canvas.setAttribute('aria-label','三维关系图，拖动旋转，滚轮缩放，Home 回到全景')
-      control.enableDamping=false;control.minDistance=60;control.maxDistance=9000;control.rotateSpeed=.61;control.zoomSpeed=1.3;control.screenSpacePanning=true
-      camera.fov=57;camera.far=30000;camera.updateProjectionMatrix()
-      graph.renderer().setPixelRatio(Math.min(2,window.devicePixelRatio||1))
-      document.addEventListener('visibilitychange',()=>{if(visible())wake();else pause()},{signal:events.signal})
-      limitMotion.addEventListener('change',wake,{signal:events.signal})
-      camera.position.set(1,1,1000)
-      control.update()
-      ready=true
-      bind()
-      sync(view)
-      initialTimer=setTimeout(()=>{if(visible()){size();paint()}},100)
-      host.dataset.ready='true'
-    }).catch(err=>{if(!disposed){console.warn('3D:',err.message);callbacks.fail('当前浏览器无法启用 WebGL 2，已切换至平面图。')}})
+      try{
+        sky=miniatureView(canvas,full.length)
+        position=composed?new Map():arrange(full)
+        camera.position.set(0,260,800)
+        ready=true
+        bind();sync(view)
+        if(visible()){sky.draw(camera,scaleDepth);annotate()}
+        host.dataset.ready='true'
+      }catch(err){if(!disposed){console.warn('Graph 3D',err.message);callbacks.fail('此设备暂时无法显示三维效果，已切换为平面图。')}}
+    })
     function destroy(){
       if(disposed)return
-      disposed=true;ready=false;events.abort();watch.disconnect();resize.disconnect()
-      stopSpin();cancelAnimationFrame(af);cancelAnimationFrame(raf);clearTimeout(idle);clearTimeout(initialTimer);clearTimeout(detailTimer);pause();sky?.dispose()
-      if(control)control.removeEventListener('change',changed)
-      if(graph){
-        const renderer=graph.renderer()
-        control?.dispose?.()
-        graph._destructor()
-        renderer.dispose()
-        if(!renderer.getContext().isContextLost())renderer.forceContextLoss?.()
-      }
+      disposed=true;ready=false;suspend()
+      events.abort();watch.disconnect();resize.disconnect();sky?.dispose()
+      items=[];lines=[];projected=[];position?.clear()
       host.replaceChildren();delete host.dataset.ready
     }
-    return {sync,destroy,zoom,spinToggle,camera:getCamera,
-      suspend(){stopSpin();cancelAnimationFrame(af);af=0;setHover(null);pause()},
+    return {sync,destroy,zoom,spinToggle,camera:getCamera,suspend,motion:setMotion,
       orient(mode){if(ready)move(aim(mode,active&&items.find(d=>d.ref===active)),true)},
       points:()=>projected.map(p=>({id:p.d.id,x:p.x,y:p.y,r:p.r,behind:p.covered,depth:p.depth,position:xyz(p.d)}))}
   }
   window.FolioSpatial={mount}
 })()
-
-
-
-
-
-
-
-
-
-
-

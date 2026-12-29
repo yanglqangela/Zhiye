@@ -22,7 +22,7 @@ ManifestDPIAware true
 Var Portable
 !include "${WORK}\size.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
-!define VERSION "0.6.2"
+!define VERSION "0.7.0"
 Name "线索 ${EDITION}"
 OutFile "${WORK}\Xiansuo-${FLAVOR}-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Zhiye"
@@ -179,10 +179,12 @@ Section "线索"
   !insertmacro StopInstalled
   SetOutPath "$INSTDIR\app"
   SetOverwrite on
-  ; Retire only the shipped trial UI when updating an existing installation.
+  ; Retire only superseded, installer-owned UI and renderer files.
   Delete "$INSTDIR\app\public\relations.html"
   Delete "$INSTDIR\app\public\relations.css"
   Delete "$INSTDIR\app\public\relations.js"
+  Delete "$INSTDIR\app\public\planets.js"
+  Delete "$INSTDIR\app\public\vendor\3d-force-graph.min.js"
   !ifdef LITE
     File /r /x "*.onnx" "${PAYLOAD}\*"
     ClearErrors

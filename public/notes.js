@@ -278,9 +278,12 @@ function collectionNav(){
   }
 }
 function render() {
-  if (view === "work" && !Q()) view = "notes";
+  if (view === "work" && !Q()) view = "questions";
   const questions=isQuestionPage();
   document.title=questions?"线索 · 助手 · 问题与引用":"线索 · 记录 · 素材与分类";
+  document.body.classList.toggle("questionMode",questions);
+  if(questions)return FolioQuestions.render();
+  desk.className="";
   rail.innerHTML =
     '<div class="railInner"><a class="brand" href="/studio#records"><img class="appMark" src="/xiansuo.svg" alt="" width="26" height="26">线索</a>'+
     '<nav class="primaryNav" aria-label="主导航">'+[["records","记录"],["works","作品"],["graph","图谱"],["agent","助手"]]
@@ -497,7 +500,7 @@ function body() {
       b("raw", "导出原始数据", "export", "outline");
     return;
   }
-  if (view === "work") return work();
+  if (view === "work") return FolioQuestions.render();
   let s = term.trim().toLowerCase(),
     matches = (t) => t.toLowerCase().includes(s);
   let ms = db.m.filter(
@@ -587,22 +590,6 @@ function refbtn(l) {
     m.id,
   );
 }
-function references() {
-  const q = Q(),
-    numbers = [...new Set(refs(q.answer))];
-  $("#refs").innerHTML = numbers.length
-    ? "<small>引用出处</small>" +
-      numbers
-        .map((n) => {
-          const l = q.links.find((x) => String(x.n) === n);
-          return l
-            ? refbtn(l)
-            : '<strong class="warn">【' + n + "】找不到出处，请修正</strong>";
-        })
-        .join("")
-    : "<small>点击资料上的「引用」，在光标处插入出处。</small>";
-  $("#count").textContent = q.answer.trim().length + " 字";
-}
 function priorAnswer(q){
   const saved=find(owner.published,q.id);
   if(q.done||!saved)return "";
@@ -612,64 +599,6 @@ function priorAnswer(q){
   });
   const summary=saved.links.some(l=>l.stale&&used(saved,l.id))?"上次正式回答 · 有出处需要核对":"上次正式回答 · 修订期间仍生效";
   return '<details class="previous" open><summary>'+summary+'</summary><p>'+text+'</p></details>';
-}
-function work() {
-  let q = Q();
-  desk.innerHTML =
-    '<div class="line meta">' +
-    i("question") +
-    " 问题与引用 " +
-    badge(q) +
-    '<span class="grow"></span>' +
-    b("jump", q.done ? "看判断" : "写判断", "pen", "jump") +
-    (q.done?b("export","导出 Markdown","export","sub"):"") +
-    '</div><div class="title"><h1>' +
-    h(q.title) +
-    "</h1>" +
-    b("editq", "", "edit", "sub", "", "编辑问题") +
-    "</div>" +
-    '<div class="workspace"><section><div class="line section"><h2>' +
-    i("stack") +
-    "对照资料 <small>" +
-    q.links.length +
-    '</small></h2><span class="grow"></span>' +
-    b("pick", "从记录选", "link", "sub") +
-    b("add", "记录", "plus", "outline") +
-    "</div>" +
-    (q.links.map((l) => card(M(l.id), l)).join("") ||
-      empty("记录一段摘录，或从记录中选择。每条资料都可以标注立场。")) +
-    "</section>" +
-    '<section><div class="line section"><h2>' +
-    i("pen") +
-    '我的判断</h2><span class="state">' +
-    (q.done ? "已完成" : "草稿") +
-    '</span><span class="grow"></span><small id="count"></small></div><div class="paper">' +
-    (q.done
-      ? '<div class="read">' +
-        h(q.answer).replace(/【(\d+)】/g, (_, n) => citeMark(q.links.find(l=>l.n==n))) +
-        "</div>"
-      : '<textarea id="answer" aria-label="我的判断" placeholder="你现在怎么看？写下自己的判断，再用资料说明理由。">' +
-        h(q.answer) +
-        "</textarea>") +
-    '<div id="refs"></div><div class="actions">' +
-    (q.done
-      ? b("reopen", "重新修订", "edit", "primary")
-      : b("draft", "保存草稿", "", "outline") +
-        (find(owner.published,q.id)?b("cancelRevision","取消修订"):"")+
-        b("done", "完成回答", "check", "primary")) +
-    "</div></div>"+priorAnswer(q)+"</section></div>";
-  references();
-  if ($("#answer")) {
-    $("#answer").value = q.answer;
-    $("#answer").setSelectionRange(q.answer.length, q.answer.length);
-    $("#answer").oninput = (e) => {
-      q.answer = e.target.value;
-      q.sample = false;
-      if (!dirty) save(db);
-      references();
-      $(".meta .sample")?.remove();
-    };
-  }
 }
 function dialog(title, content, ok, fn, extra = "") {
   const restoreFocus=document.activeElement;
@@ -1019,7 +948,7 @@ function action(a, id) {
       break;
     case "jump":
       $("#answer")?.focus();
-      $(".paper").scrollIntoView({ block: "start" });
+      $(".qPane .answer")?.scrollIntoView({ block: "start" });
       break;
     case "options":
       dialog(
@@ -1079,7 +1008,7 @@ function action(a, id) {
       term=tag="";mode="all";
       view=questionEntry?"questions":"notes";
       render();
-      $("#query").focus();
+      if(isQuestionPage())FolioQuestions.findInput();else $("#query")?.focus();
       break;
     case "deleteq":
       if (confirm("删除问题和回答？所有资料将保留。"))
@@ -1117,6 +1046,8 @@ function action(a, id) {
         "end",
       );
       t.dispatchEvent(new Event("input"));
+      const row=$(".sourceRow .cite").find(x=>x.dataset.id===id);
+      if(row){row.classList.add("confirmed");row.textContent="已插入";setTimeout(()=>{row.classList.remove("confirmed");row.textContent="引用"},950)}
       t.focus();
       t.scrollIntoView({ block: "nearest" });
       break;
@@ -1127,7 +1058,7 @@ function action(a, id) {
       break;
     }
     case "draft":
-      if (save(db)) say("草稿已保存");
+      if (save(db)){FolioQuestions.refsView();say("草稿已保存")}
       break;
     case "done":
     case "reopen":
@@ -1219,7 +1150,7 @@ document.addEventListener("keydown", (e) => {
   if(e.key==="Escape"&&e.target.id==="query"&&(term||tag))action("clear");
   if (e.key === "/" && !e.target.matches("input,textarea,select")) {
     e.preventDefault();
-    $("#query").focus();
+    if(isQuestionPage())FolioQuestions.findInput();else $("#query")?.focus();
   }
   if ((e.ctrlKey || e.metaKey) && e.key === "s" && $("#answer")) {
     e.preventDefault();

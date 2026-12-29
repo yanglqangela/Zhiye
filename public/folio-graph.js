@@ -28,7 +28,7 @@
         place(n,hub.x+radius*Math.cos(angle),hub.y+radius*Math.sin(angle));
       }
     }
-    for (let step=0;step<85;step++) {
+    for (let step=0;step<(nodes.length>400?30:85);step++) {
       const grid = new Map();
       for (const n of rank) {
         const x = Math.floor(n.x/92), y = Math.floor(n.y/92);
@@ -62,6 +62,55 @@
     return rank;
   }
 
+  // Spread a small library out over the opening view. Optimise which object
+  // goes into each slot in graph space, then unproject it to a fixed 3D point.
+  // Everything depends on identity and links, never on sample titles or dates.
+  function seedVolume(ranked) {
+    const count=ranked.length
+    if(count<2||count>52)return
+    const tau=6.2831853
+    const slots=ranked.map((_,i)=>{
+      const a=i*2.39996323+.33,r=Math.sqrt(i/count)*1.17
+      return {x:r*Math.cos(a),y:r*Math.sin(a)}
+    })
+    const ratio=1.51,dist=(p,q)=>Math.hypot((p.x-q.x)*ratio,p.y-q.y)
+    // Relax a sunflower distribution inside the viewport footprint.
+    for(let round=0;round<21;round++){
+      for(const p of slots){
+        let dx=0,dy=0
+        for(const q of slots)if(q!==p){
+          const d=dist(p,q)||.001,s=.206*Math.max(0,2.75/Math.sqrt(count)-d)/d
+          dx+=(p.x-q.x)*s;dy+=(p.y-q.y)*s
+        }
+        p.x=clamp(p.x+dx,-.96,.96);p.y=clamp(p.y+dy,-.945,.945)
+      }
+    }
+    const cost=p=>Math.hypot(p.x,p.y)
+    slots.sort((p,q)=>cost(p)-cost(q))
+    const assignments=new Map(ranked.map((n,i)=>[n,slots[i]]))
+    const energy=(n,p,except)=>{
+      let sum=cost(p)*Math.min(3,n.near.size)*.23
+      for(const other of n.near.keys())if(other!==except)sum+=dist(p,assignments.get(other))
+      return sum
+    }
+    for(let pass=0;pass<4;pass++){
+      let changed=false
+      for(let i=0;i<count;i++)for(let j=i+1;j<count;j++){
+        const n=ranked[i],m=ranked[j],p=assignments.get(n),q=assignments.get(m)
+        if(energy(n,p,m)+energy(m,q,n)>energy(n,q,m)+energy(m,p,n)+.002){
+          assignments.set(n,q);assignments.set(m,p);changed=true
+        }
+      }
+      if(!changed)break
+    }
+    let themeIndex=0
+    for(const [i,n] of ranked.entries()){
+      const p=assignments.get(n)
+      const z=n.type==='topic'?.142+.123*Math.cos(themeIndex*tau*.283):-.061+.277*Math.sin(i*1.813+.851)
+      if(n.type==='topic')n.motif=themeIndex++%4
+      n.anchor=[p.x,p.y,z]
+    }
+  }
   function mount(container, options={}) {
     const nodes = unique(options.nodes||[]).map((n,i)=>({...n,i,near:new Map()}));
     const byId = new Map(nodes.map(n=>[n.id,n]));
@@ -100,8 +149,12 @@
       links.push(e);
       join(a,b,e); join(b,a,e);
     }
-    const ranked = layout(nodes,links);
-    const defaults = {selected:null,type:'all',start:'',end:'',isolated:false,depth:1,mode:'free',camera:null,
+    // Pay for the 2D force layout only if this view is used.
+    const ranked=[...nodes].sort((a,b)=>b.near.size-a.near.size||(a.id<b.id?-1:1))
+    seedVolume(ranked)
+    let planar=false, loading=false
+    let listLimit=60
+    const defaults = {selected:null,type:'all',start:'',end:'',isolated:false,period:"0",depth:1,mode:'free',camera:null,
       list:false,query:'',collapsed:false,all:false,x:0,y:0,zoom:1,auto:true,filtersOpen:false};
     let state = {...defaults,...options.state};
     let visible, active, degree, first, second, matches, projection, groups, dead=false;
@@ -110,6 +163,11 @@
     const getState=()=>({...state,camera:scene&&!state.list&&state.mode!=='flat'?scene.camera()||state.camera:state.camera});
     const emit=()=>{ if (!dead) options.onState?.(getState()); };
     const paths={
+      network:'M10 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M3 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M16 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M11 7 7 15M14 7l3 8M8 17h8',
+      calendar:'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M7 14h1 M12 14h1 M16 14h1 M7 17h1 M12 17h1',
+      down:'m6 9 6 6 6-6',cross:'M6 6l12 12 M6 18 18 6',play:'M7 4v16l13-8Z',next:'m9 6 6 6-6 6',
+      document:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
+      art:'M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4 M15 9a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
       find:'M16 10a6.5 6.5 0 1 0-13 0 6.5 6.5 0 1 0 13 0M15 15l6 6',
       filter:'M3 7h8m4 0h6M3 17h3m4 0h11M11 4v6M7 14v6',
       list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
@@ -126,27 +184,39 @@
     const tool=(id,t)=>button(id,glyph(id),'aria-label="'+t+'" title="'+t+'"')
     const root=document.createElement('div');
     root.className='wf-graph';
+    const iconFor=n=>paths[n.type==='topic'?'network':n.type==='work'?'art':'document']
     root.innerHTML=`
       <div class="fg-tools">
         <form role="search"><button type="submit" aria-label="定位节点" title="定位节点">${glyph('find')}</button>
-          <input aria-label="搜索标题或摘要" placeholder="搜索图谱" type="search">
+          <input aria-label="搜索标题或摘要" placeholder="搜索图谱" type="search" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
         </form>
-        ${tool('filter','筛选')}${tool('list','浏览列表')}
+        ${button('filter',glyph('filter')+'<span>筛选</span><i hidden></i>'+glyph('down'),'aria-expanded="false" aria-controls="graphFilters"')}
+      </div>
+      <div class="fg-switch" role="group" aria-label="视图切换">
+        ${button('graph',glyph('network')+'<span>图谱</span>','title="图谱视图"')}
+        ${button('list',glyph('list')+'<span>列表</span>','title="列表视图"')}
       </div>
       <div class="fg-suggestions" hidden></div>
       <div class="fg-camera">
         ${tool('back','返回上一视角')}
         <label>${glyph('cube')}<select class="fg-view" aria-label="视角"><option value="free">自由透视</option><option value="top">俯视</option><option value="side">侧视</option><option value="flat">平面</option></select></label>
-        ${tool('orbit','慢速环绕')}${tool('fit','全景')}${tool('reset','重置视角及筛选')}${button('expand',glyph('expand')+'<span>展开星图</span>','title="展开星图" aria-label="展开星图"')}
+        ${button('orbit',glyph('orbit')+'<span>环绕</span>','aria-pressed="false" aria-label="慢速环绕" title="慢速环绕"')}${tool('fit','全景')}${tool('reset','重置视角及筛选')}${button('expand',glyph('expand')+'<span>全屏</span>','title="全屏查看" aria-label="全屏查看"')}
       </div>
-      <div class="fg-filter" hidden>
-        <select aria-label="内容类型"><option value="all">全部内容</option><option value="note">记录</option><option value="work">作品</option></select>
-        <label>从 <input type="date" aria-label="开始日期"></label>
-        <label>至 <input type="date" aria-label="结束日期"></label>
-        <label><input type="checkbox"> 仅孤立项</label>
-        ${button('clear','清除筛选')}
+      <div id="graphFilters" class="fg-filter" role="region" aria-label="筛选条件" hidden>
+        <div class="fg-filter-head"><strong>筛选图谱</strong>${button('dismiss',glyph('cross'),'aria-label="收起筛选"')}</div>
+        <div class="fg-set"><span>内容类型</span><div role="group" aria-label="内容类型" class="fg-types">
+          ${button('kind','全部','data-value="all"')}${button('kind','记录','data-value="note"')}${button('kind','作品','data-value="work"')}
+        </div></div>
+        <div class="fg-set"><span>时间范围</span><div role="group" aria-label="时间范围" class="fg-period">
+          ${button('period','不限','data-value="0"')}${button('period','近 7 天','data-value="7"')}${button('period','近 30 天','data-value="30"')}${button('period','自定义','data-value="custom"')}
+        </div>
+        <div class="fg-range" hidden><label>${glyph('calendar')}<span aria-hidden="true">开始日期</span><input type="date" aria-label="开始日期"></label><span>至</span><label>${glyph('calendar')}<span aria-hidden="true">结束日期</span><input type="date" aria-label="结束日期"></label></div>
+        <p class="fg-invalid" role="alert" hidden>结束日期不能早于开始日期</p></div>
+        <label class="fg-alone"><span>只看未关联的内容</span><input type="checkbox" role="switch"></label>
+        <div class="fg-filter-foot">${button('clear','重置')}${button('apply','完成','class="fg-primary"')}</div>
       </div>
-      <div class="fg-count" role="status"></div>
+      <div class="fg-summary"><div class="fg-count" role="status"></div><div class="fg-tags"></div></div>
       <div class="fg-body">
         <div class="fg-stage">
           <div class="fg-webgl" hidden></div>
@@ -161,7 +231,7 @@
     const q=s=>root.querySelector(s);
     const svg=q('.fg-map'), panel=q('.fg-detail'), list=q('.fg-list'), search=q('form input');
     const [start,end,isolated]=root.querySelectorAll('.fg-filter input');
-    const select=q('.fg-filter select'), filters=q('.fg-filter'),viewSelect=q('.fg-view'),host=q('.fg-webgl');
+    const filters=q('.fg-filter'),viewSelect=q('.fg-view'),host=q('.fg-webgl');
     const action=name=>q('[data-action="'+name+'"]');
     function save() {
       history.push(getState());
@@ -183,7 +253,7 @@
         const count=[...n.near.keys()].filter(m=>degree.has(m)).length;
         degree.set(n,count);
       }
-      if (state.isolated) for (const [n,count] of degree) if (count) degree.delete(n);
+      if (state.isolated) for (const n of degree.keys()) if (n.near.size||n.type==='topic') degree.delete(n);
       visible=[...degree.keys()].sort((a,b)=>degree.get(b)-degree.get(a));
       active=byId.get(state.selected);
       if (!degree.has(active)) { active=null; state.selected=null; }
@@ -195,7 +265,7 @@
         }
       }
       const term=state.query.trim().toLowerCase();
-      matches=visible.filter(n=>(n.title+' '+(n.summary||'')).toLowerCase().includes(term));
+      matches=visible.filter(n=>(state.type==='all'||n.type===state.type)&&(n.title+' '+(n.summary||'')).toLowerCase().includes(term));
     }
     const related=()=>[...first.keys(),...(state.depth===2?second.keys():[])];
     const countTypes=items=>Object.keys(types).map(t=>types[t]+' '+items.filter(n=>n.type===t).length).join('　');
@@ -203,7 +273,17 @@
     const reason=(edges,editable)=>edges.map(e=>(e.kind==='inferred'&&options.onEvidence?button('evidence',escape(e.label)+' · 依据','data-e="'+e.i+'"'):escape(e.label||'关联'))+
       (editable?describeDirection(e)+(first.size>1||edges.length>1?button("isolate",isolatedEdge===e?"显示全部连线":"突出此线",'data-e="'+e.i+'" aria-pressed="'+(isolatedEdge===e)+'"'):""):"")+
       (editable && e.editable===true && options.onUnlink ? button('unlink','移除','data-e="'+e.i+'" aria-label="移除'+escape(e.label)+'"'):'')).join(' · ');
+    const topicSummary=n=>n.type==='topic'?[...n.near.keys()].filter(m=>degree.has(m)).slice(0,3).map(m=>m.title).join(' · '):(n.summary||'').replace(/\s+/gu,' ').slice(0,92)
     function row(n,detail=false) {
+      if(!detail){
+        const text=topicSummary(n)
+        const degreeText=degree.get(n)?degree.get(n)+' 个关联':'未关联'
+        return `<div class="fg-entry" data-kind="${n.type}">
+          ${button('focus','<span class="fg-entry-icon">'+glyph(n.type==='topic'?'network':n.type==='note'?'document':'art')+'</span><span class="fg-entry-title"><span>'+title(n)+'</span><small>'+escape(text)+'</small></span><span class="fg-kind">'+types[n.type]+'</span><span class="fg-degree">'+degreeText+'</span>'+glyph('next'),'data-i="'+n.i+'" title="在图谱中查看"')}
+          ${n.type!=='topic'&&options.onOpen?button('open','原文','data-i="'+n.i+'"'):''}
+        </div>`
+      }
+
       const via=second.get(n);
       const why=detail ? (first.has(n)?reason(first.get(n),true):
         '经 '+title(via.via)+' · '+reason(first.get(via.via),false)+' → '+reason(via.edges,false)) :
@@ -238,14 +318,28 @@
 
     function draw(reveal=false) {
       if (dead || svg.hidden || !visible.length || state.mode!=='flat') return;
-      const {width:w,height:h}=svg.getBoundingClientRect();
-      if (!w || !h) return;
+      const {width:w,height:h}=svg.getBoundingClientRect()
+      if(!w||!h)return
+      const framed=nodes.length&&nodes.every(n=>n.anchor)
+      if(!planar||framed&&state.auto){
+        if(framed){
+          const tall=w<h*1.08
+          for(const n of nodes){
+            const [u,v]=n.anchor
+            n.x=(tall?v:u)*Math.max(w-125,80)*.5
+            n.y=(tall?u:-v)*Math.max(h-112,70)*.5
+          }
+        }else layout(nodes,links)
+        planar=true
+        if(active&&!state.auto){state.x=active.x;state.y=active.y}
+      }
+
       let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
       for (const n of visible) {
         left=Math.min(left,n.x); right=Math.max(right,n.x);
         top=Math.min(top,n.y); bottom=Math.max(bottom,n.y);
       }
-      const fit=Math.max(.001,Math.min(2.25,(w-82)/Math.max(1,right-left),(h-104)/Math.max(1,bottom-top)));
+      const fit=Math.max(.001,Math.min(2.25,(w-(framed&&w>430?128:82))/Math.max(1,right-left),Math.max(48,h-104)/Math.max(1,bottom-top)));
       const scale=fit*state.zoom;
       if (state.auto) { state.x=(left+right)/2; state.y=(top+bottom)/2; }
       if (active && reveal) {
@@ -315,14 +409,15 @@
         if (off) return;
         const n=members[0],count=members.length,cluster=count>1;
         const core=degree.get(n)>1 && (leaders.has(n)||n.type==='topic') && (visible.length<80||degree.get(n)>4);
-        const radius=cluster?Math.min(17,8+Math.sqrt(count)):level===0?12:core?
+        const detailed=!cluster&&visible.length<=45&&w>360&&h>230&&state.zoom>=.74
+        const radius=detailed?(level===0?19:core?17:13):cluster?Math.min(17,8+Math.sqrt(count)):level===0?12:core?
           Math.min(13,5+2*Math.log2(degree.get(n))):level===1?(first.size>80?3.2:6):visible.length<40?5:2.5;
         const label=cluster?count+' 个节点，点击展开':n.title+(n.type==='topic'?' · '+degree.get(n):'');
         const hit=Math.max(visible.length>160?5:12,radius+3);
-        dots.push(`<g transform="translate(${x},${y})" data-group="${i}" class="fg-dot fg-l${level}${core?' fg-core':''}${cluster?' fg-cluster':''}">
+        dots.push(`<g transform="translate(${x},${y})" data-group="${i}" class="fg-dot fg-l${level}${detailed?' fg-detailed':''}${core?' fg-core':''}${cluster?' fg-cluster':''}">
           <title>${escape(label)}</title><circle r="${hit}" fill="transparent"/>
-          ${!level?'<rect class="fg-ring" x="-17" y="-17" width="34" height="34" rx="17"/>':''}
-          <rect class="fg-mark" x="${-radius}" y="${-radius}" width="${2*radius}" height="${2*radius}" rx="${radius}"/>${cluster?'<text dy=".35em" text-anchor="middle">'+count+'</text>':''}</g>`);
+          ${!level?'<circle class="fg-ring" r="'+(radius+4)+'"/>':''}
+          <rect class="fg-mark" x="${-radius}" y="${-radius}" width="${2*radius}" height="${2*radius}" rx="${detailed&&n.type!=='topic'?7:radius}"/>${detailed?'<path class="fg-node-icon" transform="scale('+(radius*.052)+') translate(-12 -12)" d="'+iconFor(n)+'"/>':''}${cluster?'<text dy=".35em" text-anchor="middle">'+count+'</text>':''}</g>`);
         if (cluster || labels.length>=Math.max(4,Math.min(20,w*h/34000)) ||
             (visible.length>24 && !core && level!==0 && (labels.length>=4 || visible.length>160))) return;
         const str=Array.from(n.title||'未命名');
@@ -331,8 +426,8 @@
         for (const [cx,cy] of [[x,y+radius+17],[x,y-radius-16],[x+radius+len/2+5,y],[x-radius-len/2-5,y]]) {
           const l=cx-len/2,r=cx+len/2;
           if (l<3||r>w-3||cy<10||cy>h-26||(cy>h-62&&r>w-162)||boxes.some(b=>l<b.r&&r>b.l&&Math.abs(b.cy-cy)<24)) continue;
-          if (groups.some(p=>p.members!==members && (level!==0&&!core || p.level===0 || leaders.has(p.members[0])&&degree.get(p.members[0])>4)
-            && p.x>l-6&&p.x<r+6&&Math.abs(p.y-cy)<(p.members.length>1?22:13))) continue;
+          if (groups.some(p=>p.members!==members && (detailed || level!==0&&!core || p.level===0 || leaders.has(p.members[0])&&degree.get(p.members[0])>4)
+            && p.x>l-(detailed?17:6)&&p.x<r+(detailed?17:6)&&Math.abs(p.y-cy)<(detailed?28:p.members.length>1?22:13))) continue;
           boxes.push({l,r,cy});
           labels.push(`<text class="fg-label fg-l${level}" x="${cx}" y="${cy+4}" text-anchor="middle" data-group="${i}">${escape(short)}</text>`);
           break;
@@ -354,19 +449,18 @@
       viewSelect.value=state.mode
       filters.hidden=!state.filtersOpen;
       action('filter').setAttribute('aria-expanded',String(state.filtersOpen));
-      select.value=state.type; start.value=state.start; end.value=state.end;
+      start.value=state.start; end.value=state.end;
       isolated.checked=state.isolated; search.value=state.query;
       const filtered=state.type!=='all'||state.start||state.end||state.isolated;
-      action('filter').setAttribute('aria-pressed',String(filtered));
-      action('list').setAttribute('aria-pressed',String(state.list));action('list').title=state.list?'返回图谱':'浏览列表';
+      action('filter').setAttribute('aria-pressed',String(!!filtered));
+      updatePanel()
       action('back').disabled=!history.length;
-      q('.fg-count').textContent=(failed?failed+'　':'')+countTypes(visible)+(state.query?'　搜索 '+matches.length:'')+
-        (filtered?'　'+[types[state.type],state.start,state.end,state.isolated?'孤立项':''].filter(Boolean).join(' · '):'');
+      q('.fg-count').textContent=(failed?failed+'　':'')+countTypes(state.list?matches:visible)+(state.query?'　搜索 '+matches.length:'');
       root.classList.toggle('fg-browse',state.list)
       root.classList.toggle('fg-fallback',!!failed)
       const empty=!nodes.some(n=>n.type!=='topic');
-      q('.fg-camera').hidden=empty
-      q('.fg-tools').hidden=empty
+      q('.fg-camera').hidden=empty||state.list||!visible.length
+      q('.fg-tools').hidden=empty;q('.fg-switch').hidden=empty
       if(empty)filters.hidden=true
       action('fit').disabled=state.list||!visible.length
       viewSelect.disabled=!visible.length
@@ -380,21 +474,29 @@
       action('orbit').hidden=!spatial
       q('.fg-zoom').hidden=q('.fg-key').hidden=showList;
       list.innerHTML=!showList?'':!matches.length?`<div class="fg-empty"><strong>${empty?'从第一条记录开始':'没有匹配的内容'}</strong>
-        ${empty?button('record','新建记录','class="fg-primary"'):button('reset','重置')}</div>`:matches.map(n=>row(n)).join('');
+        ${empty?button('record','新建记录','class="fg-primary"'):button('reset','重置')}</div>`:matches.slice(0,listLimit).map(n=>row(n)).join('')+(matches.length>listLimit?button('append','显示更多 · 还剩 '+(matches.length-listLimit)+' 项','class="fg-append"'):'');
       root.classList.toggle('fg-folded',state.collapsed);
       detail();
       if(spatial){
-        if(!window.FolioSpatial)return fallback('三维模块未载入，当前为平面图。')
+        if(!window.FolioSpatial){
+          if(!loading){
+            loading=true
+            import('./scene.js').then(()=>{
+              if(!dead)render(!!state.selected)
+            }).catch(()=>{if(!dead)fallback('三维模块未载入，当前为平面图。')})
+          }
+          return
+        }
         action('fit').title='全景'
-        q('.fg-key').textContent='拖动旋转  ·  滚轮缩放  ·  点击飞近'
+        q('.fg-key').textContent='拖动旋转   ·   滚轮缩放'
         if(!scene)scene=window.FolioSpatial.mount(host,nodes,{
           save,focus,fail:fallback,
-          rotation:v=>{animation=v;action('orbit').setAttribute('aria-pressed',v);action('orbit').innerHTML=glyph(v?'pause':'orbit');action('orbit').title=v?'暂停环绕':'慢速环绕';action('orbit').setAttribute('aria-label',action('orbit').title)},
+          rotation:v=>{animation=v;action('orbit').setAttribute('aria-pressed',v);action('orbit').title=v?'退出环绕':'慢速环绕';action('orbit').setAttribute('aria-label',action('orbit').title)},
           camera:cam=>{if(!dead)state.camera=cam},
           view:m=>{state.mode=m;viewSelect.value=m},
           sampled:v=>{host.dataset.sampled=v?'true':'false'}
         })
-        scene.sync({visible,active,isolatedEdge,degree,second:state.depth===2?second:null,focusId:reveal?active?.id:null,mode:state.mode,fit:fit3,historyCamera:restore?state.camera:null})
+        scene.sync({paused:reduced.matches,visible,active,isolatedEdge,degree,second:state.depth===2?second:null,focusId:reveal?active?.id:null,mode:state.mode,fit:fit3,historyCamera:restore?state.camera:null})
         restore=false;fit3=false
       }else{
         scene?.suspend()
@@ -407,9 +509,9 @@
     function focus(id,center=true) {
       const n=byId.get(id);
       if (!n || dead) return;
-      update({...(!degree.has(n)?{type:'all',start:'',end:'',isolated:false}:{}),
+      update({...(!degree.has(n)?{type:'all',start:'',end:'',period:'0',isolated:false}:{}),
         selected:id,collapsed:false,all:false,list:false,auto:false,
-        ...(center?{x:n.x,y:n.y}:{})},center?true:{
+        ...(center&&planar?{x:n.x,y:n.y}:{})},center?true:{
           x:projection.w/2+(n.x-state.x)*projection.scale,
           y:projection.h/2+(n.y-state.y)*projection.scale
         });
@@ -434,13 +536,13 @@
     const suggestions=q('.fg-suggestions')
     function runSearch(locate) {
       const query=search.value,term=query.trim().toLowerCase()
-      const results=visible.filter(n=>(n.title+' '+(n.summary||'')).toLowerCase().includes(term))
+      const results=visible.filter(n=>(state.type==='all'||n.type===state.type)&&(n.title+' '+(n.summary||'')).toLowerCase().includes(term))
       suggestions.hidden=true
       if (locate&&term&&results.length) {
         const found=results.find(n=>n.title.toLowerCase()===term)||results[0]
         state.query=query;focus(found.id);return
       }
-      if(state.list){update({query});return}
+      if(state.list){listLimit=60;state.query=query;render();list.scrollTop=0;emit();return}
       if(!term){state.query='';render();return}
       suggestions.hidden=false
       suggestions.innerHTML=results.length?results.slice(0,6).map(n=>button('jump','<small>'+types[n.type]+'</small><span>'+title(n)+'</span>','data-i="'+n.i+'"')).join(''):'<p>未找到匹配内容</p>'
@@ -466,22 +568,106 @@
     }))
     search.oninput=e=>{if(!search.value)state.query='';if(!e.isComposing)runSearch(false)}
     search.oncompositionend=()=>runSearch(false);
-    filters.onchange=()=>{fit3=true;update({type:select.value,start:start.value,end:end.value,isolated:isolated.checked,
-      auto:true,zoom:1,all:false})};
+    const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+    function period(days){
+      if(!days)return {start:'',end:''}
+      const now=new Date(),from=new Date()
+      from.setDate(now.getDate()-days+1)
+      return {start:dateKey(from),end:dateKey(now)}
+    }
+    const chip=(group,label)=>button('unfilter',escape(label)+glyph('cross'),'data-group="'+group+'" aria-label="取消'+escape(label)+'筛选"')
+    function editDateLabels(){
+      for(const input of [start,end]){
+        const caption=input.previousElementSibling
+        const label=input.value?input.value.replaceAll('-',' / '):input.getAttribute('aria-label')
+        caption.textContent=label
+        input.parentElement.classList.toggle('filled',!!input.value)
+      }
+    }
+    function updatePanel(){
+      const tags=[]
+      if(state.type!=='all')tags.push(chip('type',types[state.type]))
+      if(state.start||state.end){
+        const preset=state.period!=='custom'&&Number(state.period)
+        const time=preset?'近 '+state.period+' 天':state.start&&state.end?state.start+' 至 '+state.end:state.start?state.start+' 起':'截至 '+state.end
+        tags.push(chip('time',time))
+      }
+      if(state.isolated)tags.push(chip('alone','未关联'))
+      const count=q('[data-action=filter] i')
+      action('filter').setAttribute('aria-label',tags.length?'筛选，已选 '+tags.length+' 个条件':'筛选')
+      count.textContent=tags.length;count.hidden=!tags.length
+      q('.fg-tags').innerHTML=tags.join('')
+      for(const b of q('.fg-types').children)b.setAttribute('aria-pressed',String(b.dataset.value===state.type))
+      for(const b of q('.fg-period').children)b.setAttribute('aria-pressed',String(b.dataset.value===state.period))
+      q('.fg-range').hidden=state.period!=='custom'
+      editDateLabels()
+      q('.fg-invalid').hidden=true
+      action('clear').disabled=!tags.length&&state.period!=='custom'
+      action('apply').disabled=false
+      action('apply').textContent='查看 '+matches.length+' 项'
+      action('graph').setAttribute('aria-pressed',String(!state.list))
+      action('list').setAttribute('aria-pressed',String(!!state.list))
+      q('.fg-switch').hidden=!nodes.length
+      root.classList.toggle('fg-filtering',!!state.filtersOpen)
+    }
+    function filterPatch(patch){
+      listLimit=60;list.scrollTop=0
+      fit3=true
+      update({...patch,auto:true,zoom:1,all:false,selected:null})
+    }
+    function toggleFilters(open,focusBack=false){
+      state.filtersOpen=open;filters.hidden=!open
+      action('filter').setAttribute('aria-expanded',String(open))
+      suggestions.hidden=true
+      root.classList.toggle('fg-filtering',open)
+      if(!open&&focusBack)action('filter').focus({preventScroll:true})
+      if(open) {
+        start.value=state.start;end.value=state.end
+        updatePanel()
+        if(document.documentElement.dataset.input==='keys')filters.querySelector('.fg-types [aria-pressed=true]')?.focus({preventScroll:true})
+      }
+      emit()
+    }
+    function shortcuts(e){
+      if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return
+      if(e.key==='Escape'&&!filters.hidden){e.preventDefault();e.stopImmediatePropagation();toggleFilters(false,true)}
+      if(e.key==='/'&&!e.target.closest('input,select,textarea,[contenteditable]')){
+        e.preventDefault()
+        if(state.filtersOpen)toggleFilters(false)
+        search.focus();search.select()
+      }
+    }
+    function dismiss(e){
+      if(!filters.hidden&&!filters.contains(e.target)&&!action('filter').contains(e.target))toggleFilters(false)
+    }
+    document.addEventListener('pointerdown',dismiss,true)
+    document.addEventListener('keydown',shortcuts,true)
+    // A full-width calendar target preserves the platform picker and keyboard support.
+    filters.onchange=e=>{
+      if(e.target===isolated){filterPatch({isolated:isolated.checked});return}
+      editDateLabels()
+      const invalid=start.value&&end.value&&start.value>end.value
+      q('.fg-invalid').hidden=!invalid;action('apply').disabled=!!invalid
+      if(!invalid)filterPatch({start:start.value,end:end.value,period:'custom'})
+    }
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+    function systemMotion(){scene?.motion(reduced.matches)}
+    reduced.addEventListener('change',systemMotion)
     viewSelect.onchange=()=>{
       const next=viewSelect.value
       save()
       if(state.mode!=='flat')state.camera=scene?.camera()||state.camera
       state.list=false
       state.mode=next
+      if(next==='flat')state.auto=true
       render()
       if(next!=='flat')scene?.orient(next)
       emit()
     }
     function immersive(enter){
       root.classList.toggle('fg-immersive',enter)
-      action('expand').innerHTML=glyph(enter?'exit':'expand')+'<span>'+(enter?'收起':'展开星图')+'</span>'
-      action('expand').title=enter?'退出全屏 (Esc)':'展开星图'
+      action('expand').innerHTML=glyph(enter?'exit':'expand')+'<span>'+(enter?'退出':'全屏')+'</span>'
+      action('expand').title=enter?'退出全屏 (Esc)':'全屏查看'
       action('expand').setAttribute('aria-label',action('expand').title)
       action('expand').setAttribute('aria-pressed',String(enter))
       if(enter)root.requestFullscreen?.().catch(()=>{})
@@ -507,13 +693,34 @@
       if (!b) return;
       const name=b.dataset.action;
       switch(name) {
-        case 'filter':
-          state.filtersOpen=filters.hidden; filters.hidden=!filters.hidden;
-          b.setAttribute('aria-expanded',String(!filters.hidden)); draw(true); emit(); break;
-        case 'list': if(!state.list)state.camera=getState().camera;
-          update({list:!state.list,query:state.list?'':state.query}); break;
+        case 'append':{
+          const position=list.scrollTop,previous=listLimit
+          listLimit+=60;render();list.scrollTop=position
+          list.querySelectorAll('[data-action=focus]')[previous]?.focus({preventScroll:true})
+          break
+        }
+        case 'filter':toggleFilters(filters.hidden);break;
+        case 'apply':case 'dismiss':toggleFilters(false,true);break;
+        case 'kind':filterPatch({type:b.dataset.value});break;
+        case 'period':{
+          const key=b.dataset.value
+          if(key==='custom'){
+            state.period=key;updatePanel();emit()
+          }else filterPatch({period:key,...period(Number(key))})
+          break;
+        }
+        case 'unfilter':{
+          const patch=b.dataset.group==='type'?{type:'all'}:b.dataset.group==='alone'?{isolated:false}:{start:'',end:'',period:'0'}
+          filterPatch(patch);break
+        }
+        case 'list':case 'graph':{
+          if(state.list===(name==='list'))break
+          if(!state.list)state.camera=getState().camera
+          update({list:name==='list',filtersOpen:false,selected:null})
+          break
+        }
         case 'back': if (history.length) { state=history.pop();restore=true; render(); emit(); } break;
-        case 'clear':fit3=true; update({type:'all',start:'',end:'',isolated:false,auto:true,zoom:1}); break;
+        case 'clear':filterPatch({type:'all',start:'',end:'',period:'0',isolated:false});break;
         case 'reset':fit3=true;update(defaults); break;
         case 'expand':immersive(!root.classList.contains('fg-immersive'));break;
         case 'orbit':scene?.spinToggle();break;
@@ -609,16 +816,16 @@
       else if (e.type==='pointerup' && gesture.group!=null) activate(gesture.group);
     };
     render();
-    const observer=new ResizeObserver(()=>draw());
-    observer.observe(svg);
+    const summary=q('.fg-summary')
+    const observer=new ResizeObserver(changes=>{
+      if(changes.some(e=>e.target===svg))draw()
+      if(changes.some(e=>e.target===root))search.placeholder=root.clientWidth<405?'搜索':'搜索图谱'
+      root.style.setProperty('--summary-bottom',(summary.offsetTop+summary.offsetHeight+12)+'px')
+    });
+    for(const el of [root,svg,summary])observer.observe(el);
     return {getState,focus:id=>focus(id),points:()=>scene?.points()||[],destroy(){
-      dead=true;document.removeEventListener('fullscreenchange',fullscreen);document.removeEventListener('keydown',escapeImmersive);scene?.destroy(); observer.disconnect(); pointers.clear(); root.remove();
+      dead=true;document.removeEventListener('pointerdown',dismiss,true);document.removeEventListener('keydown',shortcuts,true);reduced.removeEventListener('change',systemMotion);document.removeEventListener('fullscreenchange',fullscreen);document.removeEventListener('keydown',escapeImmersive);scene?.destroy(); observer.disconnect(); pointers.clear(); root.remove();
     }};
   }
   window.FolioGraph={mount};
 })();
-
-
-
-
-
