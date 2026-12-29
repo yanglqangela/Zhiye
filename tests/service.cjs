@@ -210,3 +210,74 @@ for(const [i,[q,b,a]] of auditEvents.entries())for(const [j,[p,r]] of auditMemos
   assert.deepEqual(calls[1].body.sources.map(s=>s.text).sort(),[a,b].sort());
  });
 }
+
+test("兼容地址只能走公网 HTTPS，模型目录不带正文，模型选择与实际聊天使用同一地址",async t=>{
+ const api=require("../src/provider.cjs"),{Readable}=require("node:stream"),{EventEmitter}=require("node:events");
+ for(const url of ["http://api.example.org","https://localhost","https://[::1]/v1","https://127.1",
+  "https://user@api.example.org","https://api.example.org/?key=a","https://api.example.org/%2f","https://api.example.org/a/../b"])
+  assert.throws(()=>api.destination("custom",url));
+ for(const ip of ["127.0.0.1","::1","192.168.1.2","169.254.169.254","10.0.0.2","100.64.1.3","::ffff:127.0.0.1","fc00::2","2002::1"])
+  assert.equal(api.publicIP(ip),false);
+ const root="https://api.example.org/proxy/v1",key="catalog-private-45";
+ for(const path of ["","/","/models","/chat/completions/"])assert.equal(api.destination("custom",root+path).url,root+"/chat/completions");
+ const sent=[];
+ let code=200;
+ t.mock.method(require("node:https"),"request",(url,options,cb)=>{
+  const request=new EventEmitter();
+  request.end=body=>{
+   sent.push({url,options,body});
+   const json=body?{choices:[{index:0,finish_reason:"stop",message:{role:"assistant",content:'{"ok":true}'}}]}:
+    {data:[{id:"team/foo-3"},{id:"team/foo-3"},{id:"text-embedding-3-large"},{id:key.toUpperCase()},
+     {id:"only-image",architecture:{output_modalities:["image"]}},{id:"<b>unsafe</b>"},"team/foo-12"]};
+   const res=Readable.from([Buffer.from(JSON.stringify(json))]);res.statusCode=code;cb(res);
+  };
+  return request;
+ });
+ const config={provider:"custom",url:root+"/chat/completions",key,model:"team/foo-3"},signal=new AbortController().signal;
+ assert.deepEqual(await api.listModels(config,signal),["team/foo-3","team/foo-12"]);
+ const get=sent[0];
+ assert.equal(get.url,root+"/models");assert.equal(get.body,undefined);assert.equal(get.options.method,"GET");
+ assert.deepEqual(get.options.headers,{Authorization:"Bearer "+key,Accept:"application/json"});
+ t.mock.method(require("node:dns"),"lookup",(_,opts,cb)=>cb(null,[{address:"1.1.1.1",family:4},{address:"10.0.0.1",family:4}]));
+ get.options.lookup("api.example.org",{all:true},err=>assert.equal(err.message,"address"));
+ assert.deepEqual(await api.request(config,[{role:"user",content:"固定测试消息"}],signal),{ok:true});
+ assert.equal(sent[1].url,config.url);assert.equal(sent[1].options.method,"POST");
+ assert.equal(JSON.parse(sent[1].body).model,config.model);
+ code=302;await assert.rejects(api.listModels(config,signal),/provider/);assert.equal(sent.length,3);
+ code=404;await assert.rejects(api.listModels(config,signal),/unsupported/);
+});
+test("获取模型与保存分离，跨地址不可沿用密钥，无效编辑和查列表都不撤销旧授权",async t=>{
+ const f=fixture(t,notes(earlier,later)),requests=[];
+ const config={provider:"custom",baseURL:"https://api.example.org/v1",key:"test-sample-private",model:"foo-chat"};
+ const lookup={provider:"custom",baseURL:config.baseURL,confirm:true,reuseKey:true};
+ t.mock.method(transport,"listModels",async c=>{requests.push({...c});return ["chat-3"]});
+ await assert.rejects(f.action("models",config),/确认/);
+ const result=await f.action("models",{...config,confirm:true});
+ assert.deepEqual(result,{models:["chat-3"]});
+ assert.equal((await f.action("state")).configured,false);
+ const saved=await f.action("configure",config);
+ assert.equal(saved.auto,false);assert.equal(saved.providers.custom.name,"api.example.org");
+ assert(!JSON.stringify(saved).includes(config.key));assert.equal(calls.length,0);
+ const enabled=await f.action("allow",{...lookup,model:config.model,mode:"external"});
+ assert.equal(enabled.auto,true);
+ await f.action("models",lookup);
+ for(const change of [{provider:"openai"},{baseURL:"https://api.example.org/other"},{baseURL:"https://new.example.org/v1"}]){
+  await assert.rejects(f.action("models",{...lookup,...change}),/地址或服务商/);
+  await assert.rejects(f.action("configure",{...lookup,...change,model:"foo-chat"}),/地址或服务商/);
+ }
+ assert.equal(requests.length,2);
+ assert.deepEqual(requests[1],{provider:"custom",url:config.baseURL+"/chat/completions",key:config.key});
+ assert.equal((await f.action("state")).auto,true);
+ const changed=await f.action("configure",{...lookup,model:"chat-3"});
+ assert.equal(changed.auto,false);assert.notEqual(changed.grant,enabled.grant);
+ assert(!JSON.stringify(f.state()).includes(config.key));
+});
+test("撤销配置会取消仍在途的模型列表请求，不展示过期结果",async t=>{
+ const f=fixture(t,notes(earlier,later));await f.configure();
+ let finish,signal;
+ t.mock.method(transport,"listModels",async(c,s)=>{signal=s;return new Promise(ok=>{finish=ok})});
+ const pending=f.action("models",{reuseKey:true,provider:"openai",confirm:true});
+ await tick();await f.action("forget");
+ assert.equal(signal.aborted,true);finish(["late-result"]);
+ await assert.rejects(pending,/已变更|中止/);
+});

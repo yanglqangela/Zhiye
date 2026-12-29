@@ -10,7 +10,7 @@ const assets = resolve(__dirname, "../public");
 // API response (including /public and /private media) always use no-store.
 const staticFiles = new Set([
   "models.js", "models.css", "appearance.js", "finish.css", "main.js",
-  "capture.js", "capture.css", "guard.js", "brain.js", "brain.css",
+  "capture.js", "capture.css", "guard.js", "brain.js", "brain.css", "connection.js", "connection.css",
   "space.js", "space.css", "folio-themes.css", "folio-graph.js",
   "scene.js", "planets.js", "vendor/three.core.js", "vendor/3d-force-graph.min.js",
   "folio-graph.css", "main.css", "galleryNavigation.js", "helper.js", "helper.css",

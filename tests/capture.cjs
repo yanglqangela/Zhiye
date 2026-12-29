@@ -231,3 +231,64 @@ test("侧栏和文件抽屉共用搜索与筛选，存稿后同步更新且保�
     assert.equal(host.querySelector("[data-draft-count]").textContent,"草稿 1");
   }
 });
+
+async function tabWriter(){
+  const ui=await writer();
+  ui.location.hash="#records";ui.window.scrollTo=()=>{};ui.box.close=()=>{ui.box.open=false};
+  ui.h=s=>String(s).replaceAll("<","&lt;");
+  const render=ui.draw;
+  ui.draw=()=>{if(ui.db)ui.bar=ui.documentBar();render()};
+  ui.current=()=>ui.run("documentKey(writing)");
+  ui.keys=()=>Array.from(ui.run("[...documentTabs.keys()]"));
+  return ui;
+}
+test("同名记录跨文件夹切换，草稿、选区和滚动位置分开，关闭标签不会删除文档",async()=>{
+  const ui=await tabWriter();
+  ui.run('selectFolder(writing,"学习",undefined,true);writing.title="进度"');
+  ui.type("学习笔记");assert.equal(await ui.persist("record"),true);
+  const one=ui.current();
+  ui.type("学习笔记，尚未发布");
+  const q=ui.$("#quick");q.setSelectionRange(2,4);q.scrollTop=37;
+  await ui.changeFile("newFile");
+  ui.run('selectFolder(writing,"项目",undefined,true);writing.title="进度"');
+  ui.type("项目日志");const two=ui.current();
+  await ui.changeFile("switchTab",one);
+  assert.deepEqual(ui.keys(),[one,two]);
+  assert.match(ui.bar,/学习/);assert.match(ui.bar,/项目/);
+  assert.equal(ui.run("writing.folder"),"学习");
+  assert.equal(ui.$("#quick").value,"学习笔记，尚未发布");
+  assert.equal(ui.$("#quick").selectionStart,2);assert.equal(ui.$("#quick").selectionEnd,4);
+  assert.equal(ui.$("#quick").scrollTop,37);
+  await ui.changeFile("switchTab",two);
+  assert.equal(ui.run("writing.folder"),"项目");
+  assert.equal(ui.$("#quick").value,"项目日志");
+  assert.equal(await ui.persist("record"),true);
+  const promoted=ui.current();
+  assert.match(promoted,/^n:/);assert.deepEqual(ui.keys(),[one,promoted]);
+  ui.type("项目二稿");
+  await ui.changeFile("closeTab",promoted);
+  assert.equal(ui.current(),one);assert.deepEqual(ui.keys(),[one]);
+  const library=await ui.api("mine");
+  assert.equal(library.notes.m.length,2);
+  assert.equal(library.drafts.length,2);
+  await ui.changeFile("loadFile",promoted.slice(2));
+  assert.equal(ui.$("#quick").value,"项目二稿");
+  await ui.changeFile("closeTab",one);assert.deepEqual(ui.keys(),[promoted]);
+  assert.equal((await ui.api("mine")).drafts.length,2);
+});
+test("草稿写入失败或中文输入未完成时，关闭标签和切换都保留当前输入",async()=>{
+  const ui=await tabWriter();
+  ui.type("第一篇");await ui.persist("draft");const a=ui.current();
+  await ui.changeFile("newFile");ui.type("未保存");const b=ui.current();
+  const q=ui.$("#quick");q.oncompositionstart();
+  await ui.changeFile("switchTab",a);
+  assert.equal(ui.current(),b);q.oncompositionend();
+  const api=ui.api;
+  ui.api=async()=>{throw Error("断开连接")};
+  await ui.changeFile("closeTab",b);await ui.changeFile("switchTab",a);
+  assert.equal(ui.current(),b);assert.equal(ui.run("recordText"),"未保存");
+  assert.deepEqual(ui.keys(),[a,b]);assert.equal(ui.run("writing.error"),true);
+  ui.api=api;await ui.retryCapture();
+  await ui.changeFile("switchTab",a);assert.equal(ui.current(),a);
+  assert.equal((await ui.api("mine")).drafts.length,2);
+});

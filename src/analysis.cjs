@@ -4,6 +4,7 @@ const {randomUUID:uid}=require("node:crypto");
 const fail=(text,status=409)=>{throw Object.assign(Error(text),{status})};
 const requireThat=(ok,message)=>{if(!ok)fail(message)};
 const problems={
+ address:"请使用公网 HTTPS 服务地址，不含账号、密钥、查询参数或锚点。",auth:"密钥无效或无权使用此模型，请检查服务商与密钥",
  limited:"服务商限流，稍后可手动重试",network:"无法连接服务商，请检查网络",timeout:"回复超时",
  model:"型号或参数不兼容。请改用支持 JSON 的非思考聊天型号",provider:"服务商拒绝或不可用，请检查密钥和型号",invalid:"回复不完整、被拒绝或格式有误，未采纳",large:"片段过长，已跳过",cancelled:"此次处理已停止"
 };
@@ -111,8 +112,53 @@ function service({read,write}){
  function fresh(c){
   return !!c&&sessions.get(c.owner)===c&&Date.now()<c.expires&&c.active();
  }
+ // The directory lookup has no access to notes, graph edges or prompts.
+ // Its limited budget stays in memory, including when no API has been saved.
+ const catalogs=new Map();
+ function cancelCatalog(owner,generation){
+  const pending=catalogs.get(owner);
+  if(pending&&(!generation||pending.generation===generation))pending.ac?.abort();
+ }
+ function credentials(a,current){
+  let dest;
+  try{dest=transport.destination(a.provider,a.baseURL)}catch{fail(problems.address)}
+  if(a.reuseKey===true)requireThat(current&&current.provider===a.provider&&current.url===dest.url&&!a.key,
+    "地址或服务商已更改，请输入对应的密钥。");
+  const key=a.reuseKey===true?current.key:a.key;
+  requireThat(typeof key==="string"&&/^[\x21-\x7e]{8,400}$/.test(key)&&!dest.url.toLowerCase().includes(key.toLowerCase()),
+   "请检查密钥。密钥不能放在地址里。");
+  return {provider:a.provider,url:dest.url,key};
+ }
+ async function catalog(a,current,{owner,generation,active}){
+  requireThat(active()&&a.confirm===true,"请确认获取模型。");
+  const config=credentials(a,current);
+  const now=Date.now(),prior=catalogs.get(owner);
+  const times=(prior?.times||[]).filter(t=>now-t<60000);
+  requireThat(times.length<12,"获取过于频繁，请稍后刷新或手动输入。");
+  cancelCatalog(owner);
+  const ac=new AbortController(),job={generation,ac,times:[...times,now]};
+  catalogs.set(owner,job);
+  const timer=setTimeout(()=>ac.abort(),12000);
+  try{
+   const models=await transport.listModels(config,ac.signal);
+   requireThat(!ac.signal.aborted&&active()&&(!current||fresh(current)&&current.grant===a.grant),
+     "设置已变更，请重新获取。");
+   return {models};
+  }catch(e){
+   if(e.status)throw e;
+   fail(ac.signal.aborted?"获取中止或超时，请刷新或手动输入。":({
+    auth:"密钥无效或无权查看模型，请检查密钥。",
+    unsupported:"服务商未提供模型列表，可手动输入模型 ID。",
+    limited:"模型列表请求受限，请稍后刷新。",
+    address:problems.address
+   })[e.message]||"暂时无法获取列表，可刷新或手动输入模型 ID。");
+  }finally{
+   clearTimeout(timer);job.ac=null;config.key="";
+  }
+ }
  function stop(c){
   if(!c)return;
+  cancelCatalog(c.owner,c.generation);
   c.vectors?.clear();c.key="";c.auto=false;c.preview=null;c.proofs.clear();c.retry.clear();
   sessions.delete(c.owner);
   for(const ac of c.calls)ac.abort();
@@ -120,13 +166,17 @@ function service({read,write}){
   for(const [k,v] of runs)if(v.c===c)runs.delete(k);
  }
  function invalidate(owner,generation){
+  cancelCatalog(owner,generation);
   if(!generation||localScopes.get(owner)?.generation===generation)cancelLocal(owner);
   const c=sessions.get(owner);
   if(c&&(!generation||c.generation===generation))stop(c);
  }
- const expiry=setInterval(()=>{for(const c of sessions.values())if(!fresh(c))stop(c)},30000);
+ const expiry=setInterval(()=>{
+  for(const c of sessions.values())if(!fresh(c))stop(c);
+  for(const [owner,job] of catalogs)if(!job.ac&&Date.now()-job.times.at(-1)>=60000)catalogs.delete(owner);
+ },30000);
  expiry.unref();
- function close(){for(const owner of localScopes.keys())cancelLocal(owner);clearInterval(expiry);for(const c of sessions.values())stop(c)}
+ function close(){for(const {ac} of catalogs.values())ac?.abort();catalogs.clear();for(const owner of localScopes.keys())cancelLocal(owner);clearInterval(expiry);for(const c of sessions.values())stop(c)}
  function rotate(c,auto){
   for(const ac of c.calls)ac.abort();
   c.vectors?.clear();c.vectors=new Map();
@@ -146,7 +196,9 @@ function service({read,write}){
   const c=sessions.get(owner),own=fresh(c)&&c.generation===generation;
   return {localAuto:s.insights?.localAuto===true,configured:!!own,auto:!!own&&c.auto,review:!!own&&c.auto&&!!c.review,paused:!!own&&c.paused,
    provider:own?c.provider:"",model:own?c.model:"",grant:own?c.grant:"",
-   policyEpoch:s.insights?.policyEpoch||"",providers:transport.providers,excluded:s.insights?.excluded||[],edges:activeEdges(s)};
+   tested:!!(own&&c.tested),providers:own&&c.provider==="custom"?
+    {...transport.providers,custom:transport.destination(c.provider,c.url)}:transport.providers,
+   policyEpoch:s.insights?.policyEpoch||"",excluded:s.insights?.excluded||[],edges:activeEdges(s)};
  }
  function eligible(task){
   const {c,grant,id,version}=task;
@@ -454,13 +506,15 @@ function service({read,write}){
    await runLocal(owner,generation,{id:n.id,version:a.version},true,active);
    return {...done(),summary:read(owner).insights?.status["n"+n.id]?.text||"原文或权限已变化，本次未采用。"};
   }
-  if(op==="configure"){
+  if(op==="models"||op==="configure"){
    requireThat(a.grant===(own?c.grant:""),"设置已变化，重新打开后再配置。");
-   requireThat(Object.hasOwn(transport.providers,a.provider)&&typeof a.model==="string"&&/^[a-zA-Z0-9._:/-]{1,80}$/.test(a.model)&&!a.model.includes("://")&&!/^(sk[-_]|pk[-_]|ghp_|xoxb-)/i.test(a.model)&&
-    typeof a.key==="string"&&/^[\x21-\x7e]{8,400}$/.test(a.key)&&!a.model.includes(a.key),"请重新输入服务商、模型和密钥。");
+   if(op==="models")return catalog(a,own?c:null,{owner,generation,active});
+   const config=credentials(a,own?c:null);
+   requireThat(transport.validModel(a.model,config.key),"请检查模型 ID，请勿填写密钥或网址。");
    requireThat(transport.supported(a.provider,a.model),problems.model);
-   stop(c);
-   c={proofs:new Map(),retry:new Map(),owner,generation,active,provider:a.provider,model:a.model,key:a.key,auto:false,paused:false,grant:uid(),calls:new Set(),expires:Date.now()+12*3600000};
+   if(own&&a.reuseKey===true&&c.model===a.model)return done();
+   cancelCatalog(owner);stop(c);
+   c={proofs:new Map(),retry:new Map(),owner,generation,active,...config,model:a.model,auto:false,paused:false,grant:uid(),calls:new Set(),expires:Date.now()+12*3600000};
    sessions.set(owner,c);return done();
   }
   if(op==="pause"||op==="forget"){
@@ -520,6 +574,7 @@ function service({read,write}){
   requireThat(own&&a.grant===c.grant,"会话或设置已变化，请重新核对本库权限。");
   if(op==="testConnection"){
    requireThat(a.confirm===true,"请确认测试可能计费。");
+   c.tested=false;
    const grant=c.grant;
    let result;
    try{
@@ -527,6 +582,7 @@ function service({read,write}){
    }catch(err){fail((err.local||problems[err.message]||problems.network)+"。未发送笔记内容。")}
    checkContext(c,grant);
    requireThat(result.ok===true&&Object.keys(result).length===1,"收到回复，但模型未按约定返回 JSON。");
+   c.tested=true;
    return done();
   }
   if(op==="allow"){

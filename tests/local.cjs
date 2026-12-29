@@ -56,7 +56,8 @@ function localSandbox(t) {
 
 test("静态资源按版本重验证，页面、接口和私密图片禁止缓存",async t=>{
  const base=await localSandbox(t).start();
- for(const [file,type] of [["brain.js","application/javascript"],["main.css","text/css"],["0.jpg","image/jpeg"],["vendor/three.core.js","application/javascript"],
+ for(const [file,type] of [["brain.js","application/javascript"],["connection.js","application/javascript"],
+   ["connection.css","text/css"],["main.css","text/css"],["0.jpg","image/jpeg"],["vendor/three.core.js","application/javascript"],
    ["icons.js","application/javascript"],["workspace.css","text/css"],["paper.webp","image/webp"],["xiansuo.svg","image/svg+xml"]]){
   const first=await fetch(base+"/"+file);
   assert.equal(first.status,200);

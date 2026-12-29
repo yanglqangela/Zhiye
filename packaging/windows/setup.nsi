@@ -22,7 +22,7 @@ ManifestDPIAware true
 Var Portable
 !include "${WORK}\size.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhiye"
-!define VERSION "0.6.0"
+!define VERSION "0.6.1"
 Name "线索 ${EDITION}"
 OutFile "${WORK}\Xiansuo-${FLAVOR}-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Zhiye"

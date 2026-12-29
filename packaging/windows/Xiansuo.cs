@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("线索")]
 [assembly: AssemblyProduct("线索")]
-[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.6.1.0")]
 
 internal static class Xiansuo {
     static readonly string Bin = AppDomain.CurrentDomain.BaseDirectory;

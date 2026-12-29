@@ -2,9 +2,9 @@
 
 一款把笔记和作品保存在本机的 Windows 应用。写下想法，沿着引用找到原文，也可以挑几件作品，做一份发给朋友的在线展览。
 
-## [下载线索 0.6.0 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.0/Xiansuo-Lite-0.6.0-x64.exe)
+## [下载线索 0.6.1 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Lite-0.6.1-x64.exe)
 
-[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.0/Xiansuo-Offline-0.6.0-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.6.0)
+[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Offline-0.6.1-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.6.1)
 
 [打开作品展示例](https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo)　·　[查看分享教程](docs/作品分享.md)
 
@@ -81,10 +81,14 @@ npm.cmd start
 
 自动关联仍属实验功能。[三模型候选与隐私复核](reports/三模型候选隐私与关系复核.md)记录了多轮测试条件。[引入轻量初筛前的独立盲测](tests/blind/independent-audit/报告.md)精确率 82.26%，召回率 51%，无匹配误连率 9%。该组成绩不代表新流程或第三方 API 的表现。请整篇排除敏感记录，核对关系与原文。
 
+## 在多个文档之间切换
+
+在记录页点「切换文件」，按文件夹、标题或正文查找文档。打开的文档会在上方显示文件夹和标题。点标签可切回原文，点「＋」新建记录，点「×」只关闭标签。切换前自动保存草稿，保存失败会停在原文。标题旁的文件夹选择框用于移动当前文档。
+
 ## 配置大模型 API
 
-1. 打开「个人中心」→ AI 与隐私 → 大模型 API。选择 OpenAI、DeepSeek 或阿里云百炼北京地域，输入支持 JSON 输出的聊天模型 ID 和自己的 API Key。
-2. 「保存本次配置」只把密钥交给本机服务，退出、重启或 12 小时后失效。「测试连接」会发出一条固定测试消息，可能计费，不会附带笔记。
+1. 打开「个人中心」→ AI 与隐私 → 大模型 API。可选 OpenAI、DeepSeek、阿里云百炼北京地域、硅基流动、OpenRouter。其他支持 OpenAI Chat Completions 的服务可选「自定义」，填写信任的公网 HTTPS 接口地址（如 `https://api.example.com/v1`）。
+2. 填写 API Key。预设服务商默认在粘贴密钥或输入完成离开密钥框后获取模型。自定义地址默认需点「获取模型」，也可勾选自动获取。请求只向选定服务发送密钥，不带笔记。可搜索或直接输入支持 JSON 输出的聊天模型 ID。点「保存配置」后密钥仅保存在本机服务内存，退出、重启或 12 小时后失效。「测试连接」会发出一条固定测试消息，可能计费。更换服务商或接口地址时请重新输入对应密钥，取消编辑会保留原配置。
 3. 需要自动复核时，单独选择「开启 API 复核」。本机先用小模型筛选，明确关系直接在本机建立，仅将存疑、且通过外发检查的原句交给授权服务商。每次保存最多 3 对，每端最多 220 字。服务商可能保留片段。未通过本机初筛时不会改用全量外发。
 4. 不使用本机模型时，可在「其他方式与用量限制」单独选择「仅用 API 判断候选」。此模式用本地关键词选段，可能产生更多调用。两种外部模式均可暂停或撤权。暂停后不会自动恢复本机关联，不补发旧任务。单次提问要另行预览确认。
 

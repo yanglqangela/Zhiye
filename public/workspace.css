@@ -320,3 +320,131 @@ main:has(#focusWriting[aria-pressed=true]) :is(.desk,.startGrid,.recordgrid){
 }
 main:has(#focusWriting[aria-pressed=true]) #quick{min-height:clamp(200px,53dvh,760px)}
 main:has(#focusWriting[aria-pressed=true]) .docbar #focusWriting{margin-left:auto}
+
+/* The document strip stays available in focus mode as well as on narrow screens. */
+#screen.records>h1.recordHeading{
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap
+}
+.recordgrid>div:first-child{min-width:0}
+.documentBar{
+  display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;
+  margin:0 0 12px;--tab-radius:min(10px,var(--wf-radius))
+}
+.documentBar button{display:inline-flex;align-items:center;justify-content:center;color:var(--wf-muted);font-size:13px}
+.documentBar .switchFiles,.documentBar .newFile{
+  flex:none;gap:7px;min-height:36px;border-radius:var(--tab-radius);color:var(--wf-text)
+}
+.documentBar .switchFiles{padding:0 9px;border:1px solid var(--wf-border);background:var(--wf-surface)}
+.documentBar .newFile{width:36px}
+.documentBar .switchFiles:hover,.documentBar .newFile:hover,.docTab:hover{
+  background:var(--wf-selected);color:var(--wf-accent)
+}
+#openDocuments{
+  position:relative;min-width:0;display:flex;justify-content:flex-start;gap:5px;overflow-x:auto;scrollbar-width:thin;
+  scrollbar-color:var(--wf-border) transparent;overscroll-behavior-inline:contain;padding:3px 0
+}
+.docTab{
+  display:flex;align-items:center;flex:0 0 auto;max-width:100%;width:clamp(134px,14vw,174px);
+  border-radius:var(--tab-radius);border:1px solid transparent
+}
+.docTab.active{
+  background:var(--wf-selected);border-color:color-mix(in srgb,var(--wf-accent) 19%,transparent)
+}
+.docTab .tabName{display:grid;position:relative;flex:1;min-width:0;grid-template-columns:minmax(0,1fr) auto;
+  text-align:left;line-height:1.4;gap:1px 5px;padding:6px 0 6px 12px;border-radius:inherit}
+.tabName small,.tabName strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabName small{grid-column:1/-1;font-size:11px}
+.tabName strong{font-size:14px;font-weight:500;color:var(--wf-text)}
+.docTab.active strong{color:var(--wf-accent);font-weight:650}
+.tabName i{display:block;width:6px;height:6px;background:var(--wf-accent);border-radius:50%}
+.tabName i[aria-label="待保存"]{background:#ca8121}
+.docTab .tabClose{width:27px;min-height:30px;font-size:17px;line-height:1;margin-inline:2px}
+.docTab .tabClose:hover{color:var(--wf-text);background:var(--wf-border);border-radius:var(--tab-radius)}
+.docTab button:focus-visible{outline-offset:-2px}
+.recordgrid .capture .captureHead{padding-bottom:0;border:0;margin:0 0 14px}
+.recordgrid .capture #quick{min-height:clamp(235px,34vh,460px);line-height:1.9;resize:vertical}
+html[data-theme] .recordgrid .capture :is(#fileTitle,#quick,#tags,#docSource):focus-visible{
+  outline:none;box-shadow:none;caret-color:var(--wf-accent)
+}
+html[data-theme=azure] .recordgrid .capture:focus-within{
+  border-color:color-mix(in srgb,var(--wf-accent) 34%,var(--wf-border));box-shadow:var(--panel-shadow)
+}
+.capture .writeTools .captureActions{display:flex;gap:3px;width:auto;justify-content:flex-start;flex-wrap:nowrap}
+.capture .writeTools .captureActions button{
+  flex:none;display:inline-flex;justify-content:center;align-items:center;min-width:34px;height:34px;
+  border-radius:min(8px,var(--wf-radius));color:var(--wf-muted);padding:0 6px
+}
+.capture .writeTools .captureActions button svg{display:inline-block;width:18px;height:18px}
+.capture .writeTools .captureActions button:is(:hover,[aria-expanded=true],[aria-pressed=true]){
+  background:var(--wf-selected);color:var(--wf-accent)
+}
+.capture .writeTools #focusWriting{margin-left:4px;gap:5px;font-size:13px}
+.capture .writeTools .writeActions{gap:14px}
+.writeActions #charCount{white-space:nowrap;color:var(--wf-muted)}
+html[data-theme=azure] .capture .writeTools button.black{font-size:14px;padding:8px 15px;min-height:37px}
+.capture .writeTools.flex{padding-top:12px;gap:6px}
+.capture .tagRow{margin-top:6px}
+.records .saveStrip{margin:3px 0 0;min-height:29px;gap:5px 9px}
+.records .saveStrip:has(#saveHint:empty):has(#documentMore[hidden]){display:none}
+.saveStrip #saveHint:not(:empty){font-size:12px;flex:1;overflow-wrap:anywhere}
+#documentMore{position:relative;margin-left:auto;color:var(--wf-muted)}
+#documentMore summary{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;min-height:32px}
+#documentMore summary::-webkit-details-marker{display:none}
+#documentMore>div{
+  position:absolute;bottom:100%;right:0;z-index:4;padding:5px;min-width:155px;display:grid;
+  background:var(--wf-surface);border:1px solid var(--wf-border);box-shadow:0 8px 30px #131b341a;border-radius:min(12px,var(--wf-radius))
+}
+#documentMore button{color:var(--wf-text);text-align:left;padding:9px;border-radius:min(7px,var(--wf-radius))}
+#documentMore button:hover{background:var(--wf-selected)}
+#documentMore [data-action=discardFile]{color:var(--wf-node)}
+html[data-theme=azure] .records #brainLine{border-top:0;margin:0 0 12px;padding:9px 0 12px}
+#drawerShelf .shelfFilters>summary{display:none}
+#drawerShelf .fileFilters{margin-top:0}
+#drawerShelf .fileList{max-height:52dvh}
+#drawerShelf .docRow.current{background:var(--wf-selected)}
+@media(max-width:610px){
+  .documentBar{gap:6px;margin-bottom:8px}
+  .documentBar .switchFiles{gap:5px;padding-inline:7px;font-size:12px}
+  .documentBar .newFile{width:30px}
+  .docTab{width:133px}
+  .docTab .tabName{padding-left:9px}
+  .recordgrid .capture #quick{min-height:clamp(200px,32dvh,340px)}
+  .records .capture .writeTools .captureActions{width:auto;gap:0}
+  .capture .writeTools #focusWriting{font-size:0;margin:0;gap:0}
+  .capture .writeTools .writeActions{gap:5px}
+  .capture .writeTools .captureActions button{min-width:32px;padding:0 5px}
+  .writeTools #charCount{display:none}
+  html[data-theme=azure] .capture .writeTools button.black{padding:7px 10px;font-size:13px}
+}
+@media(max-width:360px){
+  .capture .writeTools .captureActions button{min-width:28px;padding:0 3px}
+}
+
+#box:has(#drawerShelf){width:min(750px,94vw);max-width:94vw}
+#box:has(#drawerShelf) h2{font-size:19px;margin:0}
+#box:has(#drawerShelf)>.flex button{font-size:13px;color:var(--wf-muted)}
+#box:has(#drawerShelf)>[role=alert]:empty{display:none}
+#drawerShelf{margin-bottom:0}
+#drawerShelf .drawerFolders{display:none}
+#drawerShelf .docRow strong{font-size:15px}
+#drawerShelf .docRow small{overflow-wrap:anywhere}
+#drawerShelf .fileQuery{min-width:0}
+@media(min-width:621px){
+  #drawerShelf{
+    display:grid;grid-template-columns:minmax(140px,25%) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(165px,1fr);column-gap:20px
+  }
+  #drawerShelf .drawerFolders{
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+    grid-row:1/4;gap:3px;max-height:61dvh;padding-right:12px;
+    overflow:auto;scrollbar-width:thin;border-right:1px solid var(--wf-border)
+  }
+  .drawerFolders button{
+    display:flex;align-items:center;gap:8px;padding:10px;font-size:14px;text-align:left;
+    color:var(--wf-muted);border-radius:min(8px,var(--wf-radius))
+  }
+  .drawerFolders button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .drawerFolders button:is(:hover,[aria-pressed=true]){color:var(--wf-accent);background:var(--wf-selected)}
+  .drawerFolders button[aria-pressed=true]{font-weight:600}
+  #drawerShelf .folderFilter{display:none}
+}

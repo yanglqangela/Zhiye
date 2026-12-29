@@ -475,12 +475,11 @@ function records(el) {
   const now=new Date(),hr=now.getHours();
   const entryDate=now.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
   el.innerHTML =
-    '<h1 data-date="'+h(entryDate)+'"><span>' +
+    (sandbox?'<h1 data-date="'+h(entryDate)+'"><span>' +
     (hr < 6 ? "夜深了" : hr < 12 ? "早上好" : hr < 18 ? "下午好" : "晚上好") +
     "，" +
     h(db.name || "创作者") +
-    "</span></h1>" +
-    (sandbox?stats():"") +
+    "</span></h1>"+stats():'<h1 class="recordHeading">记录</h1>') +
     '<div class="recordgrid"><div>' +
     (sandbox
       ? '<div class="demoIntro"><strong>这里是只读示例</strong><p>进入自己的空间就能直接写，示例不会放进你的记录。</p><a class="black" href="/studio#records">开始记录 ↗</a></div>'
@@ -1075,8 +1074,8 @@ async function spaceAction(a, id) {
     case "section":
       $("#customs").insertAdjacentHTML("beforeend", sectionForm());
       break;
-    case "newFile":case "loadDraft":case "loadFile":await changeFile(a,id);break;
-    case "files":popup("我的文件",fileShelf(true));bindShelf();break;
+    case "closeTab":case "switchTab":case "newFile":case "loadDraft":case "loadFile":await changeFile(a,id);break;
+    case "files":popup("切换文件",fileShelf(true));bindShelf();$("#drawerShelf .fileQuery")?.focus();break;
     case "fileSection":
       fileSection=id;
       refreshShelves();(box.open?box:root).querySelector(".fileTabs .selected")?.focus({preventScroll:true});break;
