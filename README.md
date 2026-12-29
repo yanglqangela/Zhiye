@@ -2,11 +2,9 @@
 
 一款把笔记和作品保存在本机的 Windows 应用。写下想法，沿着引用找到原文，也可以挑几件作品，做一份发给朋友的在线展览。
 
-## [下载线索 0.6.0 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.0/Xiansuo-Lite-0.6.0-x64.exe)
+## [下载线索 0.6.1 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Lite-0.6.1-x64.exe)
 
-[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.0/Xiansuo-Offline-0.6.0-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.6.0)
-
-多文档写作与自定义 API 已进入 [0.6.1 源码版](https://github.com/yanglqangela/Zhiye/tree/v0.6.1)。安装包发布进度请查看[最新发行版](https://github.com/yanglqangela/Zhiye/releases/latest)。
+[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Offline-0.6.1-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.6.1)
 
 [打开作品展示例](https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo)　·　[查看分享教程](docs/作品分享.md)
 
@@ -145,6 +143,3 @@ npm.cmd test
 - 主分支只维护当前源码、测试材料与验收结论。小改动和历次评审通过 Git 历史追溯，实验不逐轮发布。
 - [Releases](https://github.com/yanglqangela/Zhiye/releases) 提供 Windows 安装包、模型和 **一份** 回归基线。可用[上一版源码](https://github.com/yanglqangela/Zhiye/tree/abcead8a0d5af76bdca294ebedbfd69f0d3ef7f5)配合[旧版模型](https://github.com/yanglqangela/Zhiye/releases/tag/models-v1)回退。切换基线时使用新标签，更新下载地址和 SHA-256，在干净检出中完成回归后再下架旧基线。
 - 个人数据库、本地实验存档、封存答案和测试缓存不提交、不打包。语言统计排除第三方代码、冻结夹具和生成的快照，保留实际使用的 HTML、CSS 和脚本。
-
-[windows-lite-0.6.1]: https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Lite-0.6.1-x64.exe
-[windows-offline-0.6.1]: https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Offline-0.6.1-x64.exe
