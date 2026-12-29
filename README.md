@@ -2,9 +2,9 @@
 
 一款把笔记和作品保存在本机的 Windows 应用。写下想法，沿着引用找到原文，也可以挑几件作品，做一份发给朋友的在线展览。
 
-## [下载线索 0.6.1 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Lite-0.6.1-x64.exe)
+## [下载线索 0.6.2 轻量版 · Windows x64（约 71 MB）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.2/Xiansuo-Lite-0.6.2-x64.exe)
 
-[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.1/Xiansuo-Offline-0.6.1-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.6.1)
+[下载完整离线版（约 250 MB，含三个模型）](https://github.com/yanglqangela/Zhiye/releases/download/v0.6.2/Xiansuo-Offline-0.6.2-x64.exe)　·　[发布说明与 SHA-256 校验文件](https://github.com/yanglqangela/Zhiye/releases/tag/v0.6.2)
 
 [打开作品展示例](https://xiansuo-gallery.quainthippo6.chatgpt.site/s/demo)　·　[查看分享教程](docs/作品分享.md)
 

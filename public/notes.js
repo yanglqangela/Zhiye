@@ -2,6 +2,7 @@
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
 const rail = $("#rail"),
+  collections = $("#collections"),
   desk = $("#desk"),
   topbar = $("#top"),
   modal = $("#modal"),
@@ -9,6 +10,11 @@ const rail = $("#rail"),
 const paths = {
   star: "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z",
   more: "M4 12h1m6 0h1m6 0h1",
+  folder: "M3 7V5a1.7 1.7 0 0 1 1.7-1.7H9l3 3h7.3A1.7 1.7 0 0 1 21 8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
+  loose: "M8 4H5a2 2 0 0 0-2 2v2m0 4v2m0 4a2 2 0 0 0 2 2h3m4 0h2m4 0h1a2 2 0 0 0 2-2v-3m0-4V9a2 2 0 0 0-2-2h-4l-3-3",
+  sort: "M4 6h10M4 11h7M4 16h4m10-9v12m-4-4 4 4 4-4",
+  down: "m6 9 6 6 6-6",
+  remove: "M3 6h18M9 6V3h6v3m-10 0 1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7",
   plus: "M12 5v14M5 12h14",
   search: "M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0",
   question: "M4 4h16v13H9l-5 4Z M10 9a2 2 0 1 1 3 1.7L12 12m0 2h.01",
@@ -147,7 +153,8 @@ function validate(d) {
   return d;
 }
 let folder = "",
-  mode = "all";
+  mode = "all",
+  ordering = "recent";
 let db,
   raw,
   blocked = false,
@@ -242,41 +249,52 @@ function commit(fn, msg = "已保存",folderChange,complete) {
 }
 const Q = () => find(db.q, current),
   M = (id) => find(db.m, id),
-  related = (id) => db.q.filter((q) => find(q.links, id)),
-  inbox = () => db.m.filter((m) => !related(m.id).length);
-const names = {
-  questions: "历史问题与引用",
-  notes: "素材与分类",
-  inbox: "收件箱",
-  search: "搜索结果",
-  work: "问题与引用",
-};
+  related = (id) => db.q.filter((q) => find(q.links, id));
+function isQuestionPage(){
+  return view==="work"||view==="questions"||(view==="search"&&questionEntry);
+}
+function folderCounts(){
+  const counts=new Map();
+  for(const m of db.m)counts.set(m.folder,(counts.get(m.folder)||0)+1);
+  return counts;
+}
+function collectionNav(){
+  const counts=folderCounts(),linked=new Set(db.q.flatMap(q=>q.links.map(l=>l.id)));
+  const item=(action,name,icon,count,active,id="")=>
+    '<button type="button" class="collectionItem" data-a="'+action+'" data-id="'+h(id)+'" aria-pressed="'+active+'" title="'+h(name)+'">'+
+    i(icon)+'<span>'+h(name)+'</span><small>'+count+'</small></button>';
+  collections.innerHTML='<h2>素材与分类</h2><div class="collectionLinks">'+
+    item("notes","全部素材","stack",db.m.length,view!=="inbox"&&folder==="")+
+    item("inbox","收件箱","inbox",db.m.filter(m=>!linked.has(m.id)).length,view==="inbox")+
+    '</div><div class="folderTools"><h3>文件夹</h3>'+
+    b("folders","管理","","manageLink","","管理文件夹")+b("newFolder","","plus","","","新建文件夹")+'</div>'+
+    '<div class="folderLinks">'+item("unfiled","未分类","loose",counts.get("")||0,folder===null)+
+    db.folders.map(t=>item("folder",t,"folder",counts.get(t)||0,folder===t,t)).join("")+'</div>';
+  const list=collections.querySelector(".folderLinks");
+  const selected=list.querySelector('[aria-pressed=true]');
+  if(selected){
+    list.scrollTop=Math.max(0,selected.offsetTop-list.clientHeight+selected.offsetHeight);
+    list.scrollLeft=Math.max(0,selected.offsetLeft-list.clientWidth+selected.offsetWidth);
+  }
+}
 function render() {
   if (view === "work" && !Q()) view = "notes";
-  const questions=view==="work"||view==="questions"||(view==="search"&&questionEntry);
+  const questions=isQuestionPage();
   document.title=questions?"线索 · 助手 · 问题与引用":"线索 · 记录 · 素材与分类";
   rail.innerHTML =
-    '<a class="brand" href="/studio#records"><img class="appMark" src="/xiansuo.svg" alt="" width="28" height="28">线索</a>'+
-    '<nav class="primaryNav">'+[["records","记录"],["works","作品"],["graph","图谱"],["agent","助手"]]
+    '<div class="railInner"><a class="brand" href="/studio#records"><img class="appMark" src="/xiansuo.svg" alt="" width="26" height="26">线索</a>'+
+    '<nav class="primaryNav" aria-label="主导航">'+[["records","记录"],["works","作品"],["graph","图谱"],["agent","助手"]]
     .map(([k,t])=>'<a href="/studio#'+k+'" '+(k===(questions?"agent":"records")?'aria-current="page"':'')+'>'+t+'</a>').join("")+
-    '</nav><nav class="secondaryNav">'+
-    (questions?b("questions","历史问题"):b("notes","全部素材")+b("inbox","收件箱")+b("data","备份与恢复"))+
-    '</nav><small id="status"></small>';
+    '</nav><div class="railTools"><span class="localStatus">'+i("lock")+'<small id="status"></small></span>'+
+    (questions?b("questions","历史问题","clock"):b("data","备份与恢复","data"))+
+    '</div></div>';
+  collections.hidden=questions;
+  if(questions)collections.replaceChildren();else collectionNav();
   topbar.innerHTML =
-    b("menu", "", "menu", "mobile", "", "导航") +
-    '<div class="search">' +
-    i("search") +
-    '<input type="text" inputmode="search" id="query" aria-label="搜索" placeholder="搜索问题、资料和回答" value="' +
-    h(term) +
-    '">' +
-    (term || tag
-      ? b("clear", "", "close", "", "", "清空搜索")
-      : "<kbd>/</kbd>") +
-    "</div>" +
-    
-    (questions
-      ? b("newq", "新建问题", "plus", "primary")
-      : b("capture", "随手记", "plus", "primary"));
+    '<h1 id="locationHeading"></h1><div class="search">'+i("search")+
+    '<input type="text" inputmode="search" id="query" aria-label="搜索问题、资料和回答" placeholder="搜索问题、资料和回答" value="'+h(term)+'">'+
+    (term || tag ? b("clear","","close","","","清空搜索") : "<kbd>/</kbd>")+"</div>"+
+    (questions?b("newq","新建问题","plus","primary"):b("capture","随手记","plus","primary"));
   status();
   body();
 }
@@ -288,7 +306,6 @@ function go(v, id) {
   if (id) current = id;
   tag = term = "";
   modal.close();
-  document.body.classList.remove("menu");
   render();
   window.scrollTo(0, 0);
 }
@@ -331,58 +348,62 @@ function favorite(m) {
   );
 }
 function library() {
-  return (
-    '<div class="library">' +
-    b("mode", "全部", "", mode === "all" ? "active" : "", "all") +
-    b("mode", "收藏", "star", mode === "fav" ? "active" : "", "fav") +
-    b(
-      "mode",
-      "已完成回答",
-      "check",
-      mode === "answers" ? "active" : "",
-      "answers",
-    ) +
-    '<span class="grow"></span><select id="folder" aria-label="按文件夹筛选"><option value="">全部文件夹</option>' +
-    db.folders
-      .map(
-        (t) =>
-          "<option " +
-          (folder === t ? "selected" : "") +
-          ">" +
-          h(t) +
-          "</option>",
-      )
-      .join("") +
-    "</select>" +
-    b("folders", "", "more", "", "", "管理文件夹") +
-    "</div>"
-  );
+  const modes=[["all","全部",""],["fav","收藏","star"],["answers","已完成回答","check"]];
+  const sort=[["recent","最近更新"],["first","最早创建"],["name","按标题"]];
+  return '<div class="library"><div class="modes" role="group" aria-label="筛选素材">'+
+    modes.map(([id,name,icon])=>'<button type="button" data-a="mode" data-id="'+id+'" aria-pressed="'+(mode===id)+'">'+i(icon)+name+'</button>').join("")+'</div>'+
+    (isQuestionPage()?'<select id="folder" aria-label="按文件夹筛选"><option value="">全部文件夹</option>'+
+      db.folders.map(t=>'<option value="'+h(t)+'"'+(folder===t?" selected":"")+'>'+h(t)+'</option>').join("")+'</select>':"")+
+    (mode==="answers"?"":'<label class="sortOrder">'+i("sort")+'<select aria-label="资料排序" id="order">'+
+      sort.map(([id,name])=>'<option value="'+id+'"'+(id===ordering?" selected":"")+'>'+name+'</option>').join("")+'</select>'+i("down")+'</label>')+
+    '</div>';
 }
-function folders() {
-  dialog(
-    "管理文件夹",
-    '<label>新文件夹<input id="newfolder" autofocus required></label>' +
-      db.folders
-        .map(
-          (t) =>
-            '<div class="line"><span class="grow">' +
-            h(t) +
-            "</span>" +
-            b("rename", "", "edit", "", t, "重命名") +
-            b("removefolder", "移除", "", "danger", t) +
-            "</div>",
-        )
-        .join(""),
-    "创建文件夹",
-    () => {
-      let name = $("#newfolder").value.trim();
-      if (!name || db.folders.includes(name))
-        return error("请填写不重复的文件夹名。");
-      commit((d) => d.folders.push(name), "文件夹已创建");
-    },
-  );
+function folders(action="folders",target="",notice=""){
+  const counts=folderCounts(),editing=action==="rename",removing=action==="removefolder";
+  if((editing||removing)&&!db.folders.includes(target))return;
+  const pending=modal.open?$("#newfolder")?.value||"":"";
+  const tools=b("folders","取消")+'<button type="submit" class="'+(removing?"confirmRemove":"primary")+'">'+(removing?"移除":"保存")+'</button>';
+  const rows=db.folders.map(name=>{
+    const label='<span class="folderTitle" title="'+h(name)+'">'+h(name)+'</span>';
+    if(name===target&&editing)return '<li class="folderEdit">'+i("folder")+
+      '<input autofocus id="renameFolder" aria-label="新名称" value="'+h(name)+'">'+tools+'</li>';
+    if(name===target&&removing)return '<li class="folderRemove"><div>移除「'+h(name)+'」？'+
+      '<small>资料和草稿都会保留，移至未分类。</small></div>'+tools+'</li>';
+    return '<li>'+i("folder")+label+'<small>'+ (counts.get(name)||0)+' 条</small>'+
+      b("rename","","edit","",name,"重命名「"+name+"」")+
+      b("removefolder","","remove","removeFolder",name,"移除「"+name+"」")+'</li>';
+  }).join("");
+  dialog("管理文件夹",
+    '<section id="folderManager"><div class="createFolder">'+
+    '<input id="newfolder" aria-label="新文件夹名称" placeholder="新文件夹名称" value="'+h(pending)+'"'+
+    (editing||removing?' disabled':' autofocus')+'><button type="'+(editing||removing?"button":"submit")+'" class="primary"'+
+    (editing||removing?' disabled':'')+'>'+i("plus")+'新建</button></div>'+
+    '<div class="folderSummary"><span>文件夹 · '+db.folders.length+'</span><span role="status">'+h(notice)+'</span></div>'+
+    (rows?'<ul>'+rows+'</ul>':'<p>还没有文件夹，输入名称即可新建。</p>')+'</section>',null,()=>{
+      const name=removing?"":$(editing?"#renameFolder":"#newfolder").value.trim();
+      if(editing&&name===target)return folders();
+      if(!removing){
+        if(!name||["-","__new_folder_action__"].includes(name))return error("请输入有效的文件夹名称。");
+        if(db.folders.includes(name))return error("已存在同名文件夹，请换一个名称。");
+      }
+      const d=structuredClone(db),change=editing||removing?{from:target,to:name}:undefined;
+      if(change){
+        const index=d.folders.indexOf(target);
+        if(removing)d.folders.splice(index,1);else d.folders[index]=name;
+        for(const item of d.m)if(item.folder===target)item.folder=name;
+      }else d.folders.push(name);
+      if(!save(d,false,change))return;
+      if(change&&folder===target)folder=name||null;
+      if(!change)$("#newfolder").value="";
+      render();
+      folders("folders","",editing?"名称已更新":removing?"已移至未分类":"文件夹已创建");
+    });
+  if(editing)$("#renameFolder").select();
+  if(removing)$("#folderManager .folderRemove [data-a=folders]").focus();
+  if(target)$("#folderManager .folderEdit, #folderManager .folderRemove")?.scrollIntoView({block:"nearest"});
 }
 function card(m, l) {
+  const links=l?0:related(m.id).length;
   return (
     '<article><div class="line">' +
     (!l
@@ -426,9 +447,9 @@ function card(m, l) {
     '<button class="excerpt" data-a="detail" data-id="' +
     m.id +
     '">' +
-    h([m.title,m.text || m.source].filter(Boolean).join(" · ")) +
+    (!l&&m.title?'<strong>'+h(m.title)+'</strong>'+h(m.text||m.source):h([m.title,m.text||m.source].filter(Boolean).join(" · "))) +
     "</button><div>" +
-    source(m) +
+    (m.source||l?source(m):"") +
     '</div><div class="line bottom"><div class="grow">' +
     (m.folder ? '<small class="folder">' + h(m.folder) + "</small>" : "") +
     tags(m) +
@@ -437,11 +458,39 @@ function card(m, l) {
       ? !Q().done
         ? b("cite", "引用", "quote", "cite", m.id)
         : ""
-      : b("detail", related(m.id).length + " 个问题", "link", "sub", m.id)) +
+      : links?b("detail",links+" 个问题","link","sub",m.id):"") +
     "</div></article>"
   );
 }
+function emptyLibrary(){
+  const filtered=term.trim()||tag||mode==="fav";
+  let title="还没有素材",tip="点「随手记」，保存一段摘录、链接或灵感。";
+  if(filtered){
+    title=mode==="fav"&&!tag&&!term.trim()?"还没有收藏":"没有匹配的素材";
+    tip=mode==="fav"?"点素材上的星标，将它收进收藏。":"换个关键词，或清除筛选后再试。";
+  }else if(view==="inbox"){
+    title="收件箱是空的";tip="尚未关联问题的素材会出现在这里。";
+  }else if(folder!==""){
+    title=folder===null?"没有未分类的素材":"这个文件夹还是空的";
+    tip=folder===null?"未指定文件夹的素材会出现在这里。":"在这里点「随手记」，新素材会放进当前文件夹。";
+  }
+  return '<div class="emptyCollection">'+
+    '<svg aria-hidden="true" class="folderSketch" viewBox="0 0 128 100">'+
+    '<ellipse cx="63" cy="89" rx="48" ry="4" class="skShadow"/>'+
+    '<path d="M20 77 16 33Q15 26 22 26H45L53 34H99Q106 34 106 41L104 79Q104 85 97 85H27Q21 85 20 77Z" class="skBack"/>'+
+    '<rect x="29" y="18" width="61" height="56" rx="5" transform="rotate(-10 59 46)" class="skPage"/>'+
+    '<g transform="rotate(6 68 45)"><rect x="39" y="13" width="57" height="59" rx="5" class="skPage"/>'+
+    '<path d="M49 25h17m-17 8h34m-34 8h23" class="skText"/><path d="M76 13h10v14l-5-4-5 4Z" class="skMark"/></g>'+
+    '<path d="M22 78 28 51Q29 46 35 46H105Q112 46 110 53L104 79Q103 85 96 85H28Q21 85 22 78Z" class="skFront"/>'+
+    '<path d="M39 58h16" class="skLabel"/><path d="M110 15v12m-6-6h12M15 11v6m-3-3h6" class="skSpark"/></svg>'+
+    '<h2>'+title+'</h2><p>'+tip+'</p>'+
+    (filtered?b("resetFilters","清除筛选"):"")+'</div>';
+}
 function body() {
+  const heading=$("#locationHeading");
+  heading.textContent=view==="work"?"":view==="questions"?"历史问题与引用":view==="inbox"?"收件箱":
+    view==="search"&&isQuestionPage()?"搜索结果":folder===null?"未分类":folder||"全部素材";
+  heading.title=heading.textContent;
   if (blocked) {
     desk.innerHTML =
       "<h2>无法读取本地数据</h2><p>原始记录已保留。请检查浏览器的本地存储权限，或导出原始数据。</p>" +
@@ -453,7 +502,7 @@ function body() {
     matches = (t) => t.toLowerCase().includes(s);
   let ms = db.m.filter(
     (m) =>
-      (!folder || m.folder === folder) &&
+      (folder==="" || m.folder === (folder??"")) &&
       (mode !== "fav" || m.fav) &&
       (!tag || m.tags.includes(tag)) &&
       matches([m.title,m.text, m.source, ...m.tags].join(" ")) &&
@@ -462,22 +511,21 @@ function body() {
   let qs = (view==="search"||mode==="answers"?owner.published:db.q).filter(
     (q) =>
       (mode !== "answers" || q.done) &&
-      (!folder || q.links.some((l) => M(l.id).folder === folder)) &&
+      (folder==="" || q.links.some((l) => M(l.id)?.folder === (folder??""))) &&
       (!tag || q.links.some((l) => M(l.id).tags.includes(tag))) &&
       (matches(q.title) || matches(q.answer)),
   );
-  const alltags = [...new Set(db.m.flatMap((m) => m.tags))];
+  if(ordering==="name"){
+    const label=m=>m.title||m.text||m.source;
+    ms.sort((a,b)=>label(a).localeCompare(label(b),"zh-CN",{numeric:true}));
+  }else if(ordering==="first")ms.sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));
+  else ms.sort((a,b)=>(b.updated||b.timestamp||0)-(a.updated||a.timestamp||0));
+  const alltags = [...new Set(db.m.filter(m=>(folder===""||m.folder===(folder??""))&&
+      (view!=="inbox"||!related(m.id).length)).flatMap(m=>m.tags))];
   desk.innerHTML =
-    '<div class="line"><h1 class="grow">' +
-    names[view] +
-    "</h1>" +
-    (view !== "questions" && view !== "search"
-      ? b("capture", "随手记", "plus", "primary quick")
-      : "") +
-    "</div>" +
-    (["notes", "search"].includes(view) ? library() : "") +
-    (view === "inbox" ? "<p>尚未关联问题的资料会留在这里。</p>" : "") +
-    '<div class="filters">' +
+    (["notes","search"].includes(view) ? library() : "") +
+    (view==="inbox"&&ms.length ? '<p class="inboxHint">尚未关联问题的素材会留在这里。</p>' : "") +
+    '<div class="tagFilters">' +
     alltags
       .map((t) => b("tag", "# " + t, "", t === tag ? "active" : "tag", t))
       .join("") +
@@ -518,18 +566,8 @@ function body() {
           : "")
       : "") +
     (view !== "questions" && mode !== "answers"
-      ? "<h3>资料 · " +
-        ms.length +
-        '　<small>最近更新</small></h3><div class="grid">' +
-        ms.map((m) => card(m)).join("") +
-        "</div>" +
-        (!ms.length
-          ? view === "notes" && !db.m.length
-            ? '<div class="empty"><h2>从第一条资料开始</h2><p>记下一句话、一段摘录或一个网址，稍后再整理。</p>' +
-              b("capture", "随手记", "plus", "primary") +
-              "</div>"
-            : empty("这里还没有匹配的资料。")
-          : "")
+      ? (ms.length ? (view==="search"&&mode==="all"?'<h3>素材 · '+ms.length+'</h3>':"")+
+          '<div class="grid">'+ms.map(m=>card(m)).join("")+'</div>':emptyLibrary())
       : "");
 }
 const empty = (t) => '<p class="empty">' + t + "</p>";
@@ -635,7 +673,10 @@ function work() {
 }
 function dialog(title, content, ok, fn, extra = "") {
   const restoreFocus=document.activeElement;
-  if(!modal.open)modal.onclose=()=>{if(restoreFocus?.isConnected)restoreFocus.focus({preventScroll:true})};
+  if(!modal.open)modal.onclose=()=>{
+    const trigger=restoreFocus?.isConnected?restoreFocus:collections.querySelector(".manageLink");
+    trigger?.focus({preventScroll:true});
+  };
   modal.innerHTML =
     '<form><div class="line"><h2 class="grow">' +
     title +
@@ -658,7 +699,7 @@ function dialog(title, content, ok, fn, extra = "") {
     e.preventDefault();
     fn?.();
   };
-  modal.showModal();
+  if(!modal.open)modal.showModal();
   modal.scrollTop = 0;
   modal.querySelector("[autofocus]")?.focus();
 }
@@ -948,6 +989,21 @@ function action(a, id) {
     case "mode":
       mode = id;
       body();
+      $(".modes [aria-pressed=true]")?.focus({preventScroll:true});
+      break;
+    case "folder":
+    case "unfiled":
+      if(a==="folder"&&!db.folders.includes(id))return;
+      folder=a==="unfiled"?null:id;
+      if(view==="inbox")view="notes";
+      render();
+      collections.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+      window.scrollTo(0,0);
+      break;
+    case "resetFilters":
+      mode="all";term=tag="";
+      if(view==="search")view=questionEntry?"questions":"notes";
+      render();
       break;
     case "fav":
       commit(
@@ -956,24 +1012,11 @@ function action(a, id) {
       );
       break;
     case "folders":
-      folders();
-      break;
+    case "newFolder":
     case "rename":
-    case "removefolder": {
-      let name = "";
-      if (a === "rename") {
-        name = prompt("新的文件夹名", id)?.trim();
-        if (!name || name === id) return;
-        if (db.folders.includes(name)) return error("该文件夹名已存在。");
-      } else if (!confirm("移除文件夹？文件夹里的资料都将保留。")) return;
-      if (folder === id) folder = name;
-      commit((d) => {
-        d.folders = d.folders.filter((t) => t !== id);
-        if (name) d.folders.push(name);
-        for (const x of d.m) if (x.folder === id) x.folder = name;
-      },name?"已同步移动文件与草稿":"文件与草稿已移到未分类",{from:id,to:name});
+    case "removefolder":
+      folders(a,id);
       break;
-    }
     case "jump":
       $("#answer")?.focus();
       $(".paper").scrollIntoView({ block: "start" });
@@ -986,9 +1029,6 @@ function action(a, id) {
           b("fav", m.fav ? "取消收藏" : "收藏", "star", "back", id) +
           b("unlink", "解除关联", "link", "back danger", id),
       );
-      break;
-    case "menu":
-      document.body.classList.toggle("menu");
       break;
     case "close":
       modal.close();
@@ -1036,7 +1076,9 @@ function action(a, id) {
       window.scrollTo(0, 0);
       break;
     case "clear":
-      go(questionEntry?"questions":"notes");
+      term=tag="";mode="all";
+      view=questionEntry?"questions":"notes";
+      render();
       $("#query").focus();
       break;
     case "deleteq":
@@ -1134,20 +1176,13 @@ function action(a, id) {
 }
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-a]");
-  if (
-    document.body.classList.contains("menu") &&
-    !rail.contains(e.target) &&
-    !modal.open
-  ) {
-    document.body.classList.remove("menu");
-    return;
-  }
-  if (btn) {
-    if (btn.dataset.a !== "menu") document.body.classList.remove("menu");
-    action(btn.dataset.a, btn.dataset.id);
-  }
+  if (btn) action(btn.dataset.a, btn.dataset.id);
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "order") {
+    ordering=e.target.value;body();
+    $("#order")?.focus({preventScroll:true});
+  }
   if (e.target.id === "folder") {
     folder = e.target.value;
     body();
@@ -1163,18 +1198,25 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "query") {
+    const wasInbox=view==="inbox";
     term = e.target.value;
     mode = "all";
-    view = "search";
+    view=term.trim()||tag?"search":questionEntry?"questions":"notes";
+    if(wasInbox||isQuestionPage()!==collections.hidden){
+      // Preserve the live search input and the IME while leaving a question.
+      collections.hidden=isQuestionPage();
+      if(!collections.hidden)collectionNav();
+    }
     body();
     window.scrollTo(0, 0);
-    if ($(".search kbd"))
-      $(".search kbd").outerHTML = b("clear", "", "close", "", "", "清空搜索");
+    if(term||tag){
+      if($(".search kbd"))$(".search kbd").outerHTML=b("clear","","close","","","清空搜索");
+    }else if($(".search button"))$(".search button").outerHTML="<kbd>/</kbd>";
   }
 });
 document.addEventListener("keydown", (e) => {
   if (access.locked||modal.open || e.isComposing) return;
-  if (e.key === "Escape") document.body.classList.remove("menu");
+  if(e.key==="Escape"&&e.target.id==="query"&&(term||tag))action("clear");
   if (e.key === "/" && !e.target.matches("input,textarea,select")) {
     e.preventDefault();
     $("#query").focus();
